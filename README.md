@@ -1,0 +1,25 @@
+# Site Builder
+
+Section-based builder for 3D/motion marketing sites. Plan: [docs/PLAN.md](docs/PLAN.md). Rules for Claude Code: [CLAUDE.md](CLAUDE.md).
+
+```
+packages/schema/        Zod 4 site document v1, migrations, JSON Schema export
+templates/demo.json     sample site (Kestrel drone), validated by the schema tests
+docs/                   plan + UI design references
+.claude/                skills (team web-dev standards + scroll-3d-orbit-site), typecheck hook
+```
+
+## Setup
+
+```bash
+nvm use            # Node 24+
+npm ci
+npm run check      # lint + typecheck + test
+```
+
+Hooks (husky): pre-commit runs lint-staged, commit-msg runs commitlint (Conventional Commits),
+pre-push checks the branch name (`feat/…`, `fix/…`, `chore/…`).
+
+## Status
+
+Phase 0 (foundations) done. Next: Phase 1, renderer + 3D blocks (see the phase prompts in docs/PLAN.md).
