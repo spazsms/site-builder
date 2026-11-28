@@ -1,0 +1,7 @@
+branch="$(git rev-parse --abbrev-ref HEAD)"
+pattern='^(main|master|develop)$|^(feat|feature|fix|bugfix|hotfix|release|chore|ai|claude|codex|copilot|cursor)/[a-z0-9]+([.-][a-z0-9]+)*$'
+if ! printf '%s' "$branch" | grep -Eq "$pattern"; then
+  echo "Branch name '$branch' does not follow Conventional Branch (<type>/<lowercase-description>)."
+  echo "Rename with: git branch -m <new-name>"
+  exit 1
+fi
