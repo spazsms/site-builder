@@ -1,0 +1,10 @@
+import { z } from "zod";
+import { SiteDocumentSchema } from "./site-document";
+
+export * from "./site-document";
+export { migrate, MIGRATIONS } from "./migrations";
+
+/** JSON Schema of the site document, for the OpenAPI contract and non-JS backends. */
+export function siteDocumentJsonSchema() {
+  return z.toJSONSchema(SiteDocumentSchema, { target: "openapi-3.0" });
+}

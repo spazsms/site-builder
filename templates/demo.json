@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "site": { "id": "site_kestrel", "workspaceId": "ws_1", "name": "Kestrel", "locale": "en" },
+  "theme": {
+    "colors": { "bg": "#131415", "ink": "#f1efea", "accent": "#ff4a3d" },
+    "fonts": { "heading": "Manrope", "body": "Inter" },
+    "radius": 16,
+    "motion": "full"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "seo": {
+        "title": "Kestrel",
+        "description": "A camera drone that holds the horizon steady, shown from every angle."
+      },
+      "sections": [
+        {
+          "id": "nav",
+          "type": "content.nav",
+          "props": {
+            "links": [
+              { "label": "Specs", "href": "/specs" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        },
+        {
+          "id": "orbit",
+          "type": "scene.orbit",
+          "props": {
+            "model": { "assetId": "ast_kestrel" },
+            "hold": 0.3,
+            "smoothing": "medium",
+            "fallbacks": { "poster": true, "reducedMotionCut": true },
+            "stations": [
+              {
+                "az": -35,
+                "polar": 68,
+                "radius": 10,
+                "target": [0, 0.05, 0],
+                "side": "left",
+                "label": "Intro",
+                "heading": "Walk all the way around it",
+                "body": "Built from simple shapes, ready for your own model."
+              },
+              {
+                "az": 12,
+                "polar": 96,
+                "radius": 5.4,
+                "target": [0, -0.2, 0.4],
+                "side": "right",
+                "label": "Camera",
+                "eyebrow": "Under the nose",
+                "heading": "A camera that stays level",
+                "body": "The three-axis gimbal hangs below the body and holds the horizon steady while the airframe tilts."
+              },
+              {
+                "az": 70,
+                "polar": 40,
+                "radius": 7,
+                "target": [0.8, 0.3, 0],
+                "side": "left",
+                "label": "Rotors",
+                "heading": "Four rotors, guarded",
+                "body": "Prop guards let it fly close to walls and people."
+              },
+              {
+                "az": 150,
+                "polar": 75,
+                "radius": 6.5,
+                "target": [0, 0.1, -0.4],
+                "side": "right",
+                "label": "Battery",
+                "heading": "Swap the battery in seconds",
+                "body": "The pack slides out from the back with one click."
+              },
+              {
+                "az": 0,
+                "polar": 8,
+                "radius": 9,
+                "target": [0, 0, 0],
+                "side": "left",
+                "label": "Top",
+                "heading": "Folds flat",
+                "body": "The arms fold in so it fits in a jacket pocket."
+              },
+              {
+                "az": -20,
+                "polar": 70,
+                "radius": 12,
+                "target": [0, 0, 0],
+                "side": "right",
+                "label": "Finale",
+                "heading": "Kestrel",
+                "body": "Ready when you are."
+              }
+            ]
+          }
+        },
+        { "id": "features", "type": "content.features", "props": { "items": [] } },
+        { "id": "specs-table", "type": "content.specs", "props": { "rows": [] } },
+        { "id": "faq", "type": "content.faq", "props": { "items": [] } },
+        { "id": "contact-form", "type": "form.contact", "props": { "formId": "contact" } },
+        { "id": "footer", "type": "content.footer", "props": {} }
+      ]
+    },
+    {
+      "id": "specs",
+      "path": "/specs",
+      "seo": { "title": "Kestrel specs", "description": "Sensor, video, flight time and size." },
+      "sections": []
+    },
+    {
+      "id": "contact",
+      "path": "/contact",
+      "seo": { "title": "Contact Kestrel", "description": "Get in touch." },
+      "sections": []
+    }
+  ],
+  "assets": {
+    "ast_kestrel": {
+      "kind": "model",
+      "url": "/assets/kestrel.glb",
+      "poster": "/assets/kestrel-poster.webp",
+      "bytes": 1200000,
+      "license": "CC0"
+    }
+  }
+}
