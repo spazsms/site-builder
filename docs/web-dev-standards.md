@@ -162,36 +162,36 @@ For each issue/feature: `git-workflow` (branch + commits) → the relevant skill
 
 ## 6. Skill index
 
-| Skill                      | One-line purpose                                                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Foundation**             |                                                                                                                                   |
-| `project-structure`        | Feature-first folders, layered backend, naming conventions, path aliases                                                          |
-| `code-standards`           | TS strictness, lint/format, function design, review checklist, Definition of Done                                                 |
-| `config-and-secrets`       | Validated env config, public vs secret vars, secret storage and leak response                                                     |
-| `git-workflow`             | Conventional Commits/Branch, issue → PR flow, merges, undo, releases (training PDF attached)                                      |
-| **Frontend**               |                                                                                                                                   |
-| `component-building`       | Building and reusing components: props API, variants, composition, 4 UI states                                                    |
-| `hook-building`            | Building and reusing hooks: when to extract, cleanup, deps, SSR safety, testing                                                   |
-| `state-management`         | Server vs URL vs form vs local vs global state, and the tool for each                                                             |
-| `query-handling`           | TanStack Query patterns + safe, fast database queries                                                                             |
-| `frontend-security`        | XSS, URLs/redirects, CSP and headers, token storage, CSRF, third-party scripts                                                    |
-| `accessibility`            | WCAG 2.2 AA: semantics, keyboard, focus, labels, contrast, testing                                                                |
-| **Backend & security**     |                                                                                                                                   |
-| `api-design`               | REST conventions, status codes, response/error envelopes, typed fetch client                                                      |
-| `input-validation`         | Zod schemas shared FE/BE, validate middleware, 422 field errors                                                                   |
-| `auth`                     | Sessions, login/logout, password policy, reset tokens, RBAC, route guards                                                         |
-| `backend-security`         | OWASP Top 10: access control/IDOR, injection, SSRF, mass assignment, webhooks                                                     |
-| `rate-limiting`            | Per-IP/user/account limits, Redis stores, 429 handling, brute-force defense                                                       |
-| `hashing`                  | Argon2id/bcrypt passwords, token hashing, HMAC, checksums, AES-GCM encryption                                                     |
-| `file-upload-security`     | Type/size checks, random keys, private storage, signed URLs, re-encoding, scanning                                                |
-| `error-handling-logging`   | AppError + error handler, pino logs with redaction, error boundaries, health checks                                               |
-| **Quality & operations**   |                                                                                                                                   |
-| `caching`                  | HTTP/CDN headers, Redis cache-aside, invalidation, stampede protection                                                            |
-| `performance-optimization` | Core Web Vitals, code splitting, images, renders, backend throughput                                                              |
-| `testing`                  | Testing trophy, RTL + MSW, Supertest + real DB, Playwright, security tests                                                        |
-| `ci-cd-deployment`         | GitHub Actions, required checks, preview/prod deploys, migrations, rollback                                                       |
-| **Specialized**            |                                                                                                                                   |
-| `scroll-3d-orbit-site`     | Scroll-driven 3D pages around a model: orbit showcase, journey, text-behind reveal, exploded view (three.js + GSAP ScrollTrigger) |
+| Skill                      | One-line purpose                                                                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Foundation**             |                                                                                                                                     |
+| `project-structure`        | Feature-first folders, layered backend, naming conventions, path aliases                                                            |
+| `code-standards`           | TS strictness, lint/format, function design, review checklist, Definition of Done                                                   |
+| `config-and-secrets`       | Validated env config, public vs secret vars, secret storage and leak response                                                       |
+| `git-workflow`             | Conventional Commits/Branch, issue → PR flow, merges, undo, releases (training PDF attached)                                        |
+| **Frontend**               |                                                                                                                                     |
+| `component-building`       | Building and reusing components: props API, variants, composition, 4 UI states                                                      |
+| `hook-building`            | Building and reusing hooks: when to extract, cleanup, deps, SSR safety, testing                                                     |
+| `state-management`         | Server vs URL vs form vs local vs global state, and the tool for each                                                               |
+| `query-handling`           | TanStack Query patterns + safe, fast database queries                                                                               |
+| `frontend-security`        | XSS, URLs/redirects, CSP and headers, token storage, CSRF, third-party scripts                                                      |
+| `accessibility`            | WCAG 2.2 AA: semantics, keyboard, focus, labels, contrast, testing                                                                  |
+| **Backend & security**     |                                                                                                                                     |
+| `api-design`               | REST conventions, status codes, response/error envelopes, typed fetch client                                                        |
+| `input-validation`         | Zod schemas shared FE/BE, validate middleware, 422 field errors                                                                     |
+| `auth`                     | Sessions, login/logout, password policy, reset tokens, RBAC, route guards                                                           |
+| `backend-security`         | OWASP Top 10: access control/IDOR, injection, SSRF, mass assignment, webhooks                                                       |
+| `rate-limiting`            | Per-IP/user/account limits, Redis stores, 429 handling, brute-force defense                                                         |
+| `hashing`                  | Argon2id/bcrypt passwords, token hashing, HMAC, checksums, AES-GCM encryption                                                       |
+| `file-upload-security`     | Type/size checks, random keys, private storage, signed URLs, re-encoding, scanning                                                  |
+| `error-handling-logging`   | AppError + error handler, pino logs with redaction, error boundaries, health checks                                                 |
+| **Quality & operations**   |                                                                                                                                     |
+| `caching`                  | HTTP/CDN headers, Redis cache-aside, invalidation, stampede protection                                                              |
+| `performance-optimization` | Core Web Vitals, code splitting, images, renders, backend throughput                                                                |
+| `testing`                  | Testing trophy, RTL + MSW, Supertest + real DB, Playwright, security tests                                                          |
+| `ci-cd-deployment`         | GitHub Actions, required checks, preview/prod deploys, migrations, rollback                                                         |
+| **Specialized**            |                                                                                                                                     |
+| `scroll-3d-orbit-site`     | Scroll-driven 3D pages around a model: orbit showcase, journey, text-behind reveal, exploded view (three.js + sticky scroll engine) |
 
 **Topics added beyond the original list** (they're essential for a well-built codebase): `project-structure`, `config-and-secrets`, `state-management`, `accessibility`, `input-validation`, `auth`, `error-handling-logging`, `testing`, `ci-cd-deployment`. "Optimization" and "performance optimization" are combined in `performance-optimization`; reusing hooks and components is covered inside `hook-building` and `component-building`.
 
