@@ -8,7 +8,8 @@ Renderer and 3D blocks, split into small steps. Scope and exit gate come from [P
 2. Do that step only. Use plan mode first for steps 2, 10, 12, 13, 15 and 16.
 3. The step is done when its check passes and `npm run check` is green.
 4. Tick the box and add one line under "Notes" if a later step needs to know something.
-5. Review and commit yourself. Start the next step only after that.
+5. After a successful step, run `/graphify . --update` if the code structure changed (files, exports or package dependencies added, removed, moved or renamed). Skip it for docs, copy, styling and small fixes.
+6. Review and commit yourself. Start the next step only after that.
 
 ## Steps
 
