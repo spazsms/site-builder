@@ -9,11 +9,11 @@ Renderer and 3D blocks, split into small steps. Scope and exit gate come from [P
 3. The step is done when its check passes and `npm run check` is green.
 4. Tick the box and add one line under "Notes" if a later step needs to know something.
 5. After a successful step, run `/graphify . --update` if the code structure changed (files, exports or package dependencies added, removed, moved or renamed). Skip it for docs, copy, styling and small fixes.
-6. Review and commit yourself. Start the next step only after that.
+6. Claude Code works on the group's local branch (created before its first step) and commits each finished step there. It never pushes. Review, push and open the pull request yourself.
 
 ## Steps
 
-Each group is one suggested branch and pull request.
+Each group is one local branch and one suggested pull request.
 
 ### A. Foundations
 
