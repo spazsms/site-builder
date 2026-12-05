@@ -7,6 +7,7 @@ export {
   type BlockRegistry,
   type RegisteredBlock,
 } from "./registry";
+export * from "./scroll";
 export { SiteRenderer } from "./SiteRenderer";
 export { ThemeProvider } from "./ThemeProvider";
 export { UnknownBlock } from "./UnknownBlock";
