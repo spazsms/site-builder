@@ -4,6 +4,7 @@ Section-based builder for 3D/motion marketing sites. Plan: [docs/PLAN.md](docs/P
 
 ```
 packages/schema/        Zod 4 site document v1, migrations, JSON Schema export
+packages/sdk/           SiteDataProvider contract + memory adapter
 templates/demo.json     sample site (Kestrel drone), validated by the schema tests
 docs/                   plan + UI design references
 .claude/                skills (team web-dev standards + scroll-3d-orbit-site), typecheck hook

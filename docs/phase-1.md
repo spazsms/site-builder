@@ -1,0 +1,74 @@
+# Phase 1 work steps
+
+Renderer and 3D blocks, split into small steps. Scope and exit gate come from [PLAN.md](PLAN.md).
+
+## How to run a step
+
+1. Start a fresh session (`/clear`) and say: "Read docs/phase-1.md and do step N."
+2. Do that step only. Use plan mode first for steps 2, 10, 12, 13, 15 and 16.
+3. The step is done when its check passes and `npm run check` is green.
+4. Tick the box and add one line under "Notes" if a later step needs to know something.
+5. After a successful step, run `/graphify . --update` if the code structure changed (files, exports or package dependencies added, removed, moved or renamed). Skip it for docs, copy, styling and small fixes.
+6. Claude Code works on the group's local branch (created before its first step) and commits each finished step there. It never pushes. Review, push and open the pull request yourself.
+
+## Steps
+
+Each group is one local branch and one suggested pull request.
+
+### A. Foundations
+
+| Done | Step | Build                                                                                                        | Check                                         | Skill              |
+| ---- | ---- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------ |
+| [x]  | 1    | `packages/sdk`: `SiteDataProvider` with `getPublishedSite` only, plus a memory adapter that runs `migrate()` | Unit tests load `templates/demo.json`         | testing            |
+| [ ]  | 2    | `packages/renderer` core: block registry, `SiteRenderer`, `ThemeProvider`, asset context, `UnknownBlock`     | Unknown type or bad props shows a placeholder | component-building |
+| [ ]  | 3    | `apps/site`: React Router, prerendered, serving the demo through the memory adapter on port 3000             | `npm run build` prerenders all 3 pages        | project-structure  |
+| [ ]  | 4    | `packages/ui`: Tailwind v4, shadcn, `theme.css` mapping site tokens to shadcn variables                      | Demo theme colours show on the site           | component-building |
+
+### B. Content blocks
+
+| Done | Step | Build                                                                        | Check                                   | Skill         |
+| ---- | ---- | ---------------------------------------------------------------------------- | --------------------------------------- | ------------- |
+| [ ]  | 5    | The `add-block` skill, proven by building `content.nav` and `content.footer` | Block tests pass, both render           | accessibility |
+| [ ]  | 6    | `content.hero`, `content.features`, `content.cta`, with demo copy            | Block tests pass, sections render       | add-block     |
+| [ ]  | 7    | `content.specs`, `content.pricing`, `content.faq`, with demo copy            | Block tests pass, FAQ works by keyboard | add-block     |
+
+### C. Scroll and motion
+
+| Done | Step | Build                                                                                                  | Check                                    | Skill         |
+| ---- | ---- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ------------- |
+| [ ]  | 8    | `packages/renderer/scroll`: `keyframes`, smoothstep, `useScrollProgress` (ref, no per-frame re-render) | Unit tests for holds and edges           | hook-building |
+| [ ]  | 9    | Lenis, motion level, reduced motion, device tier                                                       | Reduced motion snaps to nearest keyframe | accessibility |
+| [ ]  | 10   | `motion.*` blocks (split text, marquee, counters) and `hero.parallax`                                  | Block tests pass, added to the demo      | add-block     |
+
+### D. 3D and first scene
+
+| Done | Step | Build                                                                                                                   | Check                                    | Skill                |
+| ---- | ---- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------- |
+| [ ]  | 11   | Placeholder drone GLB script, and the `packages/three-kit` loader and normaliser                                        | GLB under 5 MB with named meshes         | scroll-3d-orbit-site |
+| [ ]  | 12   | `three-kit`: one shared Canvas using drei `View`, damping, camera rigs                                                  | One WebGL context, rig tests pass        | scroll-3d-orbit-site |
+| [ ]  | 13   | `scene.orbit` with poster and no-WebGL / reduced-motion fallback                                                        | All 6 stations look right in the browser | scroll-3d-orbit-site |
+| [ ]  | 14   | Playwright: viewpoint screenshots (desktop, mobile), axe, no-WebGL, reduced motion; CI e2e job that uploads screenshots | `npm run e2e` passes                     | testing              |
+
+### E. Remaining scenes and gate
+
+| Done | Step | Build                                                             | Check                                 | Skill                    |
+| ---- | ---- | ----------------------------------------------------------------- | ------------------------------------- | ------------------------ |
+| [ ]  | 15   | `scene.journey` (CatmullRom route), added to the demo and e2e     | Screenshots and fallbacks pass        | scroll-3d-orbit-site     |
+| [ ]  | 16   | `scene.reveal` (text behind object), added to the demo and e2e    | Screenshots and fallbacks pass        | scroll-3d-orbit-site     |
+| [ ]  | 17   | Phase gate: every viewpoint reviewed, initial JS and LCP measured | JS under 200 KB gzip, LCP under 2.5 s | performance-optimization |
+
+## Decisions
+
+- Demo model (default, not yet confirmed): a script builds a drone GLB from primitives with named meshes (body, arms, rotors, gimbal, battery). Build geometry with three.js and write it with `@gltf-transform/core`, because three's `GLTFExporter` needs browser APIs. The poster is a Playwright `.jpg` screenshot, so update the poster path in `demo.json`.
+- `form.contact` belongs to Phase 3 and renders as `UnknownBlock` until then.
+- Block thumbnails and inspector controls beyond a minimal `inspector.ts` wait for Phase 2.
+- No `schemaVersion` bump: block props are validated per block.
+- No GSAP.
+
+## Versions (checked 2026-11-29)
+
+react 19.3 · react-router and @react-router/dev 8.5.3 (peer typescript ^6, vite ^7 or ^8) · vite 8.4 · three 0.187 · @react-three/fiber 9.8.2 (peer react <19.4) · drei 10.7.9 · lenis 1.3.29 · motion 14.14 · tailwindcss 4.3.5 · shadcn 4.23 · @playwright/test 1.65 · @gltf-transform/core 4.5
+
+## Notes
+
+- Step 1: `createMemoryProvider([json])` from `@site-builder/sdk` takes raw documents and throws on an invalid one. Step 3 imports `templates/demo.json` and reads site id `site_kestrel`.
