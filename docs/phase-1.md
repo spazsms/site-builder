@@ -20,7 +20,7 @@ Each group is one local branch and one suggested pull request.
 | Done | Step | Build                                                                                                        | Check                                         | Skill              |
 | ---- | ---- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------ |
 | [x]  | 1    | `packages/sdk`: `SiteDataProvider` with `getPublishedSite` only, plus a memory adapter that runs `migrate()` | Unit tests load `templates/demo.json`         | testing            |
-| [ ]  | 2    | `packages/renderer` core: block registry, `SiteRenderer`, `ThemeProvider`, asset context, `UnknownBlock`     | Unknown type or bad props shows a placeholder | component-building |
+| [x]  | 2    | `packages/renderer` core: block registry, `SiteRenderer`, `ThemeProvider`, asset context, `UnknownBlock`     | Unknown type or bad props shows a placeholder | component-building |
 | [ ]  | 3    | `apps/site`: React Router, prerendered, serving the demo through the memory adapter on port 3000             | `npm run build` prerenders all 3 pages        | project-structure  |
 | [ ]  | 4    | `packages/ui`: Tailwind v4, shadcn, `theme.css` mapping site tokens to shadcn variables                      | Demo theme colours show on the site           | component-building |
 
@@ -72,3 +72,4 @@ react 19.3 · react-router and @react-router/dev 8.5.3 (peer typescript ^6, vite
 ## Notes
 
 - Step 1: `createMemoryProvider([json])` from `@site-builder/sdk` takes raw documents and throws on an invalid one. Step 3 imports `templates/demo.json` and reads site id `site_kestrel`.
+- Step 2: a block is `defineBlock({ type, schema, component })`; the component gets `{ id, props }` and renders its own semantic element. `SiteRenderer` takes `doc`, `page` and `createRegistry([...])`. No `<main>` landmark yet (decide in step 5).
