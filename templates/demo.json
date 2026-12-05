@@ -29,7 +29,7 @@
         },
         {
           "id": "hero",
-          "type": "content.hero",
+          "type": "hero.parallax",
           "props": {
             "eyebrow": "Camera drone",
             "title": "Kestrel holds the horizon",
@@ -43,7 +43,36 @@
                 "label": "Contact us",
                 "href": "/contact"
               }
+            ],
+            "layers": [
+              {
+                "assetId": "ast_sky",
+                "depth": 0.2
+              },
+              {
+                "assetId": "ast_hills",
+                "depth": 0.5
+              },
+              {
+                "assetId": "ast_ground",
+                "depth": 0.9
+              }
             ]
+          }
+        },
+        {
+          "id": "highlights",
+          "type": "motion.marquee",
+          "props": {
+            "label": "Highlights",
+            "items": ["Level horizon", "Guarded rotors", "Quick battery swap", "Folds flat"]
+          }
+        },
+        {
+          "id": "statement",
+          "type": "motion.split-text",
+          "props": {
+            "text": "Steady footage, from any angle"
           }
         },
         {
@@ -142,6 +171,31 @@
                 "body": "The arms fold in so it fits in a jacket pocket."
               }
             ]
+          }
+        },
+        {
+          "id": "numbers",
+          "type": "motion.counters",
+          "props": {
+            "heading": "By the numbers",
+            "items": [
+              {
+                "value": 249,
+                "suffix": " g",
+                "label": "Weight"
+              },
+              {
+                "value": 30,
+                "suffix": " min",
+                "label": "Flight time"
+              },
+              {
+                "value": 60,
+                "suffix": " fps",
+                "label": "4K video"
+              }
+            ],
+            "note": "Example figures for a demo product."
           }
         },
         {
@@ -264,10 +318,32 @@
       "id": "contact",
       "path": "/contact",
       "seo": { "title": "Contact Kestrel", "description": "Get in touch." },
-      "sections": []
+      "sections": [
+        {
+          "id": "contact-hero",
+          "type": "content.hero",
+          "props": {
+            "title": "Contact Kestrel",
+            "body": "Questions about the drone or the kits? This is a demo, so nothing is sent yet.",
+            "actions": [
+              {
+                "label": "See the specs",
+                "href": "/specs"
+              },
+              {
+                "label": "Back to home",
+                "href": "/"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "assets": {
+    "ast_sky": { "kind": "image", "url": "/assets/parallax-far.svg", "bytes": 489 },
+    "ast_hills": { "kind": "image", "url": "/assets/parallax-mid.svg", "bytes": 235 },
+    "ast_ground": { "kind": "image", "url": "/assets/parallax-near.svg", "bytes": 225 },
     "ast_kestrel": {
       "kind": "model",
       "url": "/assets/kestrel.glb",

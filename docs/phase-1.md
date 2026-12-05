@@ -38,7 +38,7 @@ Each group is one local branch and one pull request.
 | ---- | ---- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ------------- |
 | [x]  | 8    | `packages/renderer/scroll`: `keyframes`, smoothstep, `useScrollProgress` (ref, no per-frame re-render) | Unit tests for holds and edges           | hook-building |
 | [x]  | 9    | Lenis, motion level, reduced motion, device tier                                                       | Reduced motion snaps to nearest keyframe | accessibility |
-| [ ]  | 10   | `motion.*` blocks (split text, marquee, counters) and `hero.parallax`                                  | Block tests pass, added to the demo      | add-block     |
+| [x]  | 10   | `motion.*` blocks (split text, marquee, counters) and `hero.parallax`                                  | Block tests pass, added to the demo      | add-block     |
 
 ### D. 3D and first scene
 
@@ -80,3 +80,4 @@ react 19.3 · react-router and @react-router/dev 8.5.3 (peer typescript ^6, vite
 - Step 7: the FAQ uses native `<details>`, so it works with no script. Prices and specs in the demo are labelled as examples.
 - Step 8: `keyframes(progress, frames, { hold, ease })` returns `{ pose, index }`; `useScrollProgress(trackRef, onProgress)` returns a ref and never re-renders. Hook tests use jsdom via `// @vitest-environment jsdom`.
 - Step 9: blocks read `useMotionLevel()` (reduced motion forces `off`) and pass `snap: level === "off"` to `keyframes`. `useDeviceTier()` returns `full`, `light` or `static` (`static` while prerendering). Lenis loads lazily at the `full` level only; an app imports `@site-builder/renderer/styles.css`.
+- Step 10: `useReveal` in `packages/blocks` runs Motion (14.14.0, loaded lazily) once on scroll into view and leaves on-screen content alone. The marquee moves only at the `full` level. `hero.parallax` writes `--p`, `--mx` and `--my` to its sticky stage. An app imports `@site-builder/blocks/styles.css`. `content.hero` now sits on `/contact`.

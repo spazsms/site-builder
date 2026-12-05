@@ -1,0 +1,16 @@
+@keyframes sb-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sb-marquee-track {
+    animation: sb-marquee 30s linear infinite;
+  }
+
+  .sb-marquee:hover .sb-marquee-track,
+  .sb-marquee[data-paused="true"] .sb-marquee-track {
+    animation-play-state: paused;
+  }
+}

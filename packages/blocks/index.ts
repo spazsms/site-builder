@@ -1,4 +1,12 @@
 import { defineBlock } from "@site-builder/renderer";
+import { Block as Parallax } from "./hero-parallax/Block";
+import { schema as parallaxSchema } from "./hero-parallax/schema";
+import { Block as SplitText } from "./motion-split-text/Block";
+import { schema as splitTextSchema } from "./motion-split-text/schema";
+import { Block as Marquee } from "./motion-marquee/Block";
+import { schema as marqueeSchema } from "./motion-marquee/schema";
+import { Block as Counters } from "./motion-counters/Block";
+import { schema as countersSchema } from "./motion-counters/schema";
 import { Block as Cta } from "./content-cta/Block";
 import { schema as ctaSchema } from "./content-cta/schema";
 import { Block as Faq } from "./content-faq/Block";
@@ -31,4 +39,8 @@ export const blocks = [
   defineBlock({ type: "content.specs", schema: specsSchema, component: Specs }),
   defineBlock({ type: "content.pricing", schema: pricingSchema, component: Pricing }),
   defineBlock({ type: "content.faq", schema: faqSchema, component: Faq }),
+  defineBlock({ type: "hero.parallax", schema: parallaxSchema, component: Parallax }),
+  defineBlock({ type: "motion.split-text", schema: splitTextSchema, component: SplitText }),
+  defineBlock({ type: "motion.marquee", schema: marqueeSchema, component: Marquee }),
+  defineBlock({ type: "motion.counters", schema: countersSchema, component: Counters }),
 ];
