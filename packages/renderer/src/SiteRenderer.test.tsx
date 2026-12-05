@@ -49,6 +49,24 @@ describe("SiteRenderer", () => {
     expect(console.warn).toHaveBeenCalledOnce();
   });
 
+  it("keeps chrome blocks outside <main>", () => {
+    const bar = defineBlock({
+      type: "test.bar",
+      schema: z.object({}),
+      component: ({ id }) => <div id={id} />,
+      outsideMain: true,
+    });
+    const html = render(
+      [
+        { id: "top", type: "test.bar", props: {} },
+        { id: "body", type: "test.title", props: { text: "Body" } },
+        { id: "bottom", type: "test.bar", props: {} },
+      ],
+      createRegistry([title, bar]),
+    );
+    expect(html).toMatch(/id="top".*<main[^>]*>.*id="body".*<\/main>.*id="bottom"/);
+  });
+
   it("sets the theme as CSS variables and keeps a hostile font name inside its quotes", () => {
     const hostile = {
       ...doc,

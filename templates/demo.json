@@ -20,6 +20,7 @@
           "id": "nav",
           "type": "content.nav",
           "props": {
+            "brand": "Kestrel",
             "links": [
               { "label": "Specs", "href": "/specs" },
               { "label": "Contact", "href": "/contact" }
@@ -103,7 +104,17 @@
         { "id": "specs-table", "type": "content.specs", "props": { "rows": [] } },
         { "id": "faq", "type": "content.faq", "props": { "items": [] } },
         { "id": "contact-form", "type": "form.contact", "props": { "formId": "contact" } },
-        { "id": "footer", "type": "content.footer", "props": {} }
+        {
+          "id": "footer",
+          "type": "content.footer",
+          "props": {
+            "text": "Kestrel is a demo product.",
+            "links": [
+              { "label": "Specs", "href": "/specs" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        }
       ]
     },
     {

@@ -2,3 +2,4 @@
 
 /* Packages whose Tailwind classes this app renders. */
 @source "../../../packages/renderer/src";
+@source "../../../packages/blocks";

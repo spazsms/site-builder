@@ -12,11 +12,14 @@ export interface BlockDefinition<P> {
   type: string;
   schema: z.ZodType<P>;
   component: ComponentType<BlockProps<P>>;
+  /** Page chrome such as a header or footer: rendered outside `<main>` at the page's edges. */
+  outsideMain?: boolean;
 }
 
 export interface RegisteredBlock {
   type: string;
   schema: z.ZodType;
+  outsideMain: boolean;
   /** Validates the raw section props, then returns the element or the validation error. */
   resolve(id: string, props: unknown): { element: ReactElement } | { error: string };
 }
@@ -28,10 +31,12 @@ export function defineBlock<P>({
   type,
   schema,
   component: Component,
+  outsideMain = false,
 }: BlockDefinition<P>): RegisteredBlock {
   return {
     type,
     schema,
+    outsideMain,
     resolve(id, props) {
       const result = schema.safeParse(props);
       return result.success

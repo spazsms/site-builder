@@ -23,12 +23,23 @@ export function SiteRenderer({
   page: Page;
   registry: BlockRegistry;
 }) {
+  const inMain = page.sections.map((section) => !registry.get(section.type)?.outsideMain);
+  const first = inMain.indexOf(true);
+  // With nothing but chrome, the last section is taken as the footer.
+  const start = first >= 0 ? first : Math.max(page.sections.length - 1, 0);
+  const end = first >= 0 ? inMain.lastIndexOf(true) + 1 : start;
+  const render = (sections: Page["sections"]) =>
+    sections.map((section) => (
+      <SectionRenderer key={section.id} section={section} registry={registry} />
+    ));
   return (
     <ThemeProvider theme={doc.theme}>
       <AssetProvider assets={doc.assets}>
-        {page.sections.map((section) => (
-          <SectionRenderer key={section.id} section={section} registry={registry} />
-        ))}
+        {render(page.sections.slice(0, start))}
+        <main id="main-content" tabIndex={-1}>
+          {render(page.sections.slice(start, end))}
+        </main>
+        {render(page.sections.slice(end))}
       </AssetProvider>
     </ThemeProvider>
   );
