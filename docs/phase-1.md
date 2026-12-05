@@ -19,7 +19,7 @@ Each group is one suggested branch and pull request.
 
 | Done | Step | Build                                                                                                        | Check                                         | Skill              |
 | ---- | ---- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------ |
-| [ ]  | 1    | `packages/sdk`: `SiteDataProvider` with `getPublishedSite` only, plus a memory adapter that runs `migrate()` | Unit tests load `templates/demo.json`         | testing            |
+| [x]  | 1    | `packages/sdk`: `SiteDataProvider` with `getPublishedSite` only, plus a memory adapter that runs `migrate()` | Unit tests load `templates/demo.json`         | testing            |
 | [ ]  | 2    | `packages/renderer` core: block registry, `SiteRenderer`, `ThemeProvider`, asset context, `UnknownBlock`     | Unknown type or bad props shows a placeholder | component-building |
 | [ ]  | 3    | `apps/site`: React Router, prerendered, serving the demo through the memory adapter on port 3000             | `npm run build` prerenders all 3 pages        | project-structure  |
 | [ ]  | 4    | `packages/ui`: Tailwind v4, shadcn, `theme.css` mapping site tokens to shadcn variables                      | Demo theme colours show on the site           | component-building |
@@ -70,3 +70,5 @@ Each group is one suggested branch and pull request.
 react 19.3 · react-router and @react-router/dev 8.5.3 (peer typescript ^6, vite ^7 or ^8) · vite 8.4 · three 0.187 · @react-three/fiber 9.8.2 (peer react <19.4) · drei 10.7.9 · lenis 1.3.29 · motion 14.14 · tailwindcss 4.3.5 · shadcn 4.23 · @playwright/test 1.65 · @gltf-transform/core 4.5
 
 ## Notes
+
+- Step 1: `createMemoryProvider([json])` from `@site-builder/sdk` takes raw documents and throws on an invalid one. Step 3 imports `templates/demo.json` and reads site id `site_kestrel`.
