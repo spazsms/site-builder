@@ -28,6 +28,25 @@
           }
         },
         {
+          "id": "hero",
+          "type": "content.hero",
+          "props": {
+            "eyebrow": "Camera drone",
+            "title": "Kestrel holds the horizon",
+            "body": "A camera drone that stays level while you fly, shown from every angle.",
+            "actions": [
+              {
+                "label": "See the specs",
+                "href": "/specs"
+              },
+              {
+                "label": "Contact us",
+                "href": "/contact"
+              }
+            ]
+          }
+        },
+        {
           "id": "orbit",
           "type": "scene.orbit",
           "props": {
@@ -100,9 +119,47 @@
             ]
           }
         },
-        { "id": "features", "type": "content.features", "props": { "items": [] } },
+        {
+          "id": "features",
+          "type": "content.features",
+          "props": {
+            "heading": "Built for steady shots",
+            "items": [
+              {
+                "title": "Level camera",
+                "body": "A three-axis gimbal holds the horizon while the airframe tilts."
+              },
+              {
+                "title": "Guarded rotors",
+                "body": "Prop guards let it fly close to walls and people."
+              },
+              {
+                "title": "Quick battery swap",
+                "body": "The pack slides out from the back with one click."
+              },
+              {
+                "title": "Folds flat",
+                "body": "The arms fold in so it fits in a jacket pocket."
+              }
+            ]
+          }
+        },
         { "id": "specs-table", "type": "content.specs", "props": { "rows": [] } },
         { "id": "faq", "type": "content.faq", "props": { "items": [] } },
+        {
+          "id": "cta",
+          "type": "content.cta",
+          "props": {
+            "heading": "Questions about Kestrel?",
+            "body": "Tell us what you want to film.",
+            "actions": [
+              {
+                "label": "Contact us",
+                "href": "/contact"
+              }
+            ]
+          }
+        },
         { "id": "contact-form", "type": "form.contact", "props": { "formId": "contact" } },
         {
           "id": "footer",
