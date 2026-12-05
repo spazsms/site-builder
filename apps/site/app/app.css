@@ -1,4 +1,6 @@
 @import "@site-builder/ui/theme.css";
+@import "@site-builder/renderer/styles.css";
+@import "@site-builder/blocks/styles.css";
 
 /* Packages whose Tailwind classes this app renders. */
 @source "../../../packages/renderer/src";

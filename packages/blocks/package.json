@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./styles.css": "./styles.css"
   },
   "scripts": {
     "typecheck": "tsc -p .",
@@ -14,14 +15,18 @@
     "@site-builder/renderer": "0.0.0",
     "@site-builder/schema": "0.0.0",
     "@site-builder/ui": "0.0.0",
+    "motion": "14.14.0",
     "zod": "4.6.7"
   },
   "peerDependencies": {
     "react": "^19.3.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "jsdom": "31.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "vitest": "5.1.2"
