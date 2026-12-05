@@ -144,8 +144,88 @@
             ]
           }
         },
-        { "id": "specs-table", "type": "content.specs", "props": { "rows": [] } },
-        { "id": "faq", "type": "content.faq", "props": { "items": [] } },
+        {
+          "id": "specs-table",
+          "type": "content.specs",
+          "props": {
+            "heading": "Specifications",
+            "rows": [
+              {
+                "label": "Weight",
+                "value": "249 g"
+              },
+              {
+                "label": "Camera",
+                "value": "1/2 inch sensor"
+              },
+              {
+                "label": "Video",
+                "value": "4K at 60 frames per second"
+              },
+              {
+                "label": "Flight time",
+                "value": "Up to 30 minutes"
+              },
+              {
+                "label": "Folded size",
+                "value": "14 \u00d7 9 \u00d7 6 cm"
+              }
+            ],
+            "note": "Example figures for a demo product."
+          }
+        },
+        {
+          "id": "pricing",
+          "type": "content.pricing",
+          "props": {
+            "heading": "Choose your kit",
+            "plans": [
+              {
+                "name": "Kestrel",
+                "price": "$499",
+                "description": "Everything you need for a first flight.",
+                "features": ["Drone with prop guards", "One battery", "Charging cable"],
+                "action": {
+                  "label": "Ask about this kit",
+                  "href": "/contact"
+                }
+              },
+              {
+                "name": "Kestrel Flight Kit",
+                "price": "$649",
+                "description": "For a full day of filming.",
+                "features": ["Drone with prop guards", "Three batteries", "Carry case"],
+                "badge": "Recommended",
+                "action": {
+                  "label": "Ask about this kit",
+                  "href": "/contact"
+                }
+              }
+            ],
+            "note": "Example prices for a demo product. Nothing is for sale."
+          }
+        },
+        {
+          "id": "faq",
+          "type": "content.faq",
+          "props": {
+            "heading": "Questions and answers",
+            "items": [
+              {
+                "question": "Can I fly it indoors?",
+                "answer": "Yes. The prop guards are made for flying close to walls and people."
+              },
+              {
+                "question": "How do I change the battery?",
+                "answer": "Slide the pack out from the back until it clicks free, then slide a charged one in."
+              },
+              {
+                "question": "Does it fold?",
+                "answer": "The arms fold in so it fits in a jacket pocket."
+              }
+            ]
+          }
+        },
         {
           "id": "cta",
           "type": "content.cta",
