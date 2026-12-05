@@ -3,6 +3,7 @@
 Section-based builder for 3D/motion marketing sites. Plan: [docs/PLAN.md](docs/PLAN.md). Rules for Claude Code: [CLAUDE.md](CLAUDE.md).
 
 ```
+apps/site/              public site: React Router, prerendered from the demo (port 3000)
 packages/schema/        Zod 4 site document v1, migrations, JSON Schema export
 packages/renderer/      block registry, SiteRenderer, theme variables, asset context
 packages/sdk/           SiteDataProvider contract + memory adapter
