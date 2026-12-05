@@ -1,5 +1,6 @@
 import type { Page, Section, SiteDocument } from "@site-builder/schema";
 import { AssetProvider } from "./assets";
+import { MotionProvider } from "./motion";
 import type { BlockRegistry } from "./registry";
 import { ThemeProvider } from "./ThemeProvider";
 import { UnknownBlock } from "./UnknownBlock";
@@ -34,13 +35,15 @@ export function SiteRenderer({
     ));
   return (
     <ThemeProvider theme={doc.theme}>
-      <AssetProvider assets={doc.assets}>
-        {render(page.sections.slice(0, start))}
-        <main id="main-content" tabIndex={-1}>
-          {render(page.sections.slice(start, end))}
-        </main>
-        {render(page.sections.slice(end))}
-      </AssetProvider>
+      <MotionProvider level={doc.theme.motion}>
+        <AssetProvider assets={doc.assets}>
+          {render(page.sections.slice(0, start))}
+          <main id="main-content" tabIndex={-1}>
+            {render(page.sections.slice(start, end))}
+          </main>
+          {render(page.sections.slice(end))}
+        </AssetProvider>
+      </MotionProvider>
     </ThemeProvider>
   );
 }

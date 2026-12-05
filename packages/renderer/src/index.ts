@@ -1,4 +1,5 @@
 export { AssetProvider, useAsset } from "./assets";
+export * from "./motion";
 export {
   createRegistry,
   defineBlock,

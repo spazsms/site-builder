@@ -43,6 +43,12 @@ describe("keyframes", () => {
     expect([az(0.24, { hold: 1 }), az(0.26, { hold: 1 })]).toEqual([0, 100]);
   });
 
+  it("snaps to the nearest frame, position included", () => {
+    const at = (progress: number) => keyframes(progress, frames, { snap: true });
+    expect([at(0.24).pose.az, at(0.26).pose.az, at(0.9).pose.az]).toEqual([0, 100, 200]);
+    expect(at(0.26).index).toBe(1);
+  });
+
   it("accepts a custom ease and a single frame, and refuses none", () => {
     expect(az(0.25, { hold: 0, ease: (t: number) => t })).toBe(50);
     expect(keyframes(0.7, [frames[1]!]).pose.az).toBe(100);

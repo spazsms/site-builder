@@ -12,6 +12,8 @@ export interface Frame<P> {
 export interface KeyframeOptions {
   hold?: number;
   ease?: (t: number) => number;
+  /** Cuts to the nearest frame instead of moving: the reduced-motion behaviour. */
+  snap?: boolean;
 }
 
 /** Clamps to 0..1. Anything that is not a number becomes 0. */
@@ -31,10 +33,14 @@ const mix = (a: number, b: number, t: number) => a * (1 - t) + b * t;
 export function keyframes<P extends Pose<P>>(
   progress: number,
   frames: readonly Frame<P>[],
-  { hold = DEFAULT_HOLD, ease = smoothstep }: KeyframeOptions = {},
+  { hold = DEFAULT_HOLD, ease = smoothstep, snap = false }: KeyframeOptions = {},
 ): { pose: P; index: number } {
   if (frames.length === 0) throw new Error("keyframes needs at least one frame");
   const index = clamp01(progress) * (frames.length - 1);
+  if (snap) {
+    const nearest = Math.round(index);
+    return { pose: { ...frames[nearest]!.pose }, index: nearest };
+  }
   const from = Math.max(0, Math.min(Math.floor(index), frames.length - 2));
   const a = frames[from]!;
   const b = frames[from + 1] ?? a;
