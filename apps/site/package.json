@@ -13,6 +13,7 @@
     "@react-router/node": "8.5.3",
     "@site-builder/renderer": "0.0.0",
     "@site-builder/sdk": "0.0.0",
+    "@site-builder/ui": "0.0.0",
     "isbot": "5.2.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@react-router/dev": "8.5.3",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

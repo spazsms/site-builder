@@ -9,6 +9,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { getSite } from "./lib/site-data";
+import "./app.css";
 import type { Route } from "./+types/root";
 
 export async function loader() {
