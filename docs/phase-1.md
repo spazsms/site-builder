@@ -28,9 +28,9 @@ Each group is one local branch and one pull request.
 
 | Done | Step | Build                                                                        | Check                                   | Skill         |
 | ---- | ---- | ---------------------------------------------------------------------------- | --------------------------------------- | ------------- |
-| [ ]  | 5    | The `add-block` skill, proven by building `content.nav` and `content.footer` | Block tests pass, both render           | accessibility |
-| [ ]  | 6    | `content.hero`, `content.features`, `content.cta`, with demo copy            | Block tests pass, sections render       | add-block     |
-| [ ]  | 7    | `content.specs`, `content.pricing`, `content.faq`, with demo copy            | Block tests pass, FAQ works by keyboard | add-block     |
+| [x]  | 5    | The `add-block` skill, proven by building `content.nav` and `content.footer` | Block tests pass, both render           | accessibility |
+| [x]  | 6    | `content.hero`, `content.features`, `content.cta`, with demo copy            | Block tests pass, sections render       | add-block     |
+| [x]  | 7    | `content.specs`, `content.pricing`, `content.faq`, with demo copy            | Block tests pass, FAQ works by keyboard | add-block     |
 
 ### C. Scroll and motion
 
@@ -75,3 +75,6 @@ react 19.3 · react-router and @react-router/dev 8.5.3 (peer typescript ^6, vite
 - Step 2: a block is `defineBlock({ type, schema, component })`; the component gets `{ id, props }` and renders its own semantic element. `SiteRenderer` takes `doc`, `page` and `createRegistry([...])`. No `<main>` landmark yet (decide in step 5).
 - Step 3: the registry lives in `apps/site/app/routes/page.tsx`; register new blocks there. Loaders run only at build time. `npm run lint` runs React Router typegen first.
 - Step 4: add components with `npx shadcn@4.24.1 add <name>` inside `packages/ui`, then check `package.json` there: the CLI left out `class-variance-authority` and did not pin versions. `cn` comes from shadcn's `cn` package. A new package with Tailwind classes needs an `@source` line in `apps/site/app/app.css`. Manrope and Inter are not loaded yet.
+- Step 5: blocks ship from `@site-builder/blocks` (`blocks` array); follow the `add-block` skill. `SiteRenderer` renders `<main id="main-content">`, and blocks with `outsideMain` sit outside it. The nav holds the skip link. `/specs` and `/contact` have no sections yet.
+- Step 6: content blocks share `Section` (labelled region with h2) and `Actions` (button links) in `packages/blocks`; tests use `renderDemo(type)`. The hero holds the page's h1.
+- Step 7: the FAQ uses native `<details>`, so it works with no script. Prices and specs in the demo are labelled as examples.

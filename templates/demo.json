@@ -20,9 +20,29 @@
           "id": "nav",
           "type": "content.nav",
           "props": {
+            "brand": "Kestrel",
             "links": [
               { "label": "Specs", "href": "/specs" },
               { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        },
+        {
+          "id": "hero",
+          "type": "content.hero",
+          "props": {
+            "eyebrow": "Camera drone",
+            "title": "Kestrel holds the horizon",
+            "body": "A camera drone that stays level while you fly, shown from every angle.",
+            "actions": [
+              {
+                "label": "See the specs",
+                "href": "/specs"
+              },
+              {
+                "label": "Contact us",
+                "href": "/contact"
+              }
             ]
           }
         },
@@ -99,11 +119,139 @@
             ]
           }
         },
-        { "id": "features", "type": "content.features", "props": { "items": [] } },
-        { "id": "specs-table", "type": "content.specs", "props": { "rows": [] } },
-        { "id": "faq", "type": "content.faq", "props": { "items": [] } },
+        {
+          "id": "features",
+          "type": "content.features",
+          "props": {
+            "heading": "Built for steady shots",
+            "items": [
+              {
+                "title": "Level camera",
+                "body": "A three-axis gimbal holds the horizon while the airframe tilts."
+              },
+              {
+                "title": "Guarded rotors",
+                "body": "Prop guards let it fly close to walls and people."
+              },
+              {
+                "title": "Quick battery swap",
+                "body": "The pack slides out from the back with one click."
+              },
+              {
+                "title": "Folds flat",
+                "body": "The arms fold in so it fits in a jacket pocket."
+              }
+            ]
+          }
+        },
+        {
+          "id": "specs-table",
+          "type": "content.specs",
+          "props": {
+            "heading": "Specifications",
+            "rows": [
+              {
+                "label": "Weight",
+                "value": "249 g"
+              },
+              {
+                "label": "Camera",
+                "value": "1/2 inch sensor"
+              },
+              {
+                "label": "Video",
+                "value": "4K at 60 frames per second"
+              },
+              {
+                "label": "Flight time",
+                "value": "Up to 30 minutes"
+              },
+              {
+                "label": "Folded size",
+                "value": "14 \u00d7 9 \u00d7 6 cm"
+              }
+            ],
+            "note": "Example figures for a demo product."
+          }
+        },
+        {
+          "id": "pricing",
+          "type": "content.pricing",
+          "props": {
+            "heading": "Choose your kit",
+            "plans": [
+              {
+                "name": "Kestrel",
+                "price": "$499",
+                "description": "Everything you need for a first flight.",
+                "features": ["Drone with prop guards", "One battery", "Charging cable"],
+                "action": {
+                  "label": "Ask about this kit",
+                  "href": "/contact"
+                }
+              },
+              {
+                "name": "Kestrel Flight Kit",
+                "price": "$649",
+                "description": "For a full day of filming.",
+                "features": ["Drone with prop guards", "Three batteries", "Carry case"],
+                "badge": "Recommended",
+                "action": {
+                  "label": "Ask about this kit",
+                  "href": "/contact"
+                }
+              }
+            ],
+            "note": "Example prices for a demo product. Nothing is for sale."
+          }
+        },
+        {
+          "id": "faq",
+          "type": "content.faq",
+          "props": {
+            "heading": "Questions and answers",
+            "items": [
+              {
+                "question": "Can I fly it indoors?",
+                "answer": "Yes. The prop guards are made for flying close to walls and people."
+              },
+              {
+                "question": "How do I change the battery?",
+                "answer": "Slide the pack out from the back until it clicks free, then slide a charged one in."
+              },
+              {
+                "question": "Does it fold?",
+                "answer": "The arms fold in so it fits in a jacket pocket."
+              }
+            ]
+          }
+        },
+        {
+          "id": "cta",
+          "type": "content.cta",
+          "props": {
+            "heading": "Questions about Kestrel?",
+            "body": "Tell us what you want to film.",
+            "actions": [
+              {
+                "label": "Contact us",
+                "href": "/contact"
+              }
+            ]
+          }
+        },
         { "id": "contact-form", "type": "form.contact", "props": { "formId": "contact" } },
-        { "id": "footer", "type": "content.footer", "props": {} }
+        {
+          "id": "footer",
+          "type": "content.footer",
+          "props": {
+            "text": "Kestrel is a demo product.",
+            "links": [
+              { "label": "Specs", "href": "/specs" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        }
       ]
     },
     {

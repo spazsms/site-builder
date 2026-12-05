@@ -5,7 +5,7 @@ export const CURRENT_SCHEMA_VERSION = 1;
 const id = z.string().min(1).max(100);
 const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Expected a hex colour like #ff4a3d");
 // Only http(s) or root-relative URLs, so a document can never smuggle in javascript: or data: URLs.
-const safeUrl = z
+export const SafeUrlSchema = z
   .string()
   .regex(/^(https?:\/\/|\/(?!\/))/, "Expected an http(s) or root-relative URL");
 
@@ -32,8 +32,8 @@ export const PageSchema = z.object({
 
 export const AssetSchema = z.object({
   kind: z.enum(["model", "image", "video", "lottie"]),
-  url: safeUrl,
-  poster: safeUrl.optional(),
+  url: SafeUrlSchema,
+  poster: SafeUrlSchema.optional(),
   bytes: z.number().int().nonnegative(),
   license: z.string().optional(),
 });
