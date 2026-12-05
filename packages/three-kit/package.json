@@ -1,0 +1,23 @@
+{
+  "name": "@site-builder/three-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "build:drone": "node scripts/build-drone.ts ../../apps/site/public/assets/kestrel.glb"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@types/node": "24.19.4",
+    "@types/three": "0.187.0",
+    "vitest": "5.1.2"
+  }
+}
