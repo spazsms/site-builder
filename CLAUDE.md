@@ -20,6 +20,17 @@ Full plan, decisions, phases and exit criteria: docs/PLAN.md. Read it before sta
 
 - Team standards live in .claude/skills/ (from web-dev-skills). Pick skills per task with the lookup table in docs/web-dev-standards.md (section 5); on conflict, this file and docs/PLAN.md win (e.g. no GSAP, Problem Details errors).
 
+## Git workflow for phase work
+
+Follow the git-workflow skill (Conventional Commits and branch names). A section is one lettered group of steps in docs/phase-N.md.
+
+- Before a section's first step: switch to main, `git pull --ff-only`, then create `feat/phase-<n>-<section-name>`. If the previous section's pull request is still open, say so and wait for the merge.
+- Commit each finished step on that branch, only after its check and `npm run check` pass.
+- Do not push while any step in the section is unfinished.
+- When every step in the section is ticked and committed, without waiting to be asked: run `npm run check`, `npm run format:check` and `npm run build`; fetch, and rebase onto origin/main if it moved; push the branch; open one pull request into main with `gh pr create`, using .github/pull_request_template.md. Tick only the checklist items that were verified. If a check fails, do not push; report it.
+- Review fixes go on the same branch while its pull request is open. Never add commits to a branch whose pull request is merged or closed.
+- Never approve, merge or enable auto-merge, and never push to main. The user reviews and merges. Force-push only with `--force-with-lease`, and only to the section branch after a rebase.
+
 ## Stack
 
 npm workspaces + Turborepo · React Router v8 (framework mode; studio in SPA mode, site prerendered) · React · TypeScript strict
