@@ -15,7 +15,7 @@ Create `packages/blocks/<name>/`, where `<name>` is the type with a hyphen: `con
 | --- | --- |
 | `schema.ts` | Zod 4 object `schema` and `type Props`. Cap every string and array. Default arrays to `[]`. Links use `LinkSchema` from `../link`; other URLs use `SafeUrlSchema`. |
 | `Block.tsx` | `Block({ id, props }: BlockProps<Props>)`. Put `id` on the root element. |
-| `inspector.ts` | `inspector: Inspector<Props>` with a label for the block and for every prop. |
+| `inspector.ts` | `inspector: Inspector<Props>` with a label for the block and for every prop and nested field (dotted path, e.g. `items.title`), plus optional `tab`, `control`, `help`, `order`, `itemLabel`. A registry test fails on a missing label or a stray path. |
 | `fallback.tsx` | `Fallback`: what shows without WebGL or with reduced motion. A static block re-exports `Block`. |
 | `block.test.tsx` | Renders the demo section, parses empty props, rejects unsafe input. |
 
@@ -33,4 +33,4 @@ Create `packages/blocks/<name>/`, where `<name>` is the type with a hyphen: `con
 - UI primitives come from `packages/ui`. Colours come from theme variables (`bg-background`, `text-muted-foreground`, `bg-primary`), never hex values.
 - No data fetching in a block, and no imports from `apps/`.
 - 3D and scroll blocks also follow `scroll-3d-orbit-site`: lazy-load three.js, and give a real no-WebGL and reduced-motion fallback. No GSAP.
-- Thumbnail: after the block has demo copy, run `npm run build` then `npm run thumbnails`, and add the block to `packages/blocks/thumbnails.ts` (a test fails until both are done). Richer inspector controls wait for Phase 2.
+- Thumbnail: after the block has demo copy, run `npm run build` then `npm run thumbnails`, and add the block to `packages/blocks/thumbnails.ts` (a test fails until both are done).

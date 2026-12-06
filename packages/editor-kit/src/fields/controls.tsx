@@ -73,17 +73,24 @@ export function Field({
   value,
   path,
   label = node.label,
+  hideLegend = false,
 }: {
   node: FieldNode;
   value: unknown;
   path: Path;
   label?: string;
+  /** For a list entry, whose card already carries the name. */
+  hideLegend?: boolean;
 }) {
   switch (node.type) {
     case "group":
       return (
         <fieldset className="grid min-w-0 gap-3">
-          <legend className="mb-1 text-xs font-semibold text-muted-foreground">{label}</legend>
+          <legend
+            className={hideLegend ? "sr-only" : "mb-1 text-xs font-semibold text-muted-foreground"}
+          >
+            {label}
+          </legend>
           {node.children.map((child) => (
             <Field
               key={child.key}
@@ -98,7 +105,9 @@ export function Field({
     case "list":
       return <ListField node={node} value={value} path={path} label={label} />;
     case "tuple":
-      return <TupleField node={node} value={value} path={path} label={label} />;
+      return (
+        <TupleField node={node} value={value} path={path} label={label} hideLegend={hideLegend} />
+      );
     case "boolean":
       return <SwitchField node={node} value={value} path={path} label={label} />;
     case "unsupported":
@@ -298,17 +307,23 @@ function TupleField({
   value,
   path,
   label,
+  hideLegend,
 }: {
   node: Extract<FieldNode, { type: "tuple" }>;
   value: unknown;
   path: Path;
   label: string;
+  hideLegend: boolean;
 }) {
   const list = (effective(node, value) ?? []) as unknown[];
   const names = node.items.length === 3 ? ["x", "y", "z"] : node.items.map((_, i) => String(i + 1));
   return (
     <fieldset className="grid min-w-0 gap-1.5">
-      <legend className="mb-1 text-xs font-semibold text-muted-foreground">{label}</legend>
+      <legend
+        className={hideLegend ? "sr-only" : "mb-1 text-xs font-semibold text-muted-foreground"}
+      >
+        {label}
+      </legend>
       <div className="grid grid-cols-3 gap-2">
         {node.items.map((item, i) => (
           <div key={item.key} className="grid gap-1">
@@ -389,7 +404,7 @@ function ListField({
                 </Button>
               </span>
             </div>
-            <Field node={node.item} value={entry} path={entryPath} label={title} />
+            <Field node={node.item} value={entry} path={entryPath} label={title} hideLegend />
           </div>
         );
       })}

@@ -62,14 +62,16 @@ export function FieldForm({
     }
   };
 
-  const tabs = TABS.map((tab) => ({
+  const shown = TABS.map((tab) => ({
     ...tab,
     fields: root.children.filter((field) => field.tab === tab.id),
-  })).filter((tab) => tab.fields.length > 0 || tab.id === "content");
+  })).filter((tab) => tab.fields.length > 0);
+  // A schema with no fields still gets one tab, so the form is not blank.
+  const tabs = shown.length > 0 ? shown : [{ ...TABS[0]!, fields: [] as FieldNode[] }];
 
   return (
     <FormState value={{ errors, set, prefix }}>
-      <Tabs defaultValue="content">
+      <Tabs defaultValue={tabs[0]!.id}>
         <TabsList variant="line" className="w-full justify-start">
           {tabs.map((tab) => (
             <TabsTrigger key={tab.id} value={tab.id}>

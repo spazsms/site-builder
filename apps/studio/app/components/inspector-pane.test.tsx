@@ -22,14 +22,14 @@ describe("InspectorPane", () => {
     const onChange = vi.fn();
     render(<InspectorPane section={hero} onChange={onChange} />);
     expect(screen.getByRole("heading", { name: "Hero" })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Bye" } });
+    fireEvent.change(screen.getByLabelText("Heading"), { target: { value: "Bye" } });
     expect(onChange).toHaveBeenCalledWith("hero-1", { title: "Bye", actions: [] }, "title");
   });
 
   it("does not pass on a value the block's schema rejects", () => {
     const onChange = vi.fn();
     render(<InspectorPane section={hero} onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "x".repeat(121) } });
+    fireEvent.change(screen.getByLabelText("Heading"), { target: { value: "x".repeat(121) } });
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText("At most 120 characters")).toBeTruthy();
   });

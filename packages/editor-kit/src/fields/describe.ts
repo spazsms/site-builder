@@ -119,7 +119,12 @@ function describe(schema: z.ZodType, key: string, id: string, hints: Hints): Fie
     return {
       ...common,
       type: "list",
-      item: { ...describe(inner.element as z.ZodType, "", id, hints), label: itemLabel },
+      // The entry shares its list's hint, so its own help would repeat the list's.
+      item: {
+        ...describe(inner.element as z.ZodType, "", id, hints),
+        label: itemLabel,
+        help: undefined,
+      },
       itemLabel,
       ...lengthBounds(inner),
     };

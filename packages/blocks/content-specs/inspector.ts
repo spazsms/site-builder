@@ -5,8 +5,10 @@ export const inspector: Inspector<Props> = {
   label: "Specifications",
   fields: {
     heading: { label: "Heading" },
-    intro: { label: "Intro" },
-    rows: { label: "Rows" },
+    intro: { label: "Introduction" },
+    rows: { label: "Rows", itemLabel: "Row" },
+    "rows.label": { label: "Name" },
+    "rows.value": { label: "Value" },
     note: { label: "Note" },
   },
 };

@@ -1,4 +1,4 @@
-import { blockLabels, blocks } from "@site-builder/blocks";
+import { blockInspectors, blocks } from "@site-builder/blocks";
 import { FieldForm } from "@site-builder/editor-kit";
 import type { Section } from "@site-builder/schema";
 
@@ -24,7 +24,9 @@ export function InspectorPane({
   return (
     <div className="grid gap-4 p-4">
       <header>
-        <h2 className="text-sm font-semibold">{blockLabels[section.type] ?? section.type}</h2>
+        <h2 className="text-sm font-semibold">
+          {blockInspectors[section.type]?.label ?? section.type}
+        </h2>
         <p className="text-xs text-muted-foreground">{section.type}</p>
       </header>
       {block ? (
@@ -32,6 +34,7 @@ export function InspectorPane({
         <FieldForm
           key={section.id}
           schema={block.schema}
+          hints={blockInspectors[section.type]?.fields}
           value={section.props}
           onChange={(props, group) => onChange(section.id, props as Record<string, unknown>, group)}
         />

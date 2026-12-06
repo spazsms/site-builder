@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@site-builder/editor-kit": "0.0.0",
     "@site-builder/renderer": "0.0.0",
     "@site-builder/schema": "0.0.0",
     "@site-builder/three-kit": "0.0.0",

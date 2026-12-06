@@ -15,25 +15,26 @@ import { inspector as sceneJourney } from "./scene-journey/inspector";
 import { inspector as sceneOrbit } from "./scene-orbit/inspector";
 import { inspector as sceneReveal } from "./scene-reveal/inspector";
 
+/** Every block's inspector, by section type: its name and how the studio lays out its fields. */
+export const blockInspectors: Record<string, Inspector<Record<string, unknown>>> = {
+  "content.cta": contentCta,
+  "content.faq": contentFaq,
+  "content.features": contentFeatures,
+  "content.footer": contentFooter,
+  "content.hero": contentHero,
+  "content.nav": contentNav,
+  "content.pricing": contentPricing,
+  "content.specs": contentSpecs,
+  "hero.parallax": heroParallax,
+  "motion.counters": motionCounters,
+  "motion.marquee": motionMarquee,
+  "motion.split-text": motionSplitText,
+  "scene.journey": sceneJourney,
+  "scene.orbit": sceneOrbit,
+  "scene.reveal": sceneReveal,
+};
+
 /** Display name of each block, by section type, for the studio's tree and selection label. */
 export const blockLabels: Record<string, string> = Object.fromEntries(
-  (
-    [
-      ["content.cta", contentCta],
-      ["content.faq", contentFaq],
-      ["content.features", contentFeatures],
-      ["content.footer", contentFooter],
-      ["content.hero", contentHero],
-      ["content.nav", contentNav],
-      ["content.pricing", contentPricing],
-      ["content.specs", contentSpecs],
-      ["hero.parallax", heroParallax],
-      ["motion.counters", motionCounters],
-      ["motion.marquee", motionMarquee],
-      ["motion.split-text", motionSplitText],
-      ["scene.journey", sceneJourney],
-      ["scene.orbit", sceneOrbit],
-      ["scene.reveal", sceneReveal],
-    ] as [string, Inspector<never>][]
-  ).map(([type, inspector]) => [type, inspector.label]),
+  Object.entries(blockInspectors).map(([type, inspector]) => [type, inspector.label]),
 );
