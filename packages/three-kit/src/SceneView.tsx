@@ -95,7 +95,7 @@ export function SceneView({
 
   return (
     <div ref={area} className={className}>
-      <View className="size-full">{children}</View>
+      <View style={{ width: "100%", height: "100%" }}>{children}</View>
       {host === id && !failed && <SharedCanvas dpr={dpr} active={active} />}
     </div>
   );

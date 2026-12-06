@@ -48,7 +48,7 @@ describe("orbit rig", () => {
     // A negative x offset slides the picture right, away from a card on the left.
     expect(framing(1000, 500, 1)).toEqual({ distance: 1, x: -200, y: 0 });
     expect(framing(1000, 500, -1).x).toBe(200);
-    expect(framing(400, 800, 1)).toEqual({ distance: 2, x: 0, y: 144 });
+    expect(framing(400, 800, 1)).toEqual({ distance: 2, x: 0, y: 80 });
     expect(framing(200, 1000, 1).distance).toBe(2.4);
     expect(framing(0, 0, 1).distance).toBe(1);
   });

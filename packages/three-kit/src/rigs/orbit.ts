@@ -80,6 +80,6 @@ export function framing(width: number, height: number, side: number) {
   return {
     distance: Math.min(Math.max(1 / aspect, 1), 2.4),
     x: narrow ? 0 : -side * width * 0.2,
-    y: narrow ? height * 0.18 : 0,
+    y: narrow ? height * 0.1 : 0,
   };
 }
