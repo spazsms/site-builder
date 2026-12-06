@@ -54,6 +54,7 @@ export default function Editor() {
         <TopBar
           siteName={doc.site.name}
           pageName={pageName}
+          accent={doc.theme.colors.accent}
           me={me ?? null}
           canUndo={canUndo}
           canRedo={canRedo}
@@ -109,9 +110,23 @@ export default function Editor() {
       right={
         <InspectorPane
           section={section}
+          theme={doc.theme}
+          page={page}
           onChange={(id, props, group) =>
             edit((draft) => setSectionProps(draft, page.id, id, props), `${id}:${group}`)
           }
+          onChangeTheme={(theme, group) =>
+            edit((draft) => {
+              draft.theme = theme;
+            }, `theme:${group}`)
+          }
+          onChangeSeo={(seo, group) =>
+            edit((draft) => {
+              const target = draft.pages.find((p) => p.id === page.id);
+              if (target) target.seo = seo;
+            }, `seo:${page.id}:${group}`)
+          }
+          onShowSite={() => selectSection(null)}
         />
       }
     />

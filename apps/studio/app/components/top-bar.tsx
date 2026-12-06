@@ -29,6 +29,7 @@ function Hint({ label, children }: { label: string; children: ReactNode }) {
 export function TopBar({
   siteName,
   pageName,
+  accent,
   me,
   canUndo,
   canRedo,
@@ -37,6 +38,8 @@ export function TopBar({
 }: {
   siteName: string;
   pageName: string;
+  /** The site theme's accent colour, shown as a swatch in the site badge. */
+  accent: string;
   me: { user: User; role: Role } | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -53,7 +56,15 @@ export function TopBar({
         <span className="text-input" aria-hidden="true">
           /
         </span>
-        <span className="truncate px-2.5 font-medium">{siteName}</span>
+        <Badge variant="outline" className="max-w-48 gap-1.5 px-2.5 text-sm font-medium">
+          <span
+            data-testid="accent-swatch"
+            aria-hidden="true"
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: accent }}
+          />
+          <span className="truncate">{siteName}</span>
+        </Badge>
         <span className="text-input" aria-hidden="true">
           /
         </span>

@@ -30,11 +30,14 @@ export function FieldForm({
   schema,
   value,
   hints,
+  bare = false,
   onChange,
 }: {
   schema: z.ZodType;
   value: unknown;
   hints?: Hints;
+  /** Draw the fields without a tab strip, for a form that is one panel in a larger one. */
+  bare?: boolean;
   onChange: (value: unknown, group: string) => void;
 }) {
   const prefix = useId();
@@ -68,6 +71,23 @@ export function FieldForm({
   })).filter((tab) => tab.fields.length > 0);
   // A schema with no fields still gets one tab, so the form is not blank.
   const tabs = shown.length > 0 ? shown : [{ ...TABS[0]!, fields: [] as FieldNode[] }];
+
+  if (bare) {
+    return (
+      <FormState value={{ errors, set, prefix }}>
+        <div className="grid gap-4">
+          {root.children.map((field) => (
+            <Field
+              key={field.key}
+              node={field}
+              value={((draft ?? {}) as Record<string, unknown>)[field.key]}
+              path={[field.key]}
+            />
+          ))}
+        </div>
+      </FormState>
+    );
+  }
 
   return (
     <FormState value={{ errors, set, prefix }}>

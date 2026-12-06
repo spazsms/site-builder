@@ -312,3 +312,20 @@ describe("tabs", () => {
     expect(screen.getByRole("radio", { name: "Low" })).toBeTruthy();
   });
 });
+
+describe("bare form", () => {
+  it("draws the fields with no tab strip", () => {
+    const onChange = vi.fn();
+    render(
+      <FieldForm
+        schema={z.object({ name: z.string().min(1) })}
+        value={{ name: "a" }}
+        bare
+        onChange={onChange}
+      />,
+    );
+    expect(screen.queryByRole("tablist")).toBeNull();
+    type("Name", "b");
+    expect(onChange).toHaveBeenCalledWith({ name: "b" }, "name");
+  });
+});
