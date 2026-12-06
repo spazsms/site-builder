@@ -1,9 +1,11 @@
 import { connectHost, type Bridge, type HostMessage } from "@site-builder/editor-kit";
-import type { SiteDocument } from "@site-builder/schema";
+import { viewpointsOf } from "@site-builder/blocks";
+import type { Section, SiteDocument } from "@site-builder/schema";
 import { Toggle } from "@site-builder/ui/components/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@site-builder/ui/components/toggle-group";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ScrollScrubber } from "./scroll-scrubber";
 
 const DEVICES = {
   desktop: { label: "Desktop, 1440 px wide", width: 1440, icon: Monitor },
@@ -37,20 +39,30 @@ function useSize<T extends HTMLElement>() {
 export function PreviewPane({
   doc,
   title,
-  sectionId,
+  section,
+  viewpoint,
   onSelect,
+  onSelectViewpoint,
   previewOrigin,
 }: {
   doc: SiteDocument;
   /** Shown in the frame's address bar. */
   title: string;
-  sectionId: string | null;
+  /** The selected section, if any. */
+  section: Section | null;
+  /** Index of the selected viewpoint in that section. */
+  viewpoint: number | null;
   onSelect: (sectionId: string | null) => void;
+  onSelectViewpoint: (index: number) => void;
   previewOrigin: string;
 }) {
+  const sectionId = section?.id ?? null;
   const [device, setDevice] = useState<Device>("desktop");
   const [reducedMotion, setReducedMotion] = useState(false);
   const [noWebgl, setNoWebgl] = useState(false);
+  // The preview's last scroll report, and the value being dragged while the slider is held.
+  const [report, setReport] = useState<{ sectionId: string; progress: number } | null>(null);
+  const [scrub, setScrub] = useState<number | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const bridge = useRef<Bridge<HostMessage> | null>(null);
   const ready = useRef(false);
@@ -62,6 +74,11 @@ export function PreviewPane({
   useEffect(() => {
     latest.current = { doc, sectionId, reducedMotion, noWebgl, onSelect };
   });
+  const viewpoints = section ? viewpointsOf(section) : [];
+  const viewpointsRef = useRef(viewpoints);
+  useEffect(() => {
+    viewpointsRef.current = viewpoints;
+  });
 
   useEffect(() => {
     ready.current = false;
@@ -70,6 +87,7 @@ export function PreviewPane({
       previewOrigin,
       onMessage: (message) => {
         if (message.type === "select") latest.current.onSelect(message.sectionId);
+        else if (message.type === "scroll") setReport(message);
         else if (message.type === "ready") {
           ready.current = true;
           const now = latest.current;
@@ -96,6 +114,18 @@ export function PreviewPane({
   useEffect(() => {
     if (ready.current) bridge.current?.send({ type: "flags", reducedMotion, noWebgl });
   }, [reducedMotion, noWebgl]);
+  // A viewpoint chosen anywhere (the markers, later the tree and cards) scrolls the preview to it.
+  useEffect(() => {
+    const stop = viewpoint === null ? undefined : viewpointsRef.current[viewpoint];
+    if (ready.current && sectionId && stop) {
+      bridge.current?.send({ type: "scrollTo", sectionId, progress: stop.progress });
+    }
+  }, [sectionId, viewpoint]);
+
+  const scrollTo = (progress: number) => {
+    if (sectionId) bridge.current?.send({ type: "scrollTo", sectionId, progress });
+  };
+  const progress = scrub ?? (report?.sectionId === sectionId ? report.progress : 0);
 
   const { width } = DEVICES[device];
   const scale = size.width > 0 ? Math.min(1, size.width / width) : 1;
@@ -154,6 +184,25 @@ export function PreviewPane({
           />
         </div>
       </div>
+      {section && viewpoints.length > 0 && (
+        <ScrollScrubber
+          viewpoints={viewpoints}
+          progress={progress}
+          hold={typeof section.props["hold"] === "number" ? section.props["hold"] : undefined}
+          selected={viewpoint}
+          onScrub={(value) => {
+            setScrub(value);
+            scrollTo(value);
+          }}
+          onScrubEnd={() => setScrub(null)}
+          onSelectViewpoint={(index) => {
+            onSelectViewpoint(index);
+            // Also here, not only in the effect: choosing the same marker again must scroll back.
+            const stop = viewpoints[index];
+            if (stop) scrollTo(stop.progress);
+          }}
+        />
+      )}
     </div>
   );
 }

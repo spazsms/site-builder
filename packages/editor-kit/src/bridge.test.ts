@@ -74,9 +74,11 @@ describe("bridge", () => {
 
     t.guest.send({ type: "ready" });
     t.guest.send({ type: "select", sectionId: "nav" });
+    t.guest.send({ type: "scroll", sectionId: "orbit", progress: 0.25 });
     expect(t.atStudio.mock.calls.map(([m]) => m)).toEqual([
       { type: "ready" },
       { type: "select", sectionId: "nav" },
+      { type: "scroll", sectionId: "orbit", progress: 0.25 },
     ]);
   });
 
@@ -124,6 +126,16 @@ describe("bridge", () => {
 
     forge(envelope({ type: "select", sectionId: "a" }));
     expect(t.atPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops a scroll report that is out of range", () => {
+    const t = pair();
+    t.studio.receive({
+      data: envelope({ type: "scroll", sectionId: "orbit", progress: 1.5 }),
+      origin: PREVIEW,
+      source: t.previewHandle,
+    });
+    expect(t.atStudio).not.toHaveBeenCalled();
   });
 
   it("stops listening after close()", () => {

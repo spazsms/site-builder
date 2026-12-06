@@ -23,13 +23,16 @@ export default function Editor() {
   const me = useMe().data;
   const doc = useEditor((s) => s.doc);
   const sectionId = useEditor((s) => s.selection.sectionId);
+  const viewpoint = useEditor((s) => s.selection.viewpoint);
   const selectSection = useEditor((s) => s.selectSection);
+  const selectViewpoint = useEditor((s) => s.selectViewpoint);
   const page = useEditor((s) => s.doc?.pages.find((p) => p.id === s.selection.pageId));
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
   if (!doc || !page) return null;
+  const section = page.sections.find((candidate) => candidate.id === sectionId) ?? null;
   const pageName = page.path === "/" ? "Home" : page.path;
   return (
     <EditorLayout
@@ -48,8 +51,10 @@ export default function Editor() {
         <PreviewPane
           doc={doc}
           title={`${doc.site.name} / ${pageName.replace(/^\//, "")} · draft`}
-          sectionId={sectionId}
+          section={section}
+          viewpoint={viewpoint}
           onSelect={selectSection}
+          onSelectViewpoint={selectViewpoint}
           previewOrigin={PREVIEW_ORIGIN}
         />
       }
