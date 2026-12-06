@@ -1,9 +1,9 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@site-builder/ui/components/tabs";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type { z } from "zod";
 import { Field, FormState } from "./controls";
 import { describeSchema } from "./describe";
-import type { FieldNode, Hints, Tab } from "./types";
+import type { AssetPickerProps, FieldNode, Hints, Tab } from "./types";
 import { clean, errorsOf, update } from "./values";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -31,6 +31,7 @@ export function FieldForm({
   value,
   hints,
   bare = false,
+  renderAsset,
   onChange,
 }: {
   schema: z.ZodType;
@@ -38,6 +39,8 @@ export function FieldForm({
   hints?: Hints;
   /** Draw the fields without a tab strip, for a form that is one panel in a larger one. */
   bare?: boolean;
+  /** Draws `asset` fields (the studio's media picker). Without it they are a plain text input. */
+  renderAsset?: (props: AssetPickerProps) => ReactNode;
   onChange: (value: unknown, group: string) => void;
 }) {
   const prefix = useId();
@@ -74,7 +77,7 @@ export function FieldForm({
 
   if (bare) {
     return (
-      <FormState value={{ errors, set, prefix }}>
+      <FormState value={{ errors, set, prefix, renderAsset }}>
         <div className="grid gap-4">
           {root.children.map((field) => (
             <Field
@@ -90,7 +93,7 @@ export function FieldForm({
   }
 
   return (
-    <FormState value={{ errors, set, prefix }}>
+    <FormState value={{ errors, set, prefix, renderAsset }}>
       <Tabs defaultValue={tabs[0]!.id}>
         <TabsList variant="line" className="w-full justify-start">
           {tabs.map((tab) => (

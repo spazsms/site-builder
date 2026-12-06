@@ -16,7 +16,7 @@ export const inspector: Inspector<Props> = {
       tab: "style",
       help: "Back to front. A deeper layer moves further as you scroll.",
     },
-    "layers.assetId": { label: "Image", control: "asset" },
+    "layers.assetId": { label: "Image", control: "asset", assetKind: "image" },
     "layers.depth": { label: "Depth", control: "slider" },
   },
 };

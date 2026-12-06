@@ -3,6 +3,7 @@ import type { SiteDocument } from "@site-builder/schema";
 import { ConflictError, NotFoundError } from "./provider";
 import { parseDraft } from "./parse-draft";
 import type { SiteDataProvider } from "./provider";
+import { prepareUpload } from "./upload";
 
 /** In-memory adapter for local development and tests. Throws if any document fails `migrate()`. */
 export function createMemoryProvider(documents: readonly unknown[]): SiteDataProvider {
@@ -38,6 +39,17 @@ export function createMemoryProvider(documents: readonly unknown[]): SiteDataPro
         drafts.set(siteId, next);
         return { etag: String(next.version) };
       }),
+    // shortcut: checks the file and names it but keeps no bytes, so the url resolves nowhere; use the
+    // json-file adapter (or a backend) to serve uploads.
+    uploadAsset: async (siteId, file) => {
+      find(siteId);
+      const { key, kind } = prepareUpload(
+        file.name,
+        file.type,
+        new Uint8Array(await file.arrayBuffer()),
+      );
+      return { kind, url: `/uploads/${key}`, bytes: file.size };
+    },
     me: () =>
       Promise.resolve({ user: { id: "local", name: "Local owner" }, role: "owner" as const }),
   };

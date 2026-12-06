@@ -5,7 +5,13 @@ import { TopBar } from "./top-bar";
 
 const show = (
   me: Parameters<typeof TopBar>[0]["me"],
-  history: { canUndo?: boolean; canRedo?: boolean; onUndo?: () => void; onRedo?: () => void } = {},
+  history: {
+    canUndo?: boolean;
+    canRedo?: boolean;
+    onUndo?: () => void;
+    onRedo?: () => void;
+    onOpenMedia?: () => void;
+  } = {},
 ) =>
   render(
     <TooltipProvider>
@@ -13,11 +19,13 @@ const show = (
         siteName="Kestrel"
         pageName="Home"
         accent="#ff4a3d"
+        saveStatus="saved"
         me={me}
         canUndo={history.canUndo ?? false}
         canRedo={history.canRedo ?? false}
         onUndo={history.onUndo ?? (() => {})}
         onRedo={history.onRedo ?? (() => {})}
+        onOpenMedia={history.onOpenMedia ?? (() => {})}
       />
     </TooltipProvider>,
   );
@@ -45,6 +53,18 @@ describe("TopBar", () => {
       expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     }
     expect(screen.queryByText("admin")).toBeNull();
+  });
+
+  it("opens the media library", () => {
+    const onOpenMedia = vi.fn();
+    show(null, { onOpenMedia });
+    fireEvent.click(screen.getByRole("button", { name: "Media" }));
+    expect(onOpenMedia.mock.calls.length).toBe(1);
+  });
+
+  it("shows the save status", () => {
+    show(null);
+    expect(screen.getByRole("status").textContent).toBe("Draft saved");
   });
 
   it("enables undo and redo from the history and calls back", () => {

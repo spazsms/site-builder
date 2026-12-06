@@ -24,3 +24,6 @@ playwright-report/
 
 # Studio dev drafts (json-file adapter)
 .data/
+
+# Studio dev uploads (json-file adapter)
+apps/site/public/uploads/

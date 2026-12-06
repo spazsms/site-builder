@@ -14,7 +14,7 @@ import { Textarea } from "@site-builder/ui/components/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@site-builder/ui/components/toggle-group";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { createContext, use, type ReactNode } from "react";
-import type { FieldNode } from "./types";
+import type { AssetPickerProps, FieldNode } from "./types";
 import { blank, effective } from "./values";
 
 type Path = readonly (string | number)[];
@@ -23,6 +23,8 @@ interface FormContext {
   errors: Record<string, string>;
   set: (path: Path, value: unknown) => void;
   prefix: string;
+  /** The studio's picker for `asset` fields; without one they are a plain text input. */
+  renderAsset?: (props: AssetPickerProps) => ReactNode;
 }
 
 export const FormState = createContext<FormContext | null>(null);
@@ -166,6 +168,16 @@ function Leaf({
           <Input {...common} value={text} onChange={(e) => form.set(path, e.target.value)} />
         </div>
       );
+    } else if (node.control === "asset" && form.renderAsset) {
+      control = form.renderAsset({
+        id,
+        label,
+        kind: node.assetKind,
+        value: text,
+        onChange: (assetId) => form.set(path, assetId),
+        invalid: !!error,
+        describedBy,
+      });
     } else {
       control = (
         <Input

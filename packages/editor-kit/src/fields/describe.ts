@@ -83,7 +83,7 @@ function describe(schema: z.ZodType, key: string, id: string, hints: Hints): Fie
       hint.control ??
       (inner === SafeUrlSchema ? "url" : (max ?? 0) > TEXTAREA_FROM ? "textarea" : "text");
     const control = (["textarea", "colour", "url", "asset"] as const).find((c) => c === chosen);
-    return { ...common, type: "text", control: control ?? "text", max };
+    return { ...common, type: "text", control: control ?? "text", max, assetKind: hint.assetKind };
   }
   if (inner instanceof z.ZodNumber) {
     const min =

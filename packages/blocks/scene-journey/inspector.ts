@@ -5,7 +5,7 @@ export const inspector: Inspector<Props> = {
   label: "Journey",
   fields: {
     model: { label: "Model", tab: "scene", order: 1 },
-    "model.assetId": { label: "Model file", control: "asset" },
+    "model.assetId": { label: "Model file", control: "asset", assetKind: "model" },
     route: {
       label: "Route",
       itemLabel: "Point",

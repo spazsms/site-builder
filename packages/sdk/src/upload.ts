@@ -1,0 +1,86 @@
+/** The most one upload may weigh. The 5 MB model budget is a warning in the studio, not a limit. */
+export const MAX_UPLOAD_BYTES = 50_000_000;
+
+/** Thrown by `uploadAsset` for a file that is not accepted. `status` is the HTTP status to answer with. */
+export class UploadError extends Error {
+  constructor(
+    readonly status: 413 | 415 | 501,
+    message: string,
+  ) {
+    super(message);
+    this.name = "UploadError";
+  }
+}
+
+export interface UploadedAsset {
+  kind: "model" | "image";
+  /** Where the site serves the file, for the document's asset record. */
+  url: string;
+  bytes: number;
+}
+
+const ascii = (b: Uint8Array, at: number, text: string) =>
+  [...text].every((char, i) => b[at + i] === char.charCodeAt(0));
+const starts = (b: Uint8Array, ...head: number[]) => head.every((byte, i) => b[i] === byte);
+
+/** The allowlist. Only the file's own bytes decide the type: a name or declared type can lie. */
+const TYPES = [
+  {
+    type: "model/gltf-binary",
+    kind: "model",
+    ext: "glb",
+    // "glTF" then version 2 (little endian).
+    is: (b: Uint8Array) => ascii(b, 0, "glTF") && b[4] === 2 && b[5] === 0 && b[6] === 0,
+  },
+  {
+    type: "image/png",
+    kind: "image",
+    ext: "png",
+    is: (b: Uint8Array) => starts(b, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
+  },
+  {
+    type: "image/jpeg",
+    kind: "image",
+    ext: "jpg",
+    is: (b: Uint8Array) => starts(b, 0xff, 0xd8, 0xff),
+  },
+  {
+    type: "image/webp",
+    kind: "image",
+    ext: "webp",
+    is: (b: Uint8Array) => ascii(b, 0, "RIFF") && ascii(b, 8, "WEBP"),
+  },
+] as const;
+
+const GENERIC = new Set(["", "application/octet-stream"]);
+
+/**
+ * Checks an upload and picks its storage key: a random id plus a slug of the original name, and an
+ * extension from the detected type (never from the name). SVG and everything else is refused: an
+ * SVG can carry script.
+ */
+export function prepareUpload(name: string, declaredType: string, bytes: Uint8Array) {
+  if (bytes.length === 0) throw new UploadError(415, "The file is empty.");
+  if (bytes.length > MAX_UPLOAD_BYTES) {
+    throw new UploadError(413, `The file is over ${MAX_UPLOAD_BYTES / 1_000_000} MB.`);
+  }
+  const found = TYPES.find((candidate) => candidate.is(bytes));
+  const declared = declaredType.split(";")[0]!.trim().toLowerCase();
+  if (!found || !(GENERIC.has(declared) || declared === found.type)) {
+    throw new UploadError(415, "Upload a GLB model, or a PNG, JPEG or WebP image.");
+  }
+  const slug =
+    name
+      .replace(/\.[^.]*$/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "file";
+  const random = crypto.getRandomValues(new Uint8Array(4));
+  const id = [...random].map((n) => n.toString(16).padStart(2, "0")).join("");
+  return {
+    key: `${id}-${slug}.${found.ext}`,
+    kind: found.kind,
+    contentType: found.type,
+  };
+}

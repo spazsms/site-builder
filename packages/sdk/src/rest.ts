@@ -14,6 +14,12 @@ export class ApiError extends Error {
   }
 }
 
+const UploadedSchema = z.object({
+  kind: z.enum(["model", "image"]),
+  url: z.string(),
+  bytes: z.number(),
+});
+
 const MeSchema = z.object({
   user: z.object({ id: z.string(), name: z.string() }),
   role: z.enum(["owner", "admin", "editor", "viewer"]),
@@ -62,6 +68,15 @@ export function createRestProvider(options: {
       const next = etagOf(res);
       if (!next) throw new ApiError(res.status, { title: "Response has no ETag" });
       return { etag: next };
+    },
+    async uploadAsset(siteId, file) {
+      const res = await request(siteId, `${site(siteId)}/assets`, {
+        method: "POST",
+        // The custom header makes this a preflighted request (see the middleware).
+        headers: { "Content-Type": file.type, "X-Filename": encodeURIComponent(file.name) },
+        body: file,
+      });
+      return UploadedSchema.parse(await res.json());
     },
     async me() {
       const res = await send(`${options.baseUrl}/me`);

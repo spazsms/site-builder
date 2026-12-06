@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
+import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
 import { InspectorPane } from "../components/inspector-pane";
+import { MediaLibrary } from "../components/media-library";
 import { PreviewPane } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
@@ -17,6 +20,7 @@ import {
   removeSection,
   setSectionProps,
 } from "../lib/sections";
+import { useAutosave } from "../lib/use-autosave";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
 // Warm the cache and open the document before the screen renders, so nothing flashes empty.
@@ -32,6 +36,8 @@ export async function clientLoader() {
 
 export default function Editor() {
   useEditorShortcuts();
+  const autosave = useAutosave(SITE_ID);
+  const [mediaOpen, setMediaOpen] = useState(false);
   const me = useMe().data;
   const doc = useEditor((s) => s.doc);
   const sectionId = useEditor((s) => s.selection.sectionId);
@@ -49,86 +55,98 @@ export default function Editor() {
   const section = page.sections.find((candidate) => candidate.id === sectionId) ?? null;
   const pageName = page.path === "/" ? "Home" : page.path;
   return (
-    <EditorLayout
-      top={
-        <TopBar
-          siteName={doc.site.name}
-          pageName={pageName}
-          accent={doc.theme.colors.accent}
-          me={me ?? null}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onUndo={undo}
-          onRedo={redo}
-        />
-      }
-      left={
-        <StructurePane
-          doc={doc}
-          pageId={page.id}
-          sectionId={sectionId}
-          viewpoint={viewpoint}
-          onSelectPage={selectPage}
-          onSelectSection={selectSection}
-          onSelectViewpoint={selectViewpoint}
-          onAddPage={(fields) => {
-            const id = newPageId();
-            edit((draft) => addPage(draft, { id, ...fields }));
-            selectPage(id);
-          }}
-          onUpdatePage={(id, fields) => edit((draft) => updatePage(draft, id, fields))}
-          onRemovePage={(id) => edit((draft) => removePage(draft, id))}
-          onMoveSection={(from, to) => edit((draft) => moveSection(draft, page.id, from, to))}
-          onDuplicateSection={(id) => {
-            const type = page.sections.find((s) => s.id === id)?.type;
-            if (!type) return;
-            const copyId = newSectionId(type);
-            edit((draft) => duplicateSection(draft, page.id, id, copyId));
-            selectSection(copyId);
-          }}
-          onRemoveSection={(id) => edit((draft) => removeSection(draft, page.id, id))}
-          onAddSection={(type) => {
-            const added = createSection(type);
-            if (!added) return;
-            edit((draft) => insertSection(draft, page.id, added, sectionId));
-            selectSection(added.id);
-          }}
-        />
-      }
-      centre={
-        <PreviewPane
-          doc={doc}
-          title={`${doc.site.name} / ${pageName.replace(/^\//, "")} · draft`}
-          pageId={page.id}
-          section={section}
-          viewpoint={viewpoint}
-          onSelect={selectSection}
-          onSelectViewpoint={selectViewpoint}
-          previewOrigin={PREVIEW_ORIGIN}
-        />
-      }
-      right={
-        <InspectorPane
-          section={section}
-          theme={doc.theme}
-          page={page}
-          onChange={(id, props, group) =>
-            edit((draft) => setSectionProps(draft, page.id, id, props), `${id}:${group}`)
-          }
-          onChangeTheme={(theme, group) =>
-            edit((draft) => {
-              draft.theme = theme;
-            }, `theme:${group}`)
-          }
-          onChangeSeo={(seo, group) =>
-            edit((draft) => {
-              const target = draft.pages.find((p) => p.id === page.id);
-              if (target) target.seo = seo;
-            }, `seo:${page.id}:${group}`)
-          }
-          onShowSite={() => selectSection(null)}
-        />
-      }
-    />
+    <>
+      <EditorLayout
+        top={
+          <TopBar
+            siteName={doc.site.name}
+            pageName={pageName}
+            accent={doc.theme.colors.accent}
+            saveStatus={autosave.status}
+            me={me ?? null}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={undo}
+            onRedo={redo}
+            onOpenMedia={() => setMediaOpen(true)}
+          />
+        }
+        left={
+          <StructurePane
+            doc={doc}
+            pageId={page.id}
+            sectionId={sectionId}
+            viewpoint={viewpoint}
+            onSelectPage={selectPage}
+            onSelectSection={selectSection}
+            onSelectViewpoint={selectViewpoint}
+            onAddPage={(fields) => {
+              const id = newPageId();
+              edit((draft) => addPage(draft, { id, ...fields }));
+              selectPage(id);
+            }}
+            onUpdatePage={(id, fields) => edit((draft) => updatePage(draft, id, fields))}
+            onRemovePage={(id) => edit((draft) => removePage(draft, id))}
+            onMoveSection={(from, to) => edit((draft) => moveSection(draft, page.id, from, to))}
+            onDuplicateSection={(id) => {
+              const type = page.sections.find((s) => s.id === id)?.type;
+              if (!type) return;
+              const copyId = newSectionId(type);
+              edit((draft) => duplicateSection(draft, page.id, id, copyId));
+              selectSection(copyId);
+            }}
+            onRemoveSection={(id) => edit((draft) => removeSection(draft, page.id, id))}
+            onAddSection={(type) => {
+              const added = createSection(type);
+              if (!added) return;
+              edit((draft) => insertSection(draft, page.id, added, sectionId));
+              selectSection(added.id);
+            }}
+          />
+        }
+        centre={
+          <PreviewPane
+            doc={doc}
+            title={`${doc.site.name} / ${pageName.replace(/^\//, "")} · draft`}
+            pageId={page.id}
+            section={section}
+            viewpoint={viewpoint}
+            onSelect={selectSection}
+            onSelectViewpoint={selectViewpoint}
+            previewOrigin={PREVIEW_ORIGIN}
+          />
+        }
+        right={
+          <InspectorPane
+            section={section}
+            theme={doc.theme}
+            page={page}
+            onChange={(id, props, group) =>
+              edit((draft) => setSectionProps(draft, page.id, id, props), `${id}:${group}`)
+            }
+            onChangeTheme={(theme, group) =>
+              edit((draft) => {
+                draft.theme = theme;
+              }, `theme:${group}`)
+            }
+            onChangeSeo={(seo, group) =>
+              edit((draft) => {
+                const target = draft.pages.find((p) => p.id === page.id);
+                if (target) target.seo = seo;
+              }, `seo:${page.id}:${group}`)
+            }
+            onShowSite={() => selectSection(null)}
+          />
+        }
+      />
+      <MediaLibrary open={mediaOpen} onOpenChange={setMediaOpen} />
+      <ConflictDialog
+        open={autosave.status === "conflict"}
+        busy={autosave.resolving}
+        failed={autosave.resolveFailed}
+        onReload={() => void autosave.reload()}
+        onKeepMine={() => void autosave.keepMine()}
+      />
+    </>
   );
 }

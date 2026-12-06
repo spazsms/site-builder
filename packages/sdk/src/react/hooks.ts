@@ -22,3 +22,24 @@ export function useSaveDraft(siteId: string) {
     },
   });
 }
+
+/**
+ * Fetches the server's current draft and puts it in the cache, so the next save uses its etag.
+ * Resolves with it: after a `ConflictError` the caller decides whether to open it or save over it.
+ */
+export function useRefreshDraft(siteId: string) {
+  const provider = useSiteDataProvider();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => provider.getDraft(siteId),
+    onSuccess: (draft) => {
+      client.setQueryData(siteKeys.draft(siteId), draft);
+    },
+  });
+}
+
+/** Uploads a model or image and resolves with where the site serves it; the caller records it. */
+export function useUploadAsset(siteId: string) {
+  const provider = useSiteDataProvider();
+  return useMutation({ mutationFn: (file: File) => provider.uploadAsset(siteId, file) });
+}

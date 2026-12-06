@@ -2,6 +2,7 @@ import { blockInspectors, blocks } from "@site-builder/blocks";
 import { FieldForm } from "@site-builder/editor-kit";
 import type { Page, Section, Theme } from "@site-builder/schema";
 import { Button } from "@site-builder/ui/components/button";
+import { AssetPicker } from "./asset-picker";
 import { SitePanel } from "./site-panel";
 
 /**
@@ -57,6 +58,7 @@ export function InspectorPane({
           schema={block.schema}
           hints={blockInspectors[section.type]?.fields}
           value={section.props}
+          renderAsset={(props) => <AssetPicker {...props} />}
           onChange={(props, group) => onChange(section.id, props as Record<string, unknown>, group)}
         />
       ) : (
