@@ -31,7 +31,7 @@ export function Block({ id, props }: BlockProps<Props>) {
   );
 
   return (
-    <section id={id} aria-label={props.label} className="border-y py-6">
+    <section id={id} data-section-id={id} aria-label={props.label} className="border-y py-6">
       <div className="sb-marquee overflow-hidden" data-paused={paused}>
         <div className="sb-marquee-track flex w-max">
           {list(false)}

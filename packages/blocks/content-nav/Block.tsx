@@ -6,7 +6,7 @@ const link =
 
 export function Block({ id, props }: BlockProps<Props>) {
   return (
-    <header id={id} className="border-b">
+    <header id={id} data-section-id={id} className="border-b">
       <a
         href="#main-content"
         className="sr-only rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"

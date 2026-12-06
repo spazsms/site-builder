@@ -14,7 +14,12 @@ export function Section({
 }) {
   const headingId = heading ? `${id}-heading` : undefined;
   return (
-    <section id={id} aria-labelledby={headingId} className="mx-auto max-w-6xl px-6 py-16">
+    <section
+      id={id}
+      data-section-id={id}
+      aria-labelledby={headingId}
+      className="mx-auto max-w-6xl px-6 py-16"
+    >
       {heading && (
         <h2 id={headingId} className="font-heading text-3xl font-semibold">
           {heading}

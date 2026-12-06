@@ -36,7 +36,7 @@ function Moving({ id, props, amount }: BlockProps<Props> & { amount: number }) {
 
   // `motion-safe:` keeps the track short for reduced-motion visitors before scripts run.
   return (
-    <section ref={track} id={id} className="motion-safe:h-[160svh]">
+    <section ref={track} id={id} data-section-id={id} className="motion-safe:h-[160svh]">
       <div
         ref={stage}
         className="relative flex min-h-svh items-center overflow-hidden motion-safe:sticky motion-safe:top-0"

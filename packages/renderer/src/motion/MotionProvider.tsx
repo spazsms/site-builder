@@ -12,9 +12,18 @@ const MotionContext = createContext<MotionLevel>("off");
  * Applies the site's motion level, which the visitor's reduced-motion setting overrides.
  * Smooth scrolling runs only at the `full` level.
  */
-export function MotionProvider({ level, children }: { level: MotionLevel; children: ReactNode }) {
+export function MotionProvider({
+  level,
+  forceReduced = false,
+  children,
+}: {
+  level: MotionLevel;
+  /** Treats the visitor as asking for reduced motion: the studio preview checks the fallbacks. */
+  forceReduced?: boolean;
+  children: ReactNode;
+}) {
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const effective = reduced ? "off" : level;
+  const effective = reduced || forceReduced ? "off" : level;
   useSmoothScroll(effective === "full");
   return <MotionContext value={effective}>{children}</MotionContext>;
 }

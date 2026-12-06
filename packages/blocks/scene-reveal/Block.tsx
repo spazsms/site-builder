@@ -68,6 +68,7 @@ function Reveal({
     <section
       ref={track}
       id={id}
+      data-section-id={id}
       aria-label="Product reveal"
       style={{ height: `${(1 + moves * STEP) * 100}svh` }}
     >

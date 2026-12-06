@@ -27,6 +27,8 @@ export const PreviewMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ready") }),
   /** The visitor clicked a section. */
   z.object({ type: z.literal("select"), sectionId: sectionId.nullable() }),
+  /** How far the page is scrolled through the selected section: 0 at its start, 1 at its end. */
+  z.object({ type: z.literal("scroll"), sectionId, progress: z.number().min(0).max(1) }),
 ]);
 
 export const HostEnvelopeSchema = envelope(HostMessageSchema);

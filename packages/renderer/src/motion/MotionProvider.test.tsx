@@ -22,14 +22,14 @@ function Scene() {
   return <p>{`${level} ${pose.az > 0 && pose.az < 100 ? "between" : pose.az}`}</p>;
 }
 
-function show(level: MotionLevel, reduced = false) {
+function show(level: MotionLevel, reduced = false, forceReduced = false) {
   vi.stubGlobal("matchMedia", () => ({
     matches: reduced,
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
   return render(
-    <MotionProvider level={level}>
+    <MotionProvider level={level} forceReduced={forceReduced}>
       <Scene />
     </MotionProvider>,
   );
@@ -47,6 +47,13 @@ describe("MotionProvider", () => {
 
   it("snaps to the nearest keyframe and skips smooth scrolling under reduced motion", async () => {
     show("full", true);
+    expect(screen.getByText("off 0")).toBeTruthy();
+    await vi.dynamicImportSettled();
+    expect(lenis.created).not.toHaveBeenCalled();
+  });
+
+  it("treats forceReduced like the visitor's reduced-motion setting", async () => {
+    show("full", false, true);
     expect(screen.getByText("off 0")).toBeTruthy();
     await vi.dynamicImportSettled();
     expect(lenis.created).not.toHaveBeenCalled();

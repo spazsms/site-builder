@@ -4,7 +4,7 @@ import type { Props } from "./schema";
 
 export function Block({ id, props }: BlockProps<Props>) {
   return (
-    <section id={id} className="mx-auto max-w-4xl px-6 py-24 text-center">
+    <section id={id} data-section-id={id} className="mx-auto max-w-4xl px-6 py-24 text-center">
       {props.eyebrow && <p className="text-sm font-medium text-primary">{props.eyebrow}</p>}
       {props.title && (
         <h1 className="mt-3 font-heading text-4xl font-bold text-balance sm:text-6xl">
