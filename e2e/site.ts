@@ -1,0 +1,70 @@
+import type { Page } from "@playwright/test";
+
+// Software WebGL, so 3D renders on machines and CI runners with no graphics card.
+export const WEBGL_ARGS = [
+  "--use-gl=angle",
+  "--use-angle=swiftshader",
+  "--enable-unsafe-swiftshader",
+];
+
+/** Scrolls an orbit section to a point along its track, in stations (1.5 is halfway to the third). */
+export async function scrollToStation(page: Page, sectionId: string, position: number) {
+  await page.evaluate(
+    ({ sectionId, position }) => {
+      const track = document.getElementById(sectionId)!;
+      const moves = track.querySelectorAll("ol > li").length - 1;
+      const top = track.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: top + (position / moves) * (track.offsetHeight - window.innerHeight),
+        behavior: "instant",
+      });
+    },
+    { sectionId, position },
+  );
+}
+
+/** Scrolls to a station of an orbit section and waits for the camera to settle there. */
+export async function showStation(page: Page, sectionId: string, index: number) {
+  await scrollToStation(page, sectionId, index);
+  await page
+    .locator(`#${sectionId} ol > li`)
+    .nth(index)
+    .and(page.locator("[data-active=true]"))
+    .waitFor();
+  // Damping and the card's fade both finish well within this.
+  await page.waitForTimeout(1500);
+}
+
+/** Waits until the model has loaded, which removes the poster from the stage. */
+export async function waitForModel(page: Page, sectionId: string) {
+  // The server renders the still fallback; the stage appears once the client takes over.
+  const stage = page.locator(`#${sectionId} > div`);
+  await stage.waitFor({ state: "attached" });
+  await page.locator(`#${sectionId}`).scrollIntoViewIfNeeded();
+  await page.locator("canvas").waitFor();
+  await page.locator(`#${sectionId} > div > img`).waitFor({ state: "detached" });
+}
+
+/** Counts the pixels the shared canvas has drawn, so a blank scene cannot pass as a screenshot. */
+export function drawnPixels(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        // Read inside a frame: the canvas does not keep its buffer after it is shown.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const canvas = document.querySelector("canvas")!;
+            const copy = document.createElement("canvas");
+            copy.width = canvas.width;
+            copy.height = canvas.height;
+            const context = copy.getContext("2d")!;
+            context.drawImage(canvas, 0, 0);
+            const { data } = context.getImageData(0, 0, copy.width, copy.height);
+            let count = 0;
+            for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) count++;
+            resolve(count);
+          }),
+        );
+      }),
+  );
+}

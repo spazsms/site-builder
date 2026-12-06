@@ -347,8 +347,8 @@
     "ast_kestrel": {
       "kind": "model",
       "url": "/assets/kestrel.glb",
-      "poster": "/assets/kestrel-poster.webp",
-      "bytes": 1200000,
+      "poster": "/assets/kestrel-poster.jpg",
+      "bytes": 175432,
       "license": "CC0"
     }
   }

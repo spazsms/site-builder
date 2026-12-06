@@ -44,10 +44,10 @@ Each group is one local branch and one pull request.
 
 | Done | Step | Build                                                                                                                   | Check                                    | Skill                |
 | ---- | ---- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------- |
-| [ ]  | 11   | Placeholder drone GLB script, and the `packages/three-kit` loader and normaliser                                        | GLB under 5 MB with named meshes         | scroll-3d-orbit-site |
-| [ ]  | 12   | `three-kit`: one shared Canvas using drei `View`, damping, camera rigs                                                  | One WebGL context, rig tests pass        | scroll-3d-orbit-site |
-| [ ]  | 13   | `scene.orbit` with poster and no-WebGL / reduced-motion fallback                                                        | All 6 stations look right in the browser | scroll-3d-orbit-site |
-| [ ]  | 14   | Playwright: viewpoint screenshots (desktop, mobile), axe, no-WebGL, reduced motion; CI e2e job that uploads screenshots | `npm run e2e` passes                     | testing              |
+| [x]  | 11   | Placeholder drone GLB script, and the `packages/three-kit` loader and normaliser                                        | GLB under 5 MB with named meshes         | scroll-3d-orbit-site |
+| [x]  | 12   | `three-kit`: one shared Canvas using drei `View`, damping, camera rigs                                                  | One WebGL context, rig tests pass        | scroll-3d-orbit-site |
+| [x]  | 13   | `scene.orbit` with poster and no-WebGL / reduced-motion fallback                                                        | All 6 stations look right in the browser | scroll-3d-orbit-site |
+| [x]  | 14   | Playwright: viewpoint screenshots (desktop, mobile), axe, no-WebGL, reduced motion; CI e2e job that uploads screenshots | `npm run e2e` passes                     | testing              |
 
 ### E. Remaining scenes and gate
 
@@ -59,7 +59,7 @@ Each group is one local branch and one pull request.
 
 ## Decisions
 
-- Demo model (default, not yet confirmed): a script builds a drone GLB from primitives with named meshes (body, arms, rotors, gimbal, battery). Build geometry with three.js and write it with `@gltf-transform/core`, because three's `GLTFExporter` needs browser APIs. The poster is a Playwright `.jpg` screenshot, so update the poster path in `demo.json`.
+- Demo model (confirmed 2026-12-06): a script builds a drone GLB from primitives with named meshes (body, arms, rotors, gimbal, battery). Build geometry with three.js and write it with `@gltf-transform/core`, because three's `GLTFExporter` needs browser APIs. The poster is a Playwright `.jpg` screenshot, so update the poster path in `demo.json`.
 - `form.contact` belongs to Phase 3 and renders as `UnknownBlock` until then.
 - Block thumbnails and inspector controls beyond a minimal `inspector.ts` wait for Phase 2.
 - No `schemaVersion` bump: block props are validated per block.
@@ -81,3 +81,7 @@ react 19.3 · react-router and @react-router/dev 8.5.3 (peer typescript ^6, vite
 - Step 8: `keyframes(progress, frames, { hold, ease })` returns `{ pose, index }`; `useScrollProgress(trackRef, onProgress)` returns a ref and never re-renders. Hook tests use jsdom via `// @vitest-environment jsdom`.
 - Step 9: blocks read `useMotionLevel()` (reduced motion forces `off`) and pass `snap: level === "off"` to `keyframes`. `useDeviceTier()` returns `full`, `light` or `static` (`static` while prerendering). Lenis loads lazily at the `full` level only; an app imports `@site-builder/renderer/styles.css`.
 - Step 10: `useReveal` in `packages/blocks` runs Motion (14.14.0, loaded lazily) once on scroll into view and leaves on-screen content alone. The marquee moves only at the `full` level. `hero.parallax` writes `--p`, `--mx` and `--my` to its sticky stage. An app imports `@site-builder/blocks/styles.css`. `content.hero` now sits on `/contact`.
+- Step 11: `npm run build:drone -w packages/three-kit` regenerates `apps/site/public/assets/kestrel.glb`; update the asset's `bytes` in `demo.json` (a test checks it). Mesh names: body, arms, rotors, gimbal, battery. Front is +Z. `loadModel(url)` returns a group centred on the origin with a diagonal of 4 (`MODEL_SIZE`). No compression decoders yet.
+- Step 12: put a `SceneView` in a section and a drei camera plus `OrbitRig`, `Model` and `StudioLight` inside it. All views share one fixed canvas at `z-index: 10`, so text goes above it. Import `three-kit` lazily (browser only), and pass data as props: React context does not cross into the scene.
+- Step 13: `scene.orbit` fetches `three-kit` with `lazy()` once the section is within a screen of view, and shows each card by setting `data-active` on the DOM. The stage sits at `z-20`, above the shared canvas. `three-kit` has no Tailwind scan, so size its elements with inline styles. `npm run poster` (after `npm run build`, then build again) rewrites `kestrel-poster.jpg`; it needs Chromium: `npx playwright install --only-shell chromium`. `allowImportingTsExtensions` now lives in `tsconfig.base.json`. Initial JS is about 162 KB gzip.
+- Step 14: `npm run e2e` builds, serves `apps/site/build/client` with `e2e/serve.ts` and runs desktop and phone projects with software WebGL (SwiftShader). Station screenshots go to `e2e/screenshots/` (ignored by git; CI uploads them as `e2e-screenshots`). Run `npx playwright install --only-shell chromium` once. The CI `e2e` job is separate from `check`: add it to the branch rule if you want it required. Journey and reveal scenes (steps 15-16) add their own specs.

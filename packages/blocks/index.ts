@@ -1,4 +1,6 @@
 import { defineBlock } from "@site-builder/renderer";
+import { Block as Orbit } from "./scene-orbit/Block";
+import { schema as orbitSchema } from "./scene-orbit/schema";
 import { Block as Parallax } from "./hero-parallax/Block";
 import { schema as parallaxSchema } from "./hero-parallax/schema";
 import { Block as SplitText } from "./motion-split-text/Block";
@@ -43,4 +45,5 @@ export const blocks = [
   defineBlock({ type: "motion.split-text", schema: splitTextSchema, component: SplitText }),
   defineBlock({ type: "motion.marquee", schema: marqueeSchema, component: Marquee }),
   defineBlock({ type: "motion.counters", schema: countersSchema, component: Counters }),
+  defineBlock({ type: "scene.orbit", schema: orbitSchema, component: Orbit }),
 ];
