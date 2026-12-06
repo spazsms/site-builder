@@ -20,7 +20,8 @@
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run typecheck && npm run test",
     "prepare": "husky",
-    "poster": "node e2e/poster.ts"
+    "poster": "node e2e/poster.ts",
+    "e2e": "npm run build && playwright test -c e2e"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
@@ -32,6 +33,7 @@
     ]
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "9.39.5",

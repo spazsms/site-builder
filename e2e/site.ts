@@ -7,20 +7,25 @@ export const WEBGL_ARGS = [
   "--enable-unsafe-swiftshader",
 ];
 
-/** Scrolls to a station of an orbit section and waits for the camera to settle there. */
-export async function showStation(page: Page, sectionId: string, index: number) {
+/** Scrolls an orbit section to a point along its track, in stations (1.5 is halfway to the third). */
+export async function scrollToStation(page: Page, sectionId: string, position: number) {
   await page.evaluate(
-    ({ sectionId, index }) => {
+    ({ sectionId, position }) => {
       const track = document.getElementById(sectionId)!;
       const moves = track.querySelectorAll("ol > li").length - 1;
       const top = track.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({
-        top: top + (index / moves) * (track.offsetHeight - window.innerHeight),
+        top: top + (position / moves) * (track.offsetHeight - window.innerHeight),
         behavior: "instant",
       });
     },
-    { sectionId, index },
+    { sectionId, position },
   );
+}
+
+/** Scrolls to a station of an orbit section and waits for the camera to settle there. */
+export async function showStation(page: Page, sectionId: string, index: number) {
+  await scrollToStation(page, sectionId, index);
   await page
     .locator(`#${sectionId} ol > li`)
     .nth(index)
@@ -38,4 +43,28 @@ export async function waitForModel(page: Page, sectionId: string) {
   await page.locator(`#${sectionId}`).scrollIntoViewIfNeeded();
   await page.locator("canvas").waitFor();
   await page.locator(`#${sectionId} > div > img`).waitFor({ state: "detached" });
+}
+
+/** Counts the pixels the shared canvas has drawn, so a blank scene cannot pass as a screenshot. */
+export function drawnPixels(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        // Read inside a frame: the canvas does not keep its buffer after it is shown.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const canvas = document.querySelector("canvas")!;
+            const copy = document.createElement("canvas");
+            copy.width = canvas.width;
+            copy.height = canvas.height;
+            const context = copy.getContext("2d")!;
+            context.drawImage(canvas, 0, 0);
+            const { data } = context.getImageData(0, 0, copy.width, copy.height);
+            let count = 0;
+            for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) count++;
+            resolve(count);
+          }),
+        );
+      }),
+  );
 }

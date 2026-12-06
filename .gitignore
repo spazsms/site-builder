@@ -15,6 +15,9 @@ coverage/
 !.vscode/extensions.json
 .claude/settings.local.json
 graphify-out/
+e2e/results/
+e2e/screenshots/
+playwright-report/
 
 # Internal training deck: kept local, not published
 .claude/skills/git-workflow/references/git-github-presentation.pdf
