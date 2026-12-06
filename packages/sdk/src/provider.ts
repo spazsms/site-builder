@@ -1,4 +1,5 @@
 import type { SiteDocument } from "@site-builder/schema";
+import type { UploadedAsset } from "./upload";
 
 export type Role = "owner" | "admin" | "editor" | "viewer";
 
@@ -31,6 +32,12 @@ export interface SiteDataProvider {
   getDraft(siteId: string): Promise<{ doc: SiteDocument; etag: string }>;
   /** Replaces the draft. Rejects with `ConflictError` if `etag` is stale, and with a Zod error if `doc` is invalid. */
   saveDraft(siteId: string, doc: SiteDocument, etag: string): Promise<{ etag: string }>;
+  /**
+   * Stores a model (GLB) or image (PNG, JPEG, WebP) as sent and answers where the site serves it.
+   * Rejects with `UploadError` for another type or a file over `MAX_UPLOAD_BYTES`. The caller adds
+   * the asset record to the document; Phase 4's pipeline will replace the file with an optimised one.
+   */
+  uploadAsset(siteId: string, file: File): Promise<UploadedAsset>;
   /** The signed-in user and their role, or null when signed out. */
   me(): Promise<{ user: User; role: Role } | null>;
 }

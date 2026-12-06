@@ -5,6 +5,7 @@ import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
 import { createMemoryProvider } from "./memory";
 import { parseDraft } from "./parse-draft";
+import { prepareUpload, UploadError } from "./upload";
 import { ConflictError, NotFoundError } from "./provider";
 import type { SiteDataProvider } from "./provider";
 
@@ -18,6 +19,8 @@ const etagOf = (doc: SiteDocument) =>
 export function createJsonFileProvider(options: {
   dir: string;
   documents: readonly unknown[];
+  /** Where uploads are written (`dir`) and the url prefix the site serves them under (`url`). */
+  uploads?: { dir: string; url: string };
 }): SiteDataProvider {
   const base = createMemoryProvider(options.documents);
   // Saves run one at a time, so two requests cannot both pass the etag check.
@@ -47,6 +50,17 @@ export function createJsonFileProvider(options: {
     async getDraft(siteId) {
       const { doc, etag } = await read(siteId);
       return { doc, etag };
+    },
+    async uploadAsset(siteId, file) {
+      await base.getPublishedSite(siteId);
+      const { uploads } = options;
+      if (!uploads) throw new UploadError(501, "Uploads are not configured.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const { key, kind } = prepareUpload(file.name, file.type, bytes);
+      await mkdir(uploads.dir, { recursive: true });
+      // `key` is generated, never the client's name, so it cannot point outside `dir`.
+      await writeFile(join(uploads.dir, key), bytes);
+      return { kind, url: `${uploads.url}/${key}`, bytes: bytes.length };
     },
     saveDraft: (siteId, doc, etag) =>
       serial(async () => {

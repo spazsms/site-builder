@@ -3,19 +3,21 @@ import type { SiteDocument } from "@site-builder/schema";
 import { ZodError } from "zod";
 import { ConflictError, NotFoundError } from "./provider";
 import type { SiteDataProvider } from "./provider";
+import { MAX_UPLOAD_BYTES, UploadError } from "./upload";
 
 type Next = () => void;
 
 class PayloadTooLarge extends Error {}
 class BadRequest extends Error {}
 
-/** The `GET {base}/sites/:id/published`, `GET/PUT {base}/sites/:id/draft` and `GET {base}/me` routes of the REST contract (docs/PLAN.md). */
+/** The `GET {base}/sites/:id/published`, `GET/PUT {base}/sites/:id/draft` and `GET {base}/me` routes, plus `POST {base}/sites/:id/assets` (raw file body) of the REST contract (docs/PLAN.md). */
 export function createSiteDataMiddleware(
   provider: SiteDataProvider,
-  options: { base?: string; maxBytes?: number } = {},
+  options: { base?: string; maxBytes?: number; maxUploadBytes?: number } = {},
 ) {
   const base = options.base ?? "/api";
   const maxBytes = options.maxBytes ?? 5_000_000;
+  const maxUploadBytes = options.maxUploadBytes ?? MAX_UPLOAD_BYTES;
 
   function send(res: ServerResponse, status: number, type: string, body: unknown, etag?: string) {
     res.writeHead(status, {
@@ -31,16 +33,21 @@ export function createSiteDataMiddleware(
   const problem = (res: ServerResponse, status: number, title: string, extra = {}) =>
     send(res, status, "application/problem+json", { type: "about:blank", title, status, ...extra });
 
-  async function readJson(req: IncomingMessage) {
+  async function readBody(req: IncomingMessage, limit: number) {
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of req) {
       size += (chunk as Buffer).length;
-      if (size > maxBytes) throw new PayloadTooLarge();
+      if (size > limit) throw new PayloadTooLarge();
       chunks.push(chunk as Buffer);
     }
+    return Buffer.concat(chunks);
+  }
+
+  async function readJson(req: IncomingMessage) {
+    const body = await readBody(req, maxBytes);
     try {
-      return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+      return JSON.parse(body.toString("utf8")) as unknown;
     } catch {
       throw new BadRequest("Body is not valid JSON");
     }
@@ -57,6 +64,18 @@ export function createSiteDataMiddleware(
       if (req.method !== "GET") return methodNotAllowed(res, "GET");
       const doc = await provider.getPublishedSite(decodeURIComponent(published[1]!));
       return send(res, 200, "application/json", doc);
+    }
+    const assets = /^\/sites\/([^/]+)\/assets$/.exec(route);
+    if (assets) {
+      if (req.method !== "POST") return methodNotAllowed(res, "POST");
+      // A custom header forces a CORS preflight, so another website cannot post files to the studio.
+      const name = req.headers["x-filename"];
+      if (typeof name !== "string") return problem(res, 400, "X-Filename header required");
+      const declared = req.headers["content-type"] ?? "";
+      const body = await readBody(req, maxUploadBytes);
+      const file = new File([new Uint8Array(body)], decodeURIComponent(name), { type: declared });
+      const uploaded = await provider.uploadAsset(decodeURIComponent(assets[1]!), file);
+      return send(res, 201, "application/json", uploaded);
     }
     const match = /^\/sites\/([^/]+)\/draft$/.exec(route);
     if (!match) return problem(res, 404, "Not found");
@@ -100,6 +119,8 @@ export function createSiteDataMiddleware(
           detail: issue.message,
         }));
         problem(res, 422, "Invalid site document", { errors });
+      } else if (error instanceof UploadError) {
+        problem(res, error.status, error.message);
       } else if (error instanceof PayloadTooLarge) {
         // The rest of the body is never read, so the connection must not be reused.
         res.setHeader("Connection", "close");

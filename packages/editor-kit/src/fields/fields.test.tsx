@@ -200,6 +200,25 @@ describe("enum, switch, colour and asset", () => {
     expect(onChange).toHaveBeenCalledWith({ ...value, tint: "#ff0000" }, "tint");
   });
 
+  it("draws an asset field with the supplied picker and sets the id it picks", () => {
+    const onChange = vi.fn();
+    render(
+      <FieldForm
+        schema={z.object({ asset: z.string().min(1).max(100) })}
+        value={{ asset: "kestrel" }}
+        hints={{ asset: { control: "asset", assetKind: "model" } }}
+        renderAsset={({ kind, value, onChange: pick }) => (
+          <button onClick={() => pick("other")}>
+            {kind} {value}
+          </button>
+        )}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "model kestrel" }));
+    expect(onChange).toHaveBeenCalledWith({ asset: "other" }, "asset");
+  });
+
   it("takes an asset id", () => {
     const { onChange } = setup(schema, value, hints);
     type("Asset", "");

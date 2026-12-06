@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback } from "@site-builder/ui/components/avatar";
 import { Badge } from "@site-builder/ui/components/badge";
 import { Button } from "@site-builder/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@site-builder/ui/components/tooltip";
-import { Box, Eye, Redo2, Undo2 } from "lucide-react";
+import { Box, Eye, Images, Redo2, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { SaveStatus } from "../lib/use-autosave";
 import { SaveBadge } from "./save-badge";
@@ -38,6 +38,7 @@ export function TopBar({
   canRedo,
   onUndo,
   onRedo,
+  onOpenMedia,
 }: {
   siteName: string;
   pageName: string;
@@ -49,6 +50,7 @@ export function TopBar({
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
+  onOpenMedia: () => void;
 }) {
   return (
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b bg-card px-4 py-2">
@@ -100,7 +102,10 @@ export function TopBar({
             <Redo2 />
           </Button>
         </Hint>
-        <Button variant="outline" disabled className="ml-2">
+        <Button variant="outline" className="ml-2" onClick={onOpenMedia}>
+          <Images /> Media
+        </Button>
+        <Button variant="outline" disabled>
           <Eye /> Preview
         </Button>
         <Hint label="Publishing is not available yet">

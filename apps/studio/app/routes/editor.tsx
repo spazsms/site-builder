@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
 import { InspectorPane } from "../components/inspector-pane";
+import { MediaLibrary } from "../components/media-library";
 import { PreviewPane } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
@@ -35,6 +37,7 @@ export async function clientLoader() {
 export default function Editor() {
   useEditorShortcuts();
   const autosave = useAutosave(SITE_ID);
+  const [mediaOpen, setMediaOpen] = useState(false);
   const me = useMe().data;
   const doc = useEditor((s) => s.doc);
   const sectionId = useEditor((s) => s.selection.sectionId);
@@ -65,6 +68,7 @@ export default function Editor() {
             canRedo={canRedo}
             onUndo={undo}
             onRedo={redo}
+            onOpenMedia={() => setMediaOpen(true)}
           />
         }
         left={
@@ -135,6 +139,7 @@ export default function Editor() {
           />
         }
       />
+      <MediaLibrary open={mediaOpen} onOpenChange={setMediaOpen} />
       <ConflictDialog
         open={autosave.status === "conflict"}
         busy={autosave.resolving}

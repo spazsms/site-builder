@@ -5,7 +5,7 @@ export const inspector: Inspector<Props> = {
   label: "Orbit showcase",
   fields: {
     model: { label: "Model", tab: "scene", order: 1 },
-    "model.assetId": { label: "Model file", control: "asset" },
+    "model.assetId": { label: "Model file", control: "asset", assetKind: "model" },
     stations: { label: "Viewpoints", itemLabel: "Viewpoint", tab: "scene", order: 2 },
     "stations.label": { label: "Name", order: 1, help: "Shown on the scroll markers." },
     "stations.eyebrow": { label: "Eyebrow", order: 2 },

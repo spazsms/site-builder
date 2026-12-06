@@ -1,0 +1,36 @@
+import type { Asset, SiteDocument } from "@site-builder/schema";
+
+/** The model budget from docs/PLAN.md. Over it is a warning, not a refusal. */
+export const MODEL_BUDGET_BYTES = 5_000_000;
+
+export const formatBytes = (bytes: number) =>
+  bytes < 1000
+    ? `${bytes} B`
+    : bytes < 1_000_000
+      ? `${Math.round(bytes / 1000)} KB`
+      : `${(bytes / 1_000_000).toFixed(1)} MB`;
+
+export const overBudget = (asset: Asset) =>
+  asset.kind === "model" && asset.bytes > MODEL_BUDGET_BYTES;
+
+/** The file name at the end of the url, for display. */
+export const assetName = (asset: Asset) => {
+  const last = asset.url.split("/").pop() ?? asset.url;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+};
+
+export const newAssetId = () => `ast_${crypto.randomUUID().slice(0, 8)}`;
+
+export const addAsset = (doc: SiteDocument, id: string, asset: Asset) => {
+  doc.assets[id] = asset;
+};
+
+/** Sets a model's poster, the image shown where WebGL is not available. */
+export const setAssetPoster = (doc: SiteDocument, id: string, url: string) => {
+  const asset = doc.assets[id];
+  if (asset) asset.poster = url;
+};

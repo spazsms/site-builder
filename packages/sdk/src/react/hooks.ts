@@ -37,3 +37,9 @@ export function useRefreshDraft(siteId: string) {
     },
   });
 }
+
+/** Uploads a model or image and resolves with where the site serves it; the caller records it. */
+export function useUploadAsset(siteId: string) {
+  const provider = useSiteDataProvider();
+  return useMutation({ mutationFn: (file: File) => provider.uploadAsset(siteId, file) });
+}

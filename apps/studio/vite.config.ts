@@ -21,6 +21,12 @@ export default defineConfig({
         const provider = createJsonFileProvider({
           dir: fileURLToPath(new URL("./.data", import.meta.url)),
           documents: [blank],
+          // The site's public folder, so the preview (and a build of the site) serves uploads at
+          // /uploads/<file>. Phase 4's asset pipeline replaces this.
+          uploads: {
+            dir: fileURLToPath(new URL("../site/public/uploads", import.meta.url)),
+            url: "/uploads",
+          },
         });
         // The middleware answers its own errors, so the returned promise never rejects.
         const middleware = createSiteDataMiddleware(provider);

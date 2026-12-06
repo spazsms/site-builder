@@ -5,7 +5,7 @@ export const inspector: Inspector<Props> = {
   label: "Reveal",
   fields: {
     model: { label: "Model", tab: "scene", order: 1 },
-    "model.assetId": { label: "Model file", control: "asset" },
+    "model.assetId": { label: "Model file", control: "asset", assetKind: "model" },
     sections: {
       label: "Sections",
       itemLabel: "Section",
