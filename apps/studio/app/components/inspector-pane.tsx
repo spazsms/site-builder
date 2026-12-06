@@ -24,6 +24,7 @@ export function InspectorPane({
   onMoveViewpoint,
   onDeleteViewpoint,
   onRecapture,
+  onAddEntry,
 }: {
   section: Section | null;
   theme: Theme;
@@ -39,8 +40,10 @@ export function InspectorPane({
   onChangeViewpoint: (index: number, value: unknown, group: string) => void;
   onMoveViewpoint: (from: number, to: number) => void;
   onDeleteViewpoint: (index: number) => void;
-  /** Reads the preview's camera into the viewpoint. Resolves false if the preview did not answer. */
-  onRecapture: (index: number) => Promise<boolean>;
+  /** Reads the preview's camera into the viewpoint. Resolves with why it did not work, or null. */
+  onRecapture: (index: number) => Promise<string | null>;
+  /** Adds an entry to a block whose entries do not come from the camera (a reveal's sections). */
+  onAddEntry: () => void;
 }) {
   if (!section) {
     return (
@@ -99,14 +102,21 @@ export function InspectorPane({
       )}
       {list && fields?.[list.key]?.hidden && (
         <div className="grid gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Viewpoints</h3>
+          <h3 className="text-xs font-medium text-muted-foreground">{fields[list.key]?.label}</h3>
           {shown < 0 ? (
             <p className="text-sm text-muted-foreground">
-              No viewpoints yet. Turn on Orbit mode, find an angle in the preview, then press Add
-              viewpoint.
+              {list.camera
+                ? `No ${list.noun}s yet. Turn on Orbit mode, find an angle in the preview, then use the Add button above it.`
+                : `No ${list.noun}s yet.`}
             </p>
           ) : (
             <ViewpointCard
+              noun={list.noun}
+              recaptureLabel={
+                section.type === "scene.journey"
+                  ? "Use the object's position now"
+                  : "Recapture from preview"
+              }
               index={shown}
               count={viewpoints.length}
               value={viewpoints[shown]}
@@ -116,8 +126,13 @@ export function InspectorPane({
               onChange={(value, group) => onChangeViewpoint(shown, value, group)}
               onMove={(to) => onMoveViewpoint(shown, to)}
               onDelete={() => onDeleteViewpoint(shown)}
-              onRecapture={() => onRecapture(shown)}
+              onRecapture={list.camera ? () => onRecapture(shown) : undefined}
             />
+          )}
+          {!list.camera && (
+            <Button variant="outline" onClick={onAddEntry}>
+              Add {list.noun}
+            </Button>
           )}
         </div>
       )}

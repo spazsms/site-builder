@@ -48,8 +48,15 @@ export default function PreviewPage() {
         else if (message.type === "scrollTo") scrollToProgress(message.sectionId, message.progress);
         else if (message.type === "orbit") cameraControl.enter(message.sectionId);
         else if (message.type === "capture") {
-          const camera = cameraControl.capture(message.sectionId);
-          if (camera) host.send({ type: "camera", sectionId: message.sectionId, camera });
+          const pose = cameraControl.capture(message.sectionId);
+          const details = cameraControl.details(message.sectionId);
+          if (pose && details) {
+            host.send({
+              type: "camera",
+              sectionId: message.sectionId,
+              camera: { ...pose, ...details },
+            });
+          }
         } else if (message.type === "flags") {
           setFlags({ reducedMotion: message.reducedMotion, noWebgl: message.noWebgl });
         }

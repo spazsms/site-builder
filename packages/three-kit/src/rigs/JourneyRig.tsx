@@ -1,3 +1,4 @@
+import { cameraControl, poseFromCamera, worldPosition } from "@site-builder/renderer";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import type { Group, PerspectiveCamera } from "three";
@@ -19,6 +20,7 @@ import { framing, type Vec3 } from "./orbit.ts";
  */
 export function JourneyRig({
   progress,
+  sectionId,
   route,
   milestones,
   camera: offset,
@@ -28,6 +30,8 @@ export function JourneyRig({
   children,
 }: {
   progress: RefObject<number>;
+  /** The section this rig draws. Lets the studio's orbit mode take the camera and read it back. */
+  sectionId?: string;
   route: readonly Vec3[];
   milestones: readonly JourneyMilestone[];
   camera: ChaseOffset;
@@ -58,8 +62,14 @@ export function JourneyRig({
     });
     object.current?.position.set(...place.position);
     object.current?.lookAt(...place.heading);
-    camera.position.set(...place.camera);
-    camera.lookAt(...place.look);
+    // Orbit mode (studio only): a free camera around the chase camera's look-at point, while the
+    // object stays where the scroll puts it.
+    const chase = poseFromCamera(place.camera, place.look);
+    const manual = sectionId ? cameraControl.override(sectionId, chase) : null;
+    const position = manual ? worldPosition(manual) : place.camera;
+    camera.position.set(...position);
+    camera.lookAt(...(manual ? manual.target : place.look));
+    if (sectionId) cameraControl.report(sectionId, manual ?? chase, { position, u: pose.u });
     camera.setViewOffset(size.width, size.height, x, y, size.width, size.height);
   });
 

@@ -82,6 +82,8 @@ describe("bridge", () => {
       polar: 96,
       radius: 5.4,
       target: [0, -0.2, 0.4] as [number, number, number],
+      position: [1, 2, 3] as [number, number, number],
+      u: 0.5,
     };
     t.guest.send({ type: "camera", sectionId: "orbit", camera });
     expect(t.atStudio.mock.calls.map(([m]) => m)).toEqual([
@@ -154,7 +156,7 @@ describe("bridge", () => {
       data: envelope({
         type: "camera",
         sectionId: "orbit",
-        camera: { az: 0, polar: 200, radius: 5, target: [0, 0, 0] },
+        camera: { az: 0, polar: 200, radius: 5, target: [0, 0, 0], position: [0, 0, 5] },
       }),
       origin: PREVIEW,
       source: t.previewHandle,

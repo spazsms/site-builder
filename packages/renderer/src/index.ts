@@ -1,11 +1,13 @@
 export {
   cameraControl,
+  poseFromCamera,
   createCameraControl,
   orbitBy,
   panBy,
   roundPose,
   worldPosition,
   zoomBy,
+  type CameraExtra,
   type CameraPose,
   type CameraTarget,
 } from "./camera-control";

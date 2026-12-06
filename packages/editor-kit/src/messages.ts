@@ -26,12 +26,19 @@ export const HostMessageSchema = z.discriminatedUnion("type", [
 ]);
 
 const coordinate = z.number().min(-100).max(100);
-/** A camera placed by angles around a target, in the units and limits of a `scene.orbit` station. */
+const world = z.number().min(-1000).max(1000);
+/**
+ * A scene section's camera: angles around a target in the units and limits of a `scene.orbit`
+ * station, where the camera is in the world, and for a `scene.journey` how far the object is along
+ * its route (0 to 1).
+ */
 export const CameraSchema = z.object({
   az: z.number().min(-3600).max(3600),
   polar: z.number().min(1).max(179),
   radius: z.number().min(0.5).max(100),
   target: z.tuple([coordinate, coordinate, coordinate]),
+  position: z.tuple([world, world, world]),
+  u: z.number().min(0).max(1).optional(),
 });
 
 /** Preview to studio. */

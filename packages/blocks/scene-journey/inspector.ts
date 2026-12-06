@@ -13,11 +13,13 @@ export const inspector: Inspector<Props> = {
       order: 2,
       help: "The path the model flies, start to destination. At least two points.",
     },
+    // Edited one at a time in the studio's viewpoint card, so the list itself is not drawn.
     milestones: {
       label: "Milestones",
       itemLabel: "Milestone",
       tab: "scene",
       order: 3,
+      hidden: true,
       help: "Stops along the route, in order.",
     },
     "milestones.label": { label: "Name", order: 1, help: "Shown on the scroll markers." },

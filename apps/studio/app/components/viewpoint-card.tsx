@@ -10,6 +10,8 @@ import type { z } from "zod";
  * previous and next buttons move the studio's selection, so the tree and scrubber follow.
  */
 export function ViewpointCard({
+  noun,
+  recaptureLabel = "Recapture from preview",
   index,
   count,
   value,
@@ -23,7 +25,10 @@ export function ViewpointCard({
 }: {
   index: number;
   count: number;
-  /** The viewpoint's own props. */
+  /** What the entries are called, in the singular: viewpoint, milestone or section. */
+  noun: string;
+  recaptureLabel?: string;
+  /** The entry's own props. */
   value: unknown;
   schema: z.ZodType;
   hints: Hints;
@@ -31,28 +36,30 @@ export function ViewpointCard({
   onChange: (value: unknown, group: string) => void;
   onMove: (to: number) => void;
   onDelete: () => void;
-  /** Resolves false if the preview did not answer. */
-  onRecapture: () => Promise<boolean>;
+  /** Reads the preview's camera into the entry. Resolves with why it did not, or null. Absent for a block with no camera. */
+  onRecapture?: () => Promise<string | null>;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const label = (value as { label?: string } | null)?.label;
+  const named = value as { label?: string; heading?: string } | null;
+  const label = named?.label ?? named?.heading;
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
 
   return (
     <section
-      aria-label={`Viewpoint ${index + 1}`}
+      aria-label={`${Noun} ${index + 1}`}
       className="grid gap-3 rounded-lg border bg-card p-3"
     >
       <header className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-sm font-semibold">
-          Viewpoint {index + 1}
+          {Noun} {index + 1}
           {label ? ` · ${label}` : ""}
         </h3>
         <div className="flex shrink-0 items-center">
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Previous viewpoint"
+            aria-label={`Previous ${noun}`}
             disabled={index === 0}
             onClick={() => onSelect(index - 1)}
           >
@@ -61,7 +68,7 @@ export function ViewpointCard({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Next viewpoint"
+            aria-label={`Next ${noun}`}
             disabled={index >= count - 1}
             onClick={() => onSelect(index + 1)}
           >
@@ -71,24 +78,26 @@ export function ViewpointCard({
       </header>
       {/* Keyed so each viewpoint gets its own draft. */}
       <FieldForm key={index} bare schema={schema} hints={hints} value={value} onChange={onChange} />
-      <Button
-        variant="outline"
-        className="border-selection/40 bg-selection-tint text-selection-strong"
-        disabled={busy}
-        onClick={() => {
-          setBusy(true);
-          setFailed(false);
-          void onRecapture().then((ok) => {
-            setBusy(false);
-            setFailed(!ok);
-          });
-        }}
-      >
-        <Camera /> Recapture from preview
-      </Button>
-      {failed && (
+      {onRecapture && (
+        <Button
+          variant="outline"
+          className="border-selection/40 bg-selection-tint text-selection-strong"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            setFailure(null);
+            void onRecapture().then((reason) => {
+              setBusy(false);
+              setFailure(reason);
+            });
+          }}
+        >
+          <Camera /> {recaptureLabel}
+        </Button>
+      )}
+      {failure && (
         <p role="alert" className="text-xs text-destructive">
-          The preview did not answer. Wait for the scene to load, then try again.
+          {failure}
         </p>
       )}
       <div className="flex items-center justify-between border-t pt-2">
@@ -96,7 +105,7 @@ export function ViewpointCard({
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Move viewpoint earlier"
+            aria-label={`Move ${noun} earlier`}
             disabled={index === 0}
             onClick={() => onMove(index - 1)}
           >
@@ -105,14 +114,14 @@ export function ViewpointCard({
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Move viewpoint later"
+            aria-label={`Move ${noun} later`}
             disabled={index >= count - 1}
             onClick={() => onMove(index + 1)}
           >
             Later <ArrowRight />
           </Button>
         </div>
-        <Button variant="ghost" size="sm" aria-label="Delete viewpoint" onClick={onDelete}>
+        <Button variant="ghost" size="sm" aria-label={`Delete ${noun}`} onClick={onDelete}>
           <Trash2 /> Delete
         </Button>
       </div>

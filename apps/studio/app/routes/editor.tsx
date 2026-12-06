@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
@@ -21,9 +21,13 @@ import {
   setSectionProps,
 } from "../lib/sections";
 import {
+  addMilestone,
+  addRevealSection,
+  addRoutePoint,
   addStation,
   DEFAULT_CAMERA,
   moveStation,
+  recaptureMilestone,
   recaptureStation,
   removeStation,
   setStation,
@@ -47,6 +51,13 @@ export default function Editor() {
   const autosave = useAutosave(SITE_ID);
   const [mediaOpen, setMediaOpen] = useState(false);
   const preview = useRef<PreviewHandle>(null);
+  // Why the last Add did nothing; cleared by the next one.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const me = useMe().data;
   const doc = useEditor((s) => s.doc);
   const sectionId = useEditor((s) => s.selection.sectionId);
@@ -124,13 +135,27 @@ export default function Editor() {
             onSelectViewpoint={selectViewpoint}
             previewOrigin={PREVIEW_ORIGIN}
             handle={preview}
-            onAddViewpoint={(camera) => {
+            notice={notice}
+            onAddFromCamera={(kind, camera) => {
               if (!section) return;
-              // With no viewpoint yet the scene draws nothing to read, so the first one starts from a default.
+              setNotice(null);
               let added: number | null = null;
+              let failure: string | null = null;
               edit((draft) => {
-                added = addStation(draft, page.id, section.id, camera ?? DEFAULT_CAMERA);
+                if (kind === "viewpoint") {
+                  // With no viewpoint yet the scene draws nothing to read, so the first starts from a default.
+                  added = addStation(draft, page.id, section.id, camera ?? DEFAULT_CAMERA);
+                } else if (kind === "milestone") {
+                  const result = addMilestone(draft, page.id, section.id, camera?.u ?? null);
+                  if ("error" in result) failure = result.error;
+                  else added = result.index;
+                } else {
+                  failure =
+                    addRoutePoint(draft, page.id, section.id, camera?.position ?? null)?.error ??
+                    null;
+                }
               });
+              if (failure) setNotice(failure);
               if (added !== null) selectViewpoint(added);
             }}
           />
@@ -177,9 +202,28 @@ export default function Editor() {
             }}
             onRecapture={async (index) => {
               const camera = await preview.current?.captureCamera();
-              if (!camera || !section) return false;
-              edit((draft) => recaptureStation(draft, page.id, section.id, index, camera));
-              return true;
+              if (!camera || !section) {
+                return "The preview did not answer. Wait for the scene to load, then try again.";
+              }
+              let failure: string | null = null;
+              edit((draft) => {
+                if (section.type === "scene.journey") {
+                  failure =
+                    recaptureMilestone(draft, page.id, section.id, index, camera.u ?? 0)?.error ??
+                    null;
+                } else {
+                  recaptureStation(draft, page.id, section.id, index, camera);
+                }
+              });
+              return failure;
+            }}
+            onAddEntry={() => {
+              if (!section) return;
+              let added: number | null = null;
+              edit((draft) => {
+                added = addRevealSection(draft, page.id, section.id);
+              });
+              if (added !== null) selectViewpoint(added);
             }}
           />
         }

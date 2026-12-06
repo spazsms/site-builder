@@ -29,7 +29,8 @@ const handlers = () => ({
   onChangeViewpoint: vi.fn(),
   onMoveViewpoint: vi.fn(),
   onDeleteViewpoint: vi.fn(),
-  onRecapture: vi.fn(() => Promise.resolve(true)),
+  onRecapture: vi.fn(() => Promise.resolve<string | null>(null)),
+  onAddEntry: vi.fn(),
 });
 // The model picker inside a scene block's form needs the data provider.
 const provider = createMemoryProvider([demo]);
@@ -178,7 +179,10 @@ describe("InspectorPane", () => {
     });
 
     it("says so when the preview does not answer a recapture", async () => {
-      const on = { ...handlers(), onRecapture: vi.fn(() => Promise.resolve(false)) };
+      const on = {
+        ...handlers(),
+        onRecapture: vi.fn(() => Promise.resolve<string | null>("The preview did not answer.")),
+      };
       render(pane(orbit, on, 0));
       fireEvent.click(screen.getByRole("button", { name: "Recapture from preview" }));
       expect((await screen.findByRole("alert")).textContent).toContain("did not answer");
@@ -187,6 +191,54 @@ describe("InspectorPane", () => {
     it("explains how to add the first viewpoint", () => {
       render(pane({ ...orbit, props: { stations: [] } }));
       expect(screen.getByText(/No viewpoints yet/)).toBeTruthy();
+    });
+  });
+
+  describe("journey and reveal cards", () => {
+    const journey: Section = {
+      id: "journey-1",
+      type: "scene.journey",
+      props: {
+        route: [
+          [0, 0, 0],
+          [0, 0, -10],
+        ],
+        milestones: [
+          { at: 0, side: "left", label: "Take off" },
+          { at: 0.5, side: "right", label: "Landing" },
+        ],
+      },
+    };
+    const reveal: Section = {
+      id: "reveal-1",
+      type: "scene.reveal",
+      props: {
+        sections: [
+          { heading: "Built light", align: "center", tone: "default", turn: 0 },
+          { heading: "Sees clear", align: "right", tone: "accent", turn: 140 },
+        ],
+      },
+    };
+
+    it("shows a journey milestone with its position on the route and the route list", () => {
+      const on = handlers();
+      render(pane(journey, on, 1));
+      expect(screen.getByRole("heading", { name: "Milestone 2 · Landing" })).toBeTruthy();
+      expect(screen.getByRole("slider", { name: "Position on route" })).toBeTruthy();
+      // The route stays a list of points in the form.
+      expect(screen.getByText("Route")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Use the object's position now" }));
+      expect(on.onRecapture).toHaveBeenCalledWith(1);
+    });
+
+    it("edits a reveal section with a turn slider, has no capture, and adds sections by hand", () => {
+      const on = handlers();
+      render(pane(reveal, on, 1));
+      expect(screen.getByRole("heading", { name: "Section 2 · Sees clear" })).toBeTruthy();
+      expect(screen.getByRole("slider", { name: "Turn (°)" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Recapture|position now/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Add section" }));
+      expect(on.onAddEntry).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -67,6 +67,30 @@ export function worldPosition({ az, polar, radius, target }: CameraPose): Camera
   ];
 }
 
+/**
+ * The pose that looks from `position` at `look`. A camera straight above or below its target has no
+ * azimuth, so it keeps 0 there; polar is held inside the station schema's range.
+ */
+export function poseFromCamera(position: CameraTarget, look: CameraTarget): CameraPose {
+  const dx = position[0] - look[0];
+  const dy = position[1] - look[1];
+  const dz = position[2] - look[2];
+  const radius = Math.max(Math.hypot(dx, dy, dz), LIMITS.radius[0]);
+  const polar = (Math.acos(clamp(dy / radius, -1, 1)) * 180) / Math.PI;
+  return {
+    az: dx === 0 && dz === 0 ? 0 : (Math.atan2(dx, dz) * 180) / Math.PI,
+    polar: clamp(polar, LIMITS.polar[0], LIMITS.polar[1]),
+    radius: Math.min(radius, LIMITS.radius[1]),
+    target: [...look],
+  };
+}
+
+/** Extra facts a rig reports with its pose: where the camera is, and how far along a route (journey). */
+export interface CameraExtra {
+  position?: CameraTarget;
+  u?: number;
+}
+
 /** What a person would type: a tenth of a degree, a hundredth of a unit. */
 export function roundPose(pose: CameraPose): CameraPose {
   return {
@@ -84,7 +108,7 @@ export function createCameraControl() {
   // The hand-driven pose of the active section. Null until the rig has adopted its first frame.
   let manual: CameraPose | null = null;
   // The last pose each rig drew, so a capture works with orbit mode off too.
-  const drawn = new Map<string, CameraPose>();
+  const drawn = new Map<string, { pose: CameraPose; extra: CameraExtra }>();
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((listener) => listener());
 
@@ -100,7 +124,7 @@ export function createCameraControl() {
       if (sectionId === active) return;
       active = sectionId;
       // The rig starts the hand-driven pose from where it was drawn, so nothing jumps.
-      manual = sectionId ? (drawn.get(sectionId) ?? null) : null;
+      manual = sectionId ? (drawn.get(sectionId)?.pose ?? null) : null;
       publish();
     },
     /**
@@ -113,8 +137,8 @@ export function createCameraControl() {
       return manual;
     },
     /** Called by a rig after each frame with the pose it drew. */
-    report(sectionId: string, pose: CameraPose) {
-      drawn.set(sectionId, pose);
+    report(sectionId: string, pose: CameraPose, extra: CameraExtra = {}) {
+      drawn.set(sectionId, { pose, extra });
     },
     /** Applies a drag, zoom or pan to the active section. No-op until the rig has started it. */
     change(update: (pose: CameraPose) => CameraPose) {
@@ -122,8 +146,25 @@ export function createCameraControl() {
     },
     /** The camera of a section as numbers a person would type, or null if it never drew. */
     capture(sectionId: string): CameraPose | null {
-      const pose = sectionId === active && manual ? manual : drawn.get(sectionId);
+      const pose = sectionId === active && manual ? manual : drawn.get(sectionId)?.pose;
       return pose ? roundPose(pose) : null;
+    },
+    /**
+     * Where the section's camera is in the world (rounded to 0.01) and, for a journey, how far the
+     * object is along its route. Null if the rig never drew.
+     */
+    details(sectionId: string): { position: CameraTarget; u?: number } | null {
+      const shown = drawn.get(sectionId);
+      if (!shown) return null;
+      const pose = sectionId === active && manual ? manual : shown.pose;
+      const position =
+        sectionId === active && manual
+          ? worldPosition(manual)
+          : (shown.extra.position ?? worldPosition(pose));
+      return {
+        position: position.map((value) => round(value, 2)) as CameraTarget,
+        ...(shown.extra.u === undefined ? {} : { u: round(shown.extra.u, 3) }),
+      };
     },
   };
 }

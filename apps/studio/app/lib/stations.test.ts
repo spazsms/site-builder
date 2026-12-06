@@ -3,9 +3,13 @@ import { viewpointListOf } from "@site-builder/blocks";
 import { describe, expect, it } from "vitest";
 import blank from "../../../../templates/blank.json";
 import {
+  addMilestone,
+  addRevealSection,
+  addRoutePoint,
   addStation,
   DEFAULT_CAMERA,
   moveStation,
+  recaptureMilestone,
   recaptureStation,
   removeStation,
   setStation,
@@ -15,6 +19,8 @@ const make = () => {
   const doc = structuredClone(blank) as unknown as SiteDocument;
   doc.pages[0]!.sections.push(
     { id: "orbit", type: "scene.orbit", props: {} },
+    { id: "journey", type: "scene.journey", props: {} },
+    { id: "reveal", type: "scene.reveal", props: {} },
     { id: "hero", type: "content.hero", props: {} },
   );
   return doc;
@@ -76,5 +82,80 @@ describe("station edits", () => {
     setStation(doc, page, "orbit", 2, { ...stations(doc)[2]!, label: "End" });
     removeStation(doc, page, "orbit", 0);
     expect(stations(doc).map((s) => s["label"])).toEqual(["Viewpoint 1", "End"]);
+  });
+});
+
+describe("journey edits", () => {
+  const journey = (doc: SiteDocument) => doc.pages[0]!.sections.find((s) => s.id === "journey")!;
+  const milestones = (doc: SiteDocument) =>
+    journey(doc).props["milestones"] as Record<string, unknown>[];
+  const ats = (doc: SiteDocument) => milestones(doc).map((m) => m["at"]);
+  const schema = viewpointListOf("scene.journey")!.schema;
+
+  it("makes a valid two-point route from the first point, then appends the camera's position", () => {
+    const doc = make();
+    expect(addRoutePoint(doc, page, "journey", [1.234, 2, -3])).toBeNull();
+    expect(journey(doc).props["route"]).toEqual([
+      [1.2, 2, -3],
+      [1.2, 2, -13],
+    ]);
+    expect(addRoutePoint(doc, page, "journey", [500, 0, 0])).toBeNull();
+    expect((journey(doc).props["route"] as unknown[]).at(-1)).toEqual([100, 0, 0]);
+    expect(addRoutePoint(doc, page, "journey", null)).toBeNull();
+    for (let i = 0; i < 20; i++) addRoutePoint(doc, page, "journey", [0, 0, 0]);
+    expect((journey(doc).props["route"] as unknown[]).length).toBe(16);
+    expect(addRoutePoint(doc, page, "journey", [0, 0, 0])).toMatchObject({ error: /at most 16/ });
+    expect(addRoutePoint(doc, page, "orbit", [0, 0, 0])).toMatchObject({
+      error: expect.any(String) as string,
+    });
+  });
+
+  it("adds milestones in order along the route, and says why when one cannot go there", () => {
+    const doc = make();
+    expect(addMilestone(doc, page, "journey", null)).toEqual({ index: 0 });
+    expect(addMilestone(doc, page, "journey", 0.35)).toEqual({ index: 1 });
+    expect(addMilestone(doc, page, "journey", 0.35)).toMatchObject({ error: /further along/ });
+    expect(addMilestone(doc, page, "journey", 0.2)).toMatchObject({ error: /further along/ });
+    expect(addMilestone(doc, page, "journey", 1)).toEqual({ index: 2 });
+    expect(ats(doc)).toEqual([0, 0.35, 1]);
+    for (const m of milestones(doc)) expect(schema.safeParse(m).success).toBe(true);
+    expect(milestones(doc).map((m) => m["side"])).toEqual(["left", "right", "left"]);
+  });
+
+  it("recaptures a milestone only between its neighbours, and keeps edits inside that range", () => {
+    const doc = make();
+    for (const u of [0, 0.4, 0.8]) addMilestone(doc, page, "journey", u);
+    expect(recaptureMilestone(doc, page, "journey", 1, 0.55)).toBeNull();
+    expect(ats(doc)).toEqual([0, 0.55, 0.8]);
+    expect(recaptureMilestone(doc, page, "journey", 1, 0.9)).toMatchObject({ error: /between/ });
+    expect(ats(doc)).toEqual([0, 0.55, 0.8]);
+    setStation(doc, page, "journey", 1, { ...milestones(doc)[1]!, at: 0.95 });
+    expect(milestones(doc)[1]!["at"]).toBeCloseTo(0.799);
+    setStation(doc, page, "journey", 1, { ...milestones(doc)[1]!, at: 0 });
+    expect(milestones(doc)[1]!["at"]).toBeCloseTo(0.001);
+  });
+
+  it("moving a milestone keeps the positions on the route in order", () => {
+    const doc = make();
+    for (const u of [0, 0.4, 0.8]) addMilestone(doc, page, "journey", u);
+    milestones(doc).forEach((m, i) => (m["label"] = `M${i}`));
+    moveStation(doc, page, "journey", 0, 2);
+    expect(milestones(doc).map((m) => m["label"])).toEqual(["M1", "M2", "M0"]);
+    expect(ats(doc)).toEqual([0, 0.4, 0.8]);
+  });
+});
+
+describe("reveal edits", () => {
+  it("adds sections a third of a turn apart, up to six", () => {
+    const doc = make();
+    for (let i = 0; i < 8; i++) addRevealSection(doc, page, "reveal");
+    const sections = doc.pages[0]!.sections.find((s) => s.id === "reveal")!.props[
+      "sections"
+    ] as Record<string, unknown>[];
+    expect(sections.map((s) => s["turn"])).toEqual([0, 120, 240, 360, 480, 600]);
+    for (const entry of sections) {
+      expect(viewpointListOf("scene.reveal")!.schema.safeParse(entry).success).toBe(true);
+    }
+    expect(addRevealSection(doc, page, "orbit")).toBeNull();
   });
 });

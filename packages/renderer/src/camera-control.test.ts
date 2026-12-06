@@ -3,6 +3,7 @@ import {
   createCameraControl,
   orbitBy,
   panBy,
+  poseFromCamera,
   roundPose,
   worldPosition,
   zoomBy,
@@ -87,5 +88,30 @@ describe("camera control", () => {
     stop();
     control.enter("b");
     expect(calls).toBe(2);
+  });
+
+  it("turns a camera position and look-at into the pose that gives it back", () => {
+    const pose = poseFromCamera([3, 4, 5], [1, 1, 1]);
+    const back = worldPosition(pose);
+    expect(back[0]).toBeCloseTo(3);
+    expect(back[1]).toBeCloseTo(4);
+    expect(back[2]).toBeCloseTo(5);
+    expect(pose.target).toEqual([1, 1, 1]);
+    // Straight above: no azimuth to speak of, and polar stays inside the schema's range.
+    expect(poseFromCamera([0, 9, 0], [0, 0, 0])).toMatchObject({ az: 0, polar: 1 });
+  });
+
+  it("reports where the camera is and how far along a route", () => {
+    const control = createCameraControl();
+    expect(control.details("a")).toBeNull();
+    control.report("a", station, { position: [1.234, 2, 3], u: 0.4567 });
+    expect(control.details("a")).toEqual({ position: [1.23, 2, 3], u: 0.457 });
+    control.report("b", goal);
+    expect(control.details("b")).toEqual({ position: [0, 0, 10] });
+    // In orbit mode the position follows the hand-driven pose.
+    control.enter("b");
+    control.override("b", goal);
+    control.change((pose) => zoomBy(pose, 0.5));
+    expect(control.details("b")?.position[2]).toBeCloseTo(5);
   });
 });

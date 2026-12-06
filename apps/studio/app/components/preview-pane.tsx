@@ -23,6 +23,16 @@ export interface PreviewHandle {
 
 /** Blocks whose camera orbit mode can move. */
 const ORBITABLE = new Set(["scene.orbit", "scene.journey"]);
+
+/** What a toolbar button adds from the preview's camera. */
+export type AddKind = "viewpoint" | "route-point" | "milestone";
+const ADDS: Record<string, { kind: AddKind; label: string }[]> = {
+  "scene.orbit": [{ kind: "viewpoint", label: "Add viewpoint" }],
+  "scene.journey": [
+    { kind: "route-point", label: "Add route point" },
+    { kind: "milestone", label: "Add milestone" },
+  ],
+};
 const CAPTURE_TIMEOUT_MS = 1500;
 
 /** Width and height of an element, kept current. Zero until measured (and where there is no ResizeObserver). */
@@ -57,7 +67,8 @@ export function PreviewPane({
   onSelectViewpoint,
   previewOrigin,
   handle,
-  onAddViewpoint,
+  onAddFromCamera,
+  notice,
 }: {
   doc: SiteDocument;
   /** Shown in the frame's address bar. */
@@ -72,8 +83,10 @@ export function PreviewPane({
   onSelectViewpoint: (index: number) => void;
   previewOrigin: string;
   handle?: Ref<PreviewHandle>;
-  /** Add viewpoint: called with the preview's camera, or null if the preview did not answer. Only a `scene.orbit` shows the button. */
-  onAddViewpoint?: (camera: Camera | null) => void;
+  /** An Add button was pressed: called with the preview's camera, or null if the preview did not answer. */
+  onAddFromCamera?: (kind: AddKind, camera: Camera | null) => void;
+  /** Why the last add did nothing, shown under the toolbar. */
+  notice?: string | null;
 }) {
   const sectionId = section?.id ?? null;
   const [device, setDevice] = useState<Device>("desktop");
@@ -223,17 +236,24 @@ export function PreviewPane({
             >
               <Orbit /> Orbit mode
             </Toggle>
-            {section?.type === "scene.orbit" && onAddViewpoint && (
-              <Button
-                className="bg-selection text-white hover:bg-selection-strong"
-                onClick={() => void captureNow().then(onAddViewpoint)}
-              >
-                <CameraIcon /> Add viewpoint
-              </Button>
-            )}
+            {onAddFromCamera &&
+              ADDS[section.type]?.map(({ kind, label }) => (
+                <Button
+                  key={kind}
+                  className="bg-selection text-white hover:bg-selection-strong"
+                  onClick={() => void captureNow().then((camera) => onAddFromCamera(kind, camera))}
+                >
+                  <CameraIcon /> {label}
+                </Button>
+              ))}
           </>
         )}
       </div>
+      {notice && (
+        <p role="alert" className="text-sm text-destructive">
+          {notice}
+        </p>
+      )}
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="border-b px-4 py-2 text-center text-xs text-muted-foreground">{title}</div>
         <div
