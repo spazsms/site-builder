@@ -4,7 +4,9 @@ import { Button } from "@site-builder/ui/components/button";
 import { cn } from "@site-builder/ui/lib/utils";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { blockChoices } from "../lib/sections";
 import { PageDialog, type PageFields } from "./page-dialog";
+import { SectionPicker } from "./section-picker";
 
 const pageName = (page: SiteDocument["pages"][number]) => page.seo.title;
 
@@ -23,6 +25,7 @@ export function StructurePane({
   onAddPage,
   onUpdatePage,
   onRemovePage,
+  onAddSection,
 }: {
   doc: SiteDocument;
   pageId: string;
@@ -34,8 +37,9 @@ export function StructurePane({
   onAddPage: (fields: PageFields) => void;
   onUpdatePage: (pageId: string, fields: PageFields) => void;
   onRemovePage: (pageId: string) => void;
+  onAddSection: (type: string) => void;
 }) {
-  const [dialog, setDialog] = useState<"add" | "rename" | null>(null);
+  const [dialog, setDialog] = useState<"add" | "rename" | "section" | null>(null);
   const page = doc.pages.find((p) => p.id === pageId) ?? doc.pages[0]!;
 
   return (
@@ -153,8 +157,25 @@ export function StructurePane({
             })}
           </ul>
         )}
+        <Button
+          variant="outline"
+          className="mt-2 border-dashed"
+          onClick={() => setDialog("section")}
+        >
+          <Plus /> Add section
+        </Button>
       </section>
 
+      {dialog === "section" && (
+        <SectionPicker
+          choices={blockChoices}
+          onClose={() => setDialog(null)}
+          onChoose={(type) => {
+            onAddSection(type);
+            setDialog(null);
+          }}
+        />
+      )}
       {dialog === "add" && (
         <PageDialog
           doc={doc}

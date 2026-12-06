@@ -7,6 +7,7 @@ import { provider, queryClient, SITE_ID } from "../lib/data";
 import { useCanRedo, useCanUndo, useEditor } from "../lib/editor-store";
 import { addPage, newPageId, removePage, updatePage } from "../lib/pages";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
+import { createSection, insertSection } from "../lib/sections";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
 // Warm the cache and open the document before the screen renders, so nothing flashes empty.
@@ -67,6 +68,12 @@ export default function Editor() {
           }}
           onUpdatePage={(id, fields) => edit((draft) => updatePage(draft, id, fields))}
           onRemovePage={(id) => edit((draft) => removePage(draft, id))}
+          onAddSection={(type) => {
+            const added = createSection(type);
+            if (!added) return;
+            edit((draft) => insertSection(draft, page.id, added, sectionId));
+            selectSection(added.id);
+          }}
         />
       }
       centre={

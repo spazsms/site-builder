@@ -1,3 +1,4 @@
+import { blocks } from "@site-builder/blocks";
 import type { SiteDocument } from "@site-builder/schema";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +17,7 @@ function show(props: Partial<Parameters<typeof StructurePane>[0]> = {}) {
     onAddPage: vi.fn(),
     onUpdatePage: vi.fn(),
     onRemovePage: vi.fn(),
+    onAddSection: vi.fn(),
   };
   render(
     <StructurePane
@@ -98,5 +100,15 @@ describe("StructurePane", () => {
     cleanup();
     show({ doc: { ...doc, pages: [home] } });
     expect(screen.getByRole("button", { name: "Delete Kestrel" })).toHaveProperty("disabled", true);
+  });
+
+  it("adds a section of the chosen block type from the picker", () => {
+    const on = show();
+    fireEvent.click(screen.getByRole("button", { name: /Add section/ }));
+    const picker = within(screen.getByRole("dialog"));
+    expect(picker.getAllByRole("button")).toHaveLength(blocks.length + 1); // + close
+    fireEvent.click(picker.getByRole("button", { name: /Orbit showcase/ }));
+    expect(on.onAddSection).toHaveBeenCalledWith("scene.orbit");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
