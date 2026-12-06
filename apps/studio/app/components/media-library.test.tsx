@@ -57,6 +57,18 @@ describe("MediaLibrary", () => {
     );
   });
 
+  it("sets a file's licence, and an empty text removes it", async () => {
+    wrap(<MediaLibrary open onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Upload file"), {
+      target: { files: [file(glb(100), "drone.glb")] },
+    });
+    const field = await screen.findByLabelText(/^Licence for .*drone\.glb$/);
+    fireEvent.change(field, { target: { value: "CC0" } });
+    expect(Object.values(useEditor.getState().doc!.assets)[0]?.license).toBe("CC0");
+    fireEvent.change(field, { target: { value: "" } });
+    expect(Object.values(useEditor.getState().doc!.assets)[0]).not.toHaveProperty("license");
+  });
+
   it("shows the server's reason for a refused file and adds nothing", async () => {
     wrap(<MediaLibrary open onOpenChange={() => {}} />);
     fireEvent.change(screen.getByLabelText("Upload file"), {

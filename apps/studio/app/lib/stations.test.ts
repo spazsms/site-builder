@@ -110,16 +110,25 @@ describe("journey edits", () => {
     });
   });
 
-  it("adds milestones in order along the route, and says why when one cannot go there", () => {
+  it("adds milestones in order along the route; one the object has not reached goes halfway to the end", () => {
     const doc = make();
     expect(addMilestone(doc, page, "journey", null)).toEqual({ index: 0 });
     expect(addMilestone(doc, page, "journey", 0.35)).toEqual({ index: 1 });
-    expect(addMilestone(doc, page, "journey", 0.35)).toMatchObject({ error: /further along/ });
-    expect(addMilestone(doc, page, "journey", 0.2)).toMatchObject({ error: /further along/ });
-    expect(addMilestone(doc, page, "journey", 1)).toEqual({ index: 2 });
-    expect(ats(doc)).toEqual([0, 0.35, 1]);
+    // The object is not past the last milestone (a one-milestone route pins it at 0): go halfway on.
+    expect(addMilestone(doc, page, "journey", 0.2)).toEqual({ index: 2 });
+    expect(ats(doc)).toEqual([0, 0.35, 0.675]);
+    expect(addMilestone(doc, page, "journey", 1)).toEqual({ index: 3 });
+    expect(addMilestone(doc, page, "journey", 1)).toMatchObject({ error: /end of the route/ });
+    expect(ats(doc)).toEqual([0, 0.35, 0.675, 1]);
     for (const m of milestones(doc)) expect(schema.safeParse(m).success).toBe(true);
-    expect(milestones(doc).map((m) => m["side"])).toEqual(["left", "right", "left"]);
+    expect(milestones(doc).map((m) => m["side"])).toEqual(["left", "right", "left", "right"]);
+  });
+
+  it("adds a second milestone to a route that has one, with the preview stuck at the start", () => {
+    const doc = make();
+    addMilestone(doc, page, "journey", null);
+    expect(addMilestone(doc, page, "journey", 0)).toEqual({ index: 1 });
+    expect(ats(doc)).toEqual([0, 0.5]);
   });
 
   it("recaptures a milestone only between its neighbours, and keeps edits inside that range", () => {

@@ -58,7 +58,9 @@ export function addStation(
 
 /**
  * Edit: appends a milestone at `u`, how far along the route the object is. A milestone must sit
- * past the last one, so otherwise nothing changes and the reason comes back.
+ * past the last one. When the object is not past it (a route with one milestone pins the object at
+ * it, so the preview can never move on), the new one goes halfway to the end of the route and is
+ * moved from its card. Only a last milestone with no room left refuses, with the reason.
  */
 export function addMilestone(
   doc: SiteDocument,
@@ -70,9 +72,12 @@ export function addMilestone(
   if (!list) return { error: "Select a journey first." };
   const lastAt = list.at(-1)?.["at"];
   // With none yet there is nothing to compare: the first goes at the start, or wherever the object is.
-  const at = Math.round(clamp(u ?? 0, 0, 1) * 1000) / 1000;
+  let at = Math.round(clamp(u ?? 0, 0, 1) * 1000) / 1000;
   if (typeof lastAt === "number" && at <= lastAt + MIN_GAP) {
-    return { error: "Scroll the preview further along the route, past the last milestone." };
+    at = Math.round(((lastAt + 1) / 2) * 1000) / 1000;
+    if (at <= lastAt + MIN_GAP) {
+      return { error: "The last milestone is at the end of the route. Move it earlier first." };
+    }
   }
   list.push({
     at,

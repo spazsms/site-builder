@@ -43,12 +43,12 @@ export function createMemoryProvider(documents: readonly unknown[]): SiteDataPro
     // json-file adapter (or a backend) to serve uploads.
     uploadAsset: async (siteId, file) => {
       find(siteId);
-      const { key, kind } = prepareUpload(
+      const { key, kind, bytes } = prepareUpload(
         file.name,
         file.type,
         new Uint8Array(await file.arrayBuffer()),
       );
-      return { kind, url: `/uploads/${key}`, bytes: file.size };
+      return { kind, url: `/uploads/${key}`, bytes: bytes.length };
     },
     me: () =>
       Promise.resolve({ user: { id: "local", name: "Local owner" }, role: "owner" as const }),

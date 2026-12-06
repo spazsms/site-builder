@@ -27,11 +27,49 @@ describe("prepareUpload", () => {
     expect(prepareUpload("../../x.html", "image/png", png).key).toMatch(/^[0-9a-f]{8}-x\.png$/);
   });
 
-  it("refuses SVG, a lying name or type, and an empty file", () => {
-    expect(() => prepareUpload("a.svg", "image/svg+xml", svg)).toThrow(UploadError);
+  it("refuses a lying name or type, and an empty file", () => {
     expect(() => prepareUpload("a.png", "image/png", svg)).toThrow(UploadError);
     expect(() => prepareUpload("a.glb", "image/png", glb)).toThrow(UploadError);
     expect(() => prepareUpload("a.png", "", new Uint8Array())).toThrow(UploadError);
+  });
+});
+
+describe("SVG uploads", () => {
+  const demo =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><g fill="#fff" opacity="0.3"><circle cx="1" cy="2" r="3"/></g><path d="M0 0L5 5"/></svg>';
+  const run = (text: string) =>
+    new TextDecoder().decode(prepareUpload("a.svg", "image/svg+xml", enc(text)).bytes);
+  const enc = (text: string) => new TextEncoder().encode(text);
+
+  it("keeps a plain drawing as it is", () => {
+    expect(run(demo)).toBe(demo);
+    expect(prepareUpload("far.svg", "", enc(demo))).toMatchObject({ kind: "image" });
+    expect(prepareUpload("far.svg", "", enc(demo)).key).toMatch(/-far\.svg$/);
+    expect(run(`<?xml version="1.0"?>\n<!-- x -->${demo}`)).toBe(demo);
+  });
+
+  it("refuses script, handlers, outside references and tricks", () => {
+    const bad = [
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:x()"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><use href="#a"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><circle fill="url(https://evil/x)"/></svg>',
+      '<!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg"/>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><![CDATA[<script>]]></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><g>&x;</g></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><g></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"/><svg xmlns="http://www.w3.org/2000/svg"/>',
+      '<svg xmlns="http://www.w3.org/2000/svg">loose</svg>',
+    ];
+    for (const text of bad) expect(() => run(text), text).toThrow(UploadError);
+  });
+
+  it("drops attributes it does not know (style, class) and keeps the rest", () => {
+    expect(run('<svg xmlns="http://www.w3.org/2000/svg" style="x" class="y"><g/></svg>')).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg"><g/></svg>',
+    );
   });
 });
 
@@ -73,7 +111,7 @@ describe("uploadAsset", () => {
     const bad = await post(svg, { "Content-Type": "image/svg+xml", "X-Filename": "a.svg" });
     expect(bad.status).toBe(415);
     expect(bad.headers.get("content-type")).toContain("application/problem+json");
-    expect(await bad.json()).toMatchObject({ title: expect.stringContaining("GLB") as string });
+    expect(await bad.json()).toMatchObject({ title: expect.stringContaining("SVG") as string });
     expect((await post(png, { "Content-Type": "image/png" })).status).toBe(400);
     const big = new Uint8Array(2000);
     big.set(png);

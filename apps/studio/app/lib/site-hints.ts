@@ -1,5 +1,5 @@
 import type { Hints } from "@site-builder/editor-kit";
-import { PageSchema, ThemeSchema } from "@site-builder/schema";
+import { PageSchema, SiteDocumentSchema, ThemeSchema } from "@site-builder/schema";
 
 /** The theme form: schema from the document, names and controls from here. */
 export const themeSchema = ThemeSchema;
@@ -30,4 +30,10 @@ export const seoHints: Hints = {
     label: "Description",
     help: "A short summary for search results (160 characters).",
   },
+};
+
+/** The site's name, shown in the top bar and the preview tab. */
+export const siteSchema = SiteDocumentSchema.shape.site.pick({ name: true });
+export const siteHints: Hints = {
+  name: { label: "Site name", help: "Shown in the studio's top bar and the preview's title." },
 };

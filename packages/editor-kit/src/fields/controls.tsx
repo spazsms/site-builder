@@ -276,7 +276,22 @@ function Leaf({
           {label}
         </Label>
         {showValue && (
-          <span className="text-xs text-muted-foreground">{Number(shown.toFixed(2))}</span>
+          // A slider moves in 1% steps, so this is how a value off that grid (140 degrees) is typed.
+          <Input
+            id={`${id}-exact`}
+            type="number"
+            aria-label={`${label}, exact value`}
+            className="h-7 w-20 px-2 text-right text-xs"
+            step="any"
+            min={node.min}
+            max={node.max}
+            value={Number(shown.toFixed(2))}
+            disabled={form.disabled}
+            onChange={(e) => {
+              const raw = e.target.value;
+              form.set(path, raw === "" ? Number.NaN : Number(raw));
+            }}
+          />
         )}
       </div>
       {control}

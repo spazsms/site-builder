@@ -182,12 +182,22 @@ export default function Editor() {
         right={
           <InspectorPane
             section={section}
+            siteName={doc.site.name}
             theme={doc.theme}
             page={page}
             canEdit={canEdit}
             canChangeSite={can(role, "site")}
             onChange={(id, props, group) =>
               edit((draft) => setSectionProps(draft, page.id, id, props), `${id}:${group}`)
+            }
+            onChangeSiteName={(name) =>
+              edit(
+                (draft) => {
+                  draft.site.name = name;
+                },
+                "site:name",
+                "site",
+              )
             }
             onChangeTheme={(theme, group) =>
               edit(

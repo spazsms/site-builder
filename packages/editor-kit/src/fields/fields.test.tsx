@@ -156,6 +156,20 @@ describe("number and slider", () => {
   });
 });
 
+describe("slider exact value", () => {
+  const schema = z.object({ turn: z.number().min(-720).max(720) });
+
+  it("types a value the slider's steps cannot reach, and refuses one out of range", () => {
+    const { onChange } = setup(schema, { turn: 0 }, { turn: { control: "slider" } });
+    const box = screen.getByLabelText("Turn, exact value");
+    fireEvent.change(box, { target: { value: "140" } });
+    expect(onChange).toHaveBeenCalledWith({ turn: 140 }, "turn");
+    fireEvent.change(box, { target: { value: "900" } });
+    expect(screen.getByText("Must be at most 720")).toBeTruthy();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("enum, switch, colour and asset", () => {
   const schema = z.object({
     side: z.enum(["left", "right"]),

@@ -1,3 +1,5 @@
+import { looksLikeSvg, sanitizeSvg } from "./svg";
+
 /** The most one upload may weigh. The 5 MB model budget is a warning in the studio, not a limit. */
 export const MAX_UPLOAD_BYTES = 50_000_000;
 
@@ -50,14 +52,16 @@ const TYPES = [
     ext: "webp",
     is: (b: Uint8Array) => ascii(b, 0, "RIFF") && ascii(b, 8, "WEBP"),
   },
+  { type: "image/svg+xml", kind: "image", ext: "svg", is: looksLikeSvg },
 ] as const;
 
 const GENERIC = new Set(["", "application/octet-stream"]);
 
 /**
  * Checks an upload and picks its storage key: a random id plus a slug of the original name, and an
- * extension from the detected type (never from the name). SVG and everything else is refused: an
- * SVG can carry script.
+ * extension from the detected type (never from the name). Everything off the allowlist is refused.
+ * An SVG can carry script, so it is rebuilt by `sanitizeSvg` and the returned `bytes` (the ones to
+ * store) are the rebuilt ones; for every other type they are the upload itself.
  */
 export function prepareUpload(name: string, declaredType: string, bytes: Uint8Array) {
   if (bytes.length === 0) throw new UploadError(415, "The file is empty.");
@@ -67,7 +71,7 @@ export function prepareUpload(name: string, declaredType: string, bytes: Uint8Ar
   const found = TYPES.find((candidate) => candidate.is(bytes));
   const declared = declaredType.split(";")[0]!.trim().toLowerCase();
   if (!found || !(GENERIC.has(declared) || declared === found.type)) {
-    throw new UploadError(415, "Upload a GLB model, or a PNG, JPEG or WebP image.");
+    throw new UploadError(415, "Upload a GLB model, or a PNG, JPEG, WebP or SVG image.");
   }
   const slug =
     name
@@ -82,5 +86,6 @@ export function prepareUpload(name: string, declaredType: string, bytes: Uint8Ar
     key: `${id}-${slug}.${found.ext}`,
     kind: found.kind,
     contentType: found.type,
+    bytes: found.ext === "svg" ? sanitizeSvg(bytes) : bytes,
   };
 }
