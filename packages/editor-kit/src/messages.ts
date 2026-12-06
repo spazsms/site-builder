@@ -21,7 +21,18 @@ export const HostMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("flags"), reducedMotion: z.boolean(), noWebgl: z.boolean() }),
   /** Orbit mode for one scene section, or off. */
   z.object({ type: z.literal("orbit"), sectionId: sectionId.nullable() }),
+  /** Ask for the camera of a scene section; the preview answers with `camera`. */
+  z.object({ type: z.literal("capture"), sectionId }),
 ]);
+
+const coordinate = z.number().min(-100).max(100);
+/** A camera placed by angles around a target, in the units and limits of a `scene.orbit` station. */
+export const CameraSchema = z.object({
+  az: z.number().min(-3600).max(3600),
+  polar: z.number().min(1).max(179),
+  radius: z.number().min(0.5).max(100),
+  target: z.tuple([coordinate, coordinate, coordinate]),
+});
 
 /** Preview to studio. */
 export const PreviewMessageSchema = z.discriminatedUnion("type", [
@@ -31,10 +42,13 @@ export const PreviewMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("select"), sectionId: sectionId.nullable() }),
   /** How far the page is scrolled through the selected section: 0 at its start, 1 at its end. */
   z.object({ type: z.literal("scroll"), sectionId, progress: z.number().min(0).max(1) }),
+  /** The answer to `capture`: where the section's camera is, rounded to what a person would type. */
+  z.object({ type: z.literal("camera"), sectionId, camera: CameraSchema }),
 ]);
 
 export const HostEnvelopeSchema = envelope(HostMessageSchema);
 export const PreviewEnvelopeSchema = envelope(PreviewMessageSchema);
 
+export type Camera = z.infer<typeof CameraSchema>;
 export type HostMessage = z.infer<typeof HostMessageSchema>;
 export type PreviewMessage = z.infer<typeof PreviewMessageSchema>;

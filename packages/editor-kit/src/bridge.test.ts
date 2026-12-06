@@ -69,6 +69,7 @@ describe("bridge", () => {
       { type: "scrollTo", sectionId: "hero", progress: 0.5 },
       { type: "flags", reducedMotion: true, noWebgl: false },
       { type: "orbit", sectionId: null },
+      { type: "capture", sectionId: "orbit" },
     ];
     for (const message of sent) t.host.send(message);
     expect(t.atPreview.mock.calls.map(([m]) => m)).toEqual(sent);
@@ -76,10 +77,18 @@ describe("bridge", () => {
     t.guest.send({ type: "ready" });
     t.guest.send({ type: "select", sectionId: "nav" });
     t.guest.send({ type: "scroll", sectionId: "orbit", progress: 0.25 });
+    const camera = {
+      az: 12,
+      polar: 96,
+      radius: 5.4,
+      target: [0, -0.2, 0.4] as [number, number, number],
+    };
+    t.guest.send({ type: "camera", sectionId: "orbit", camera });
     expect(t.atStudio.mock.calls.map(([m]) => m)).toEqual([
       { type: "ready" },
       { type: "select", sectionId: "nav" },
       { type: "scroll", sectionId: "orbit", progress: 0.25 },
+      { type: "camera", sectionId: "orbit", camera },
     ]);
   });
 
@@ -133,6 +142,20 @@ describe("bridge", () => {
     const t = pair();
     t.studio.receive({
       data: envelope({ type: "scroll", sectionId: "orbit", progress: 1.5 }),
+      origin: PREVIEW,
+      source: t.previewHandle,
+    });
+    expect(t.atStudio).not.toHaveBeenCalled();
+  });
+
+  it("drops a camera that is outside the station limits", () => {
+    const t = pair();
+    t.studio.receive({
+      data: envelope({
+        type: "camera",
+        sectionId: "orbit",
+        camera: { az: 0, polar: 200, radius: 5, target: [0, 0, 0] },
+      }),
       origin: PREVIEW,
       source: t.previewHandle,
     });

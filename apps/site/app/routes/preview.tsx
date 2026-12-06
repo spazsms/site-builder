@@ -1,8 +1,9 @@
 import { blockLabels } from "@site-builder/blocks";
 import { connectPreview, type Bridge, type PreviewMessage } from "@site-builder/editor-kit";
-import { SiteRenderer, trackProgress } from "@site-builder/renderer";
+import { cameraControl, SiteRenderer, trackProgress } from "@site-builder/renderer";
 import type { Page, SiteDocument } from "@site-builder/schema";
 import { useEffect, useRef, useState } from "react";
+import { OrbitOverlay } from "../components/orbit-overlay";
 import { SelectionOverlay } from "../components/selection-overlay";
 import { STUDIO_ORIGIN } from "../lib/preview-config";
 import { registry } from "../lib/registry";
@@ -45,7 +46,11 @@ export default function PreviewPage() {
         else if (message.type === "page") setPageId(message.pageId);
         else if (message.type === "select") setSelected(message.sectionId);
         else if (message.type === "scrollTo") scrollToProgress(message.sectionId, message.progress);
-        else if (message.type === "flags") {
+        else if (message.type === "orbit") cameraControl.enter(message.sectionId);
+        else if (message.type === "capture") {
+          const camera = cameraControl.capture(message.sectionId);
+          if (camera) host.send({ type: "camera", sectionId: message.sectionId, camera });
+        } else if (message.type === "flags") {
           setFlags({ reducedMotion: message.reducedMotion, noWebgl: message.noWebgl });
         }
       },
@@ -54,6 +59,8 @@ export default function PreviewPage() {
     // The studio owns the selection: a click only asks, and the answer comes back as `select`.
     const onClick = (event: MouseEvent) => {
       event.preventDefault();
+      // Orbit mode's layer takes the pointer; the click that ends a drag is not a selection.
+      if ((event.target as Element).closest("[data-orbit-overlay]")) return;
       const section = (event.target as Element).closest<HTMLElement>("[data-section-id]");
       host.send({ type: "select", sectionId: section?.dataset.sectionId ?? null });
     };
@@ -62,6 +69,7 @@ export default function PreviewPage() {
     return () => {
       document.removeEventListener("click", onClick, true);
       bridge.current = null;
+      cameraControl.enter(null);
       host.close();
     };
   }, []);
@@ -104,6 +112,7 @@ export default function PreviewPage() {
         label={(type && blockLabels[type]) || type || ""}
         version={doc}
       />
+      <OrbitOverlay />
     </>
   );
 }

@@ -1,10 +1,10 @@
-import { connectHost, type Bridge, type HostMessage } from "@site-builder/editor-kit";
+import { connectHost, type Bridge, type Camera, type HostMessage } from "@site-builder/editor-kit";
 import { viewpointsOf } from "@site-builder/blocks";
 import type { Section, SiteDocument } from "@site-builder/schema";
 import { Toggle } from "@site-builder/ui/components/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@site-builder/ui/components/toggle-group";
-import { Monitor, Smartphone, Tablet } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Monitor, Orbit, Smartphone, Tablet } from "lucide-react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { ScrollScrubber } from "./scroll-scrubber";
 
 const DEVICES = {
@@ -13,6 +13,16 @@ const DEVICES = {
   phone: { label: "Phone, 390 px wide", width: 390, icon: Smartphone },
 } as const;
 type Device = keyof typeof DEVICES;
+
+/** What the pane lets its parent do: read the preview's camera for the selected section. */
+export interface PreviewHandle {
+  /** The camera of the selected scene section, or null if the preview does not answer in time. */
+  captureCamera: () => Promise<Camera | null>;
+}
+
+/** Blocks whose camera orbit mode can move. */
+const ORBITABLE = new Set(["scene.orbit", "scene.journey"]);
+const CAPTURE_TIMEOUT_MS = 1500;
 
 /** Width and height of an element, kept current. Zero until measured (and where there is no ResizeObserver). */
 function useSize<T extends HTMLElement>() {
@@ -45,6 +55,7 @@ export function PreviewPane({
   onSelect,
   onSelectViewpoint,
   previewOrigin,
+  handle,
 }: {
   doc: SiteDocument;
   /** Shown in the frame's address bar. */
@@ -58,11 +69,16 @@ export function PreviewPane({
   onSelect: (sectionId: string | null) => void;
   onSelectViewpoint: (index: number) => void;
   previewOrigin: string;
+  handle?: Ref<PreviewHandle>;
 }) {
   const sectionId = section?.id ?? null;
   const [device, setDevice] = useState<Device>("desktop");
   const [reducedMotion, setReducedMotion] = useState(false);
   const [noWebgl, setNoWebgl] = useState(false);
+  // The section orbit mode is on for: choosing another section leaves it.
+  const [orbitFor, setOrbitFor] = useState<string | null>(null);
+  // Resolves the pending `captureCamera`, answered by the preview's `camera` message.
+  const pendingCapture = useRef<((camera: Camera | null) => void) | null>(null);
   // The preview's last scroll report, and the value being dragged while the slider is held.
   const [report, setReport] = useState<{ sectionId: string; progress: number } | null>(null);
   const [scrub, setScrub] = useState<number | null>(null);
@@ -91,6 +107,7 @@ export function PreviewPane({
       onMessage: (message) => {
         if (message.type === "select") latest.current.onSelect(message.sectionId);
         else if (message.type === "scroll") setReport(message);
+        else if (message.type === "camera") pendingCapture.current?.(message.camera);
         else if (message.type === "ready") {
           ready.current = true;
           const now = latest.current;
@@ -128,6 +145,29 @@ export function PreviewPane({
       bridge.current?.send({ type: "scrollTo", sectionId, progress: stop.progress });
     }
   }, [sectionId, viewpoint]);
+
+  // Orbit mode belongs to one section: leaving it (or the block) switches it off.
+  const orbitable = !!section && ORBITABLE.has(section.type);
+  const orbiting = orbitable && orbitFor === sectionId;
+  useEffect(() => {
+    if (ready.current)
+      bridge.current?.send({ type: "orbit", sectionId: orbiting ? sectionId : null });
+  }, [orbiting, sectionId]);
+  useImperativeHandle(handle, () => ({
+    captureCamera: () =>
+      new Promise((resolve) => {
+        const id = latest.current.sectionId;
+        if (!id || !bridge.current) return resolve(null);
+        const timer = setTimeout(() => finish(null), CAPTURE_TIMEOUT_MS);
+        const finish = (camera: Camera | null) => {
+          clearTimeout(timer);
+          pendingCapture.current = null;
+          resolve(camera);
+        };
+        pendingCapture.current = finish;
+        bridge.current.send({ type: "capture", sectionId: id });
+      }),
+  }));
 
   const scrollTo = (progress: number) => {
     if (sectionId) bridge.current?.send({ type: "scrollTo", sectionId, progress });
@@ -170,6 +210,16 @@ export function PreviewPane({
         >
           No WebGL
         </Toggle>
+        {orbitable && (
+          <Toggle
+            variant="outline"
+            className="ml-auto border-selection/40 bg-selection-tint text-selection-strong data-[state=on]:bg-selection data-[state=on]:text-white"
+            pressed={orbiting}
+            onPressedChange={(on) => setOrbitFor(on ? sectionId : null)}
+          >
+            <Orbit /> Orbit mode
+          </Toggle>
+        )}
       </div>
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="border-b px-4 py-2 text-center text-xs text-muted-foreground">{title}</div>

@@ -68,6 +68,7 @@ function Tour({
               url={url}
               dpr={pixelRatio(tier)}
               progress={progress}
+              sectionId={id}
               stations={props.stations}
               hold={props.hold}
               smoothing={props.smoothing}
