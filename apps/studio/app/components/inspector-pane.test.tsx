@@ -22,6 +22,7 @@ const doc = migrate(demo);
 const page = doc.pages[0]!;
 const handlers = () => ({
   onChange: vi.fn(),
+  onChangeSiteName: vi.fn(),
   onChangeTheme: vi.fn(),
   onChangeSeo: vi.fn(),
   onShowSite: vi.fn(),
@@ -45,6 +46,7 @@ const pane = (
   <SiteDataRoot provider={provider} client={client}>
     <InspectorPane
       section={section}
+      siteName={doc.site.name}
       theme={doc.theme}
       page={page}
       viewpoint={viewpoint}
@@ -128,6 +130,15 @@ describe("InspectorPane", () => {
     expect(themes[0]!.fonts.heading).toBe("Fraunces");
     expect(themes[1]!.motion).toBe("off");
     expect(themes[2]!.radius).toBe(64);
+  });
+
+  it("edits the site name and refuses an empty one", () => {
+    const on = handlers();
+    render(pane(null, on));
+    fireEvent.change(screen.getByLabelText("Site name"), { target: { value: "Falcon" } });
+    expect(on.onChangeSiteName).toHaveBeenCalledWith("Falcon");
+    fireEvent.change(screen.getByLabelText("Site name"), { target: { value: "" } });
+    expect(on.onChangeSiteName).toHaveBeenCalledTimes(1);
   });
 
   it("edits the page's title and description, and refuses a long title", () => {

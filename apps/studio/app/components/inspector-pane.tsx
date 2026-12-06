@@ -12,11 +12,13 @@ import { ViewpointCard } from "./viewpoint-card";
  */
 export function InspectorPane({
   section,
+  siteName,
   theme,
   page,
   canEdit,
   canChangeSite,
   onChange,
+  onChangeSiteName,
   onChangeTheme,
   onChangeSeo,
   onShowSite,
@@ -29,6 +31,7 @@ export function InspectorPane({
   onAddEntry,
 }: {
   section: Section | null;
+  siteName: string;
   theme: Theme;
   page: Page;
   /** Edit the section's props and viewpoints (the matrix's "edit" row). */
@@ -36,6 +39,7 @@ export function InspectorPane({
   /** Edit the theme and SEO (the "site" row). */
   canChangeSite: boolean;
   onChange: (sectionId: string, props: Record<string, unknown>, group: string) => void;
+  onChangeSiteName: (name: string) => void;
   onChangeTheme: (theme: Theme, group: string) => void;
   onChangeSeo: (seo: Page["seo"], group: string) => void;
   /** Clears the selection, which shows the site panel. */
@@ -54,9 +58,11 @@ export function InspectorPane({
   if (!section) {
     return (
       <SitePanel
+        siteName={siteName}
         theme={theme}
         page={page}
         readOnly={!canChangeSite}
+        onChangeSiteName={onChangeSiteName}
         onChangeTheme={onChangeTheme}
         onChangeSeo={onChangeSeo}
       />

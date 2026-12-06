@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { PageSchema, ThemeSchema } from "../packages/schema/src/index.ts";
-import { seoHints, themeHints } from "../apps/studio/app/lib/site-hints.ts";
+import { seoHints, siteHints, siteSchema, themeHints } from "../apps/studio/app/lib/site-hints.ts";
 import { describeSchema } from "../packages/editor-kit/src/fields/describe.ts";
 import { blockSchema, describeBlock, describeEntry, setNode, type Assets } from "./gate.ts";
 import { addSection, blank, demo, DRAFT, preview, resetDraft, saveBadge, SHOTS } from "./studio.ts";
@@ -18,6 +18,7 @@ interface Section {
   props: Record<string, unknown>;
 }
 interface Doc {
+  site: { name: string };
   theme: object;
   pages: {
     id: string;
@@ -25,42 +26,21 @@ interface Doc {
     seo: { title: string; description: string };
     sections: Section[];
   }[];
-  assets: Record<string, { kind: string; url: string; poster?: string; bytes: number }>;
+  assets: Record<
+    string,
+    { kind: string; url: string; poster?: string; bytes: number; license?: string }
+  >;
 }
 
 const ASSETS = path.resolve(import.meta.dirname, "../apps/site/public/assets");
 const UPLOADS = path.resolve(import.meta.dirname, "../apps/site/public/uploads");
 const inspector = (page: Page) => page.locator('aside[aria-label="Section settings"]');
 
-/** What the studio cannot do yet, found by this run. Each is listed in the phase notes. */
-const GAPS = {
-  // No block named `form.contact` exists until Phase 3's forms, so the picker cannot add it.
-  noBlock: new Set(["form.contact"]),
-};
-
-/** Every prop of a section that the studio can set, without what it cannot (see GAPS). */
-function settable(section: Section) {
-  const props = { ...section.props };
-  // The parallax layers are SVG files, and the studio refuses SVG uploads on purpose.
-  if (section.type === "hero.parallax") delete props["layers"];
-  // A second milestone cannot be added: with one, the camera's route position never moves.
-  if (section.type === "scene.journey")
-    props["milestones"] = (props["milestones"] as unknown[]).slice(0, 1);
-  return props;
-}
-
 /**
- * The reveal's sliders cannot reach every value: Turn moves in 14.4 degree steps (1440 / 100) and the
- * model cover in 0.01 steps of its own range, so 140 becomes 144 and 3.4 becomes 3.39. Both sides
- * are snapped to what a slider can say, so the rest of the comparison stays strict.
+ * Left out of the gate: `form.contact` is not a block until Phase 3's forms (`form.*`), so the
+ * picker cannot add it. Everything else in the demo is built here.
  */
-function snapReveal(props: Record<string, unknown>) {
-  props["cover"] = Math.round(Number(props["cover"]) * 10) / 10;
-  for (const entry of props["sections"] as { turn: number }[]) {
-    entry.turn = Math.round((entry.turn + 720) / 14.4) * 14.4 - 720;
-    entry.turn = Math.round(entry.turn * 10) / 10;
-  }
-}
+const OUT_OF_PHASE = new Set(["form.contact"]);
 
 /** A document reduced to what the studio can author, so a rebuilt one can be compared with the demo. */
 async function comparable(doc: Doc) {
@@ -68,35 +48,36 @@ async function comparable(doc: Doc) {
   for (const page of doc.pages) {
     const sections = [];
     for (const section of page.sections) {
-      if (GAPS.noBlock.has(section.type)) continue;
-      const parsed = (await blockSchema(section.type)).parse(settable(section)) as Record<
+      if (OUT_OF_PHASE.has(section.type)) continue;
+      const parsed = (await blockSchema(section.type)).parse(section.props) as Record<
         string,
         unknown
       >;
       const model = parsed["model"] as { assetId: string } | undefined;
       // Ids are the studio's own; what matters is which kind of file a section points at.
       if (model) model.assetId = `<${doc.assets[model.assetId]?.kind}>`;
-      if (section.type === "scene.reveal") snapReveal(parsed);
+      // A layer is compared by the file it points at, without the random prefix an upload gets.
+      for (const layer of (parsed["layers"] ?? []) as { assetId: string }[]) {
+        const url = doc.assets[layer.assetId]?.url ?? "";
+        layer.assetId = url
+          .split("/")
+          .pop()!
+          .replace(/^[0-9a-f]{8}-/, "");
+      }
       sections.push({ type: section.type, props: parsed });
     }
     pages.push({ path: page.path, seo: page.seo, sections });
   }
   return {
+    siteName: doc.site.name,
     theme: doc.theme,
     pages,
     models: Object.values(doc.assets)
       .filter((asset) => asset.kind === "model")
-      .map(({ kind, bytes, poster }) => ({ kind, bytes, poster: !!poster })),
+      .map(({ kind, bytes, poster, license }) => ({ kind, bytes, poster: !!poster, license })),
+    // Uploaded SVGs are rewritten by the sanitiser, so their bytes differ from the demo's files.
+    images: Object.values(doc.assets).filter((asset) => asset.kind === "image").length,
   };
-}
-
-/** Scrolls the scrubber to a point on the selected scene, as a person dragging it would. */
-async function scrubTo(page: Page, progress: number) {
-  const slider = page.getByRole("slider", { name: "Scroll position", exact: true });
-  await slider.focus();
-  await page.keyboard.press("Home");
-  for (let i = 0; i < Math.round(progress * 100); i++) await page.keyboard.press("PageUp");
-  await page.waitForTimeout(3000);
 }
 
 async function loaded(page: Page, type: string) {
@@ -114,15 +95,13 @@ async function fillEntries(page: Page, section: Section, assets: Assets) {
     "scene.journey": "milestones",
     "scene.reveal": "sections",
   }[section.type]!;
-  const entries = settable(section)[list] as Record<string, unknown>[];
+  const entries = section.props[list] as Record<string, unknown>[];
   const node = describeEntry(section.type);
   for (const [index, entry] of entries.entries()) {
     if (section.type === "scene.orbit") {
       await page.getByRole("button", { name: "Add viewpoint" }).click();
     } else if (section.type === "scene.journey") {
-      // A milestone is added where the object is on the route, so scrub there first.
-      // The scrubber only exists once there is a milestone: the first goes at the start.
-      if (index > 0) await scrubTo(page, Number(entry["at"]));
+      // The first goes at the start; later ones go halfway to the end and `at` is typed below.
       await page.getByRole("button", { name: "Add milestone" }).click();
     } else {
       await inspector(page).getByRole("button", { name: "Add section", exact: true }).click();
@@ -138,15 +117,16 @@ async function fillEntries(page: Page, section: Section, assets: Assets) {
   }
 }
 
+const rebuiltAssets = (demo as unknown as Doc).assets;
+
 test("rebuilds the demo from a blank draft with the studio alone", async ({ page, request }) => {
   test.slow();
   test.setTimeout(900_000);
   mkdirSync(SHOTS, { recursive: true });
   await resetDraft(request, blank);
   await page.goto("/");
-  const gaps: string[] = [];
 
-  // Files first: the demo's model, with its poster. The studio refuses the SVG layers.
+  // Files first: the demo's model with its poster and licence, and the three parallax layers.
   await page.getByRole("button", { name: "Media" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Upload file").setInputFiles(path.join(ASSETS, "kestrel.glb"));
@@ -156,16 +136,32 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
   await dialog.getByRole("button", { name: /poster for .*kestrel\.glb$/ }).click();
   await (await chooser).setFiles(path.join(ASSETS, "kestrel-poster.jpg"));
   await expect(dialog.getByText("poster set")).toBeVisible();
-  await dialog.getByLabel("Upload file").setInputFiles(path.join(ASSETS, "parallax-far.svg"));
-  await expect(dialog.getByRole("alert")).toBeVisible();
-  gaps.push(`SVG upload refused: ${await dialog.getByRole("alert").innerText()}`);
+  const licence = rebuiltAssets["ast_kestrel"]!.license!;
+  await dialog.getByLabel(/^Licence for .*kestrel\.glb$/).fill(licence);
+  for (const layer of ["far", "mid", "near"]) {
+    await dialog
+      .getByLabel("Upload file")
+      .setInputFiles(path.join(ASSETS, `parallax-${layer}.svg`));
+    await expect(dialog.getByText(`parallax-${layer}.svg`)).toBeVisible();
+  }
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
   await page.keyboard.press("Escape");
   const assets: Assets = {
     ast_kestrel: /^Use .*kestrel\.glb$/,
-    ast_sky: null,
-    ast_hills: null,
-    ast_ground: null,
+    ast_sky: /^Use .*parallax-far\.svg$/,
+    ast_hills: /^Use .*parallax-mid\.svg$/,
+    ast_ground: /^Use .*parallax-near\.svg$/,
   };
+
+  // The site name, from the same panel as the theme.
+  await setNode(
+    page,
+    page,
+    describeSchema(siteSchema, siteHints),
+    (demo as unknown as Doc).site,
+    [],
+    assets,
+  );
 
   // The theme and each page's search fields, from the panel that shows with nothing selected.
   const theme = describeSchema(ThemeSchema, themeHints);
@@ -184,10 +180,7 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
     await setNode(page, page, seo, source.seo, [], assets);
 
     for (const section of source.sections) {
-      if (GAPS.noBlock.has(section.type)) {
-        gaps.push(`${section.type}: no such block in the section picker`);
-        continue;
-      }
+      if (OUT_OF_PHASE.has(section.type)) continue;
       await addSection(page, section.type);
       await expect(inspector(page)).toBeVisible();
       const scene = section.type.startsWith("scene.");
@@ -195,7 +188,7 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
         page,
         inspector(page),
         await describeBlock(section.type),
-        settable(section),
+        section.props,
         [],
         assets,
       );
@@ -213,14 +206,6 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
 
   await expect(saveBadge(page)).toHaveText("Draft saved", { timeout: 20_000 });
   const saved = (await (await request.get(DRAFT)).json()) as Doc;
-  gaps.push(
-    "scene.journey: a second milestone cannot be added (with one milestone the camera's route position never moves, so Add milestone always says to scroll further)",
-    "scene.reveal: the Turn slider moves in 14.4 degree steps and the cover slider in 0.01 steps of its range, so 140 and 3.4 cannot be set",
-    "the site name (Kestrel) has no control: the top bar still reads Untitled site",
-    "an asset's licence (CC0 on the demo model) has no control",
-  );
-  // Shown in the report: what the studio could not do, so the gate is not met yet.
-  for (const gap of gaps) test.info().annotations.push({ type: "gap", description: gap });
   expect(await comparable(saved)).toEqual(await comparable(rebuilt));
 
   // Renders: the preview shows the same words, section by section, as the demo does. Reduced
@@ -240,18 +225,14 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
         })),
       );
   };
-  const rebuiltWords = (await words())
-    .filter((w) => !w.id.startsWith("scene-journey-"))
-    .map((w) => w.text);
+  const rebuiltWords = (await words()).map((w) => w.text);
   await page.screenshot({ path: `${SHOTS}/gate-rebuilt.png` });
 
   await resetDraft(request, demo);
   await page.reload();
   await page.getByRole("button", { name: "Reduced motion" }).click();
-  // The contact form has no block, and the journey has one milestone, not four (see GAPS).
-  const demoWords = (await words())
-    .filter((w) => w.id !== "contact-form" && w.id !== "journey")
-    .map((w) => w.text);
+  // The contact form has no block until Phase 3 (see OUT_OF_PHASE).
+  const demoWords = (await words()).filter((w) => w.id !== "contact-form").map((w) => w.text);
   await page.screenshot({ path: `${SHOTS}/gate-demo.png` });
   expect(rebuiltWords).toEqual(demoWords);
 

@@ -2,6 +2,7 @@ import { useUploadAsset } from "@site-builder/sdk/react";
 import type { Asset } from "@site-builder/schema";
 import { Badge } from "@site-builder/ui/components/badge";
 import { Button } from "@site-builder/ui/components/button";
+import { Input } from "@site-builder/ui/components/input";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,7 @@ import {
   MODEL_BUDGET_BYTES,
   newAssetId,
   overBudget,
+  setAssetLicense,
   setAssetPoster,
 } from "../lib/assets";
 import { SITE_ID } from "../lib/data";
@@ -25,7 +27,7 @@ import { useEditor } from "../lib/editor-store";
 import { can } from "../lib/permissions";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
 
-const IMAGE_TYPES = "image/png,image/jpeg,image/webp";
+const IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/svg+xml";
 const ACCEPT = { model: ".glb,model/gltf-binary", image: IMAGE_TYPES } as const;
 
 /** Assets are served by the site, so a relative url resolves against the preview's origin. */
@@ -183,6 +185,21 @@ export function MediaLibrary({
                   </p>
                 </div>
                 <BudgetBadge asset={asset} />
+                <Input
+                  className="h-8 w-28"
+                  placeholder="Licence"
+                  aria-label={`Licence for ${assetName(asset)}`}
+                  maxLength={100}
+                  value={asset.license ?? ""}
+                  disabled={!canUpload}
+                  onChange={(event) =>
+                    edit(
+                      (doc) => setAssetLicense(doc, id, event.target.value),
+                      `license:${id}`,
+                      "media",
+                    )
+                  }
+                />
                 {asset.kind === "model" && (
                   <Button
                     variant="ghost"

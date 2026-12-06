@@ -34,3 +34,11 @@ export const setAssetPoster = (doc: SiteDocument, id: string, url: string) => {
   const asset = doc.assets[id];
   if (asset) asset.poster = url;
 };
+
+/** Sets where a file came from and what it may be used for; an empty text removes it. */
+export const setAssetLicense = (doc: SiteDocument, id: string, license: string) => {
+  const asset = doc.assets[id];
+  if (!asset) return;
+  if (license) asset.license = license;
+  else delete asset.license;
+};

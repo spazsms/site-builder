@@ -43,20 +43,9 @@ const typed = (value: unknown) => String(value);
 const control = (scope: Scope, path: Path) =>
   scope.locator(`xpath=//*[substring-after(@id,'-')='${path.join("-")}']`);
 
-/** Presses a slider from its minimum to a value, in whole steps (10 at a time with PageUp). */
-async function setSlider(
-  page: Page,
-  scope: Scope,
-  node: FieldNode & { type: "number" },
-  value: number,
-) {
-  const step = node.int ? 1 : ((node.max ?? 1) - (node.min ?? 0)) / 100;
-  const steps = Math.round((value - (node.min ?? 0)) / step);
-  const thumb = scope.getByRole("slider", { name: node.label, exact: true });
-  await thumb.focus();
-  await page.keyboard.press("Home");
-  for (let i = 0; i < Math.floor(steps / 10); i++) await page.keyboard.press("PageUp");
-  for (let i = 0; i < steps % 10; i++) await page.keyboard.press("ArrowRight");
+/** A slider's number box: it takes any value in range, which the slider's own steps cannot. */
+async function setSlider(scope: Scope, path: Path, value: number) {
+  await control(scope, [...path, "exact"]).fill(typed(value));
 }
 
 export interface Assets {
@@ -131,7 +120,7 @@ export async function setNode(
       return;
     }
     case "number": {
-      if (node.control === "slider") await setSlider(page, scope, node, Number(value));
+      if (node.control === "slider") await setSlider(scope, path, Number(value));
       else await control(scope, path).fill(typed(value));
       return;
     }

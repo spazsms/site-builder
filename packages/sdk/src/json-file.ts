@@ -56,11 +56,12 @@ export function createJsonFileProvider(options: {
       const { uploads } = options;
       if (!uploads) throw new UploadError(501, "Uploads are not configured.");
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const { key, kind } = prepareUpload(file.name, file.type, bytes);
+      const prepared = prepareUpload(file.name, file.type, bytes);
+      const { key, kind } = prepared;
       await mkdir(uploads.dir, { recursive: true });
       // `key` is generated, never the client's name, so it cannot point outside `dir`.
-      await writeFile(join(uploads.dir, key), bytes);
-      return { kind, url: `${uploads.url}/${key}`, bytes: bytes.length };
+      await writeFile(join(uploads.dir, key), prepared.bytes);
+      return { kind, url: `${uploads.url}/${key}`, bytes: prepared.bytes.length };
     },
     saveDraft: (siteId, doc, etag) =>
       serial(async () => {
