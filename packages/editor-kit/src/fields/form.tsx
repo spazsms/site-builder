@@ -68,9 +68,10 @@ export function FieldForm({
     }
   };
 
+  const visible = root.children.filter((field) => !field.hidden);
   const shown = TABS.map((tab) => ({
     ...tab,
-    fields: root.children.filter((field) => field.tab === tab.id),
+    fields: visible.filter((field) => field.tab === tab.id),
   })).filter((tab) => tab.fields.length > 0);
   // A schema with no fields still gets one tab, so the form is not blank.
   const tabs = shown.length > 0 ? shown : [{ ...TABS[0]!, fields: [] as FieldNode[] }];
@@ -79,7 +80,7 @@ export function FieldForm({
     return (
       <FormState value={{ errors, set, prefix, renderAsset }}>
         <div className="grid gap-4">
-          {root.children.map((field) => (
+          {visible.map((field) => (
             <Field
               key={field.key}
               node={field}

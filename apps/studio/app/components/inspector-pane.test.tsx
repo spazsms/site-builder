@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { createMemoryProvider } from "@site-builder/sdk";
+import { createQueryClient, SiteDataRoot } from "@site-builder/sdk/react";
 import { migrate, type Section } from "@site-builder/schema";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -23,10 +25,35 @@ const handlers = () => ({
   onChangeTheme: vi.fn(),
   onChangeSeo: vi.fn(),
   onShowSite: vi.fn(),
+  onSelectViewpoint: vi.fn(),
+  onChangeViewpoint: vi.fn(),
+  onMoveViewpoint: vi.fn(),
+  onDeleteViewpoint: vi.fn(),
+  onRecapture: vi.fn(() => Promise.resolve<string | null>(null)),
+  onAddEntry: vi.fn(),
 });
-const pane = (section: Section | null, on = handlers()) => (
-  <InspectorPane section={section} theme={doc.theme} page={page} {...on} />
+// The model picker inside a scene block's form needs the data provider.
+const provider = createMemoryProvider([demo]);
+const client = createQueryClient();
+const pane = (section: Section | null, on = handlers(), viewpoint: number | null = null) => (
+  <SiteDataRoot provider={provider} client={client}>
+    <InspectorPane section={section} theme={doc.theme} page={page} viewpoint={viewpoint} {...on} />
+  </SiteDataRoot>
 );
+
+const station = (label: string, az: number) => ({
+  az,
+  polar: 90,
+  radius: 8,
+  target: [0, 0, 0],
+  side: "left",
+  label,
+});
+const orbit: Section = {
+  id: "orbit-1",
+  type: "scene.orbit",
+  props: { stations: [station("Intro", 0), station("Camera", 12), station("Rotors", 70)] },
+};
 
 const hero: Section = {
   id: "hero-1",
@@ -103,5 +130,115 @@ describe("InspectorPane", () => {
   it("says so for a type no block is registered for", () => {
     render(pane({ id: "x", type: "form.contact", props: {} }));
     expect(screen.getByText(/No block is registered for form.contact/)).toBeTruthy();
+  });
+
+  describe("viewpoint card", () => {
+    it("shows the selected viewpoint, not the whole list, and edits only it", () => {
+      const on = handlers();
+      render(pane(orbit, on, 1));
+      expect(screen.getByRole("heading", { name: "Viewpoint 2 · Camera" })).toBeTruthy();
+      expect(screen.queryByDisplayValue("Rotors")).toBeNull();
+      fireEvent.change(screen.getByLabelText("Heading"), { target: { value: "A camera" } });
+      expect(on.onChangeViewpoint).toHaveBeenCalledWith(
+        1,
+        { ...station("Camera", 12), heading: "A camera" },
+        "heading",
+      );
+    });
+
+    it("starts on the first viewpoint when none is selected, and clamps a stale index", () => {
+      render(pane(orbit, handlers(), null));
+      expect(screen.getByRole("heading", { name: "Viewpoint 1 · Intro" })).toBeTruthy();
+      cleanup();
+      render(pane(orbit, handlers(), 9));
+      expect(screen.getByRole("heading", { name: "Viewpoint 3 · Rotors" })).toBeTruthy();
+    });
+
+    it("steps to the previous and next viewpoint, and stops at the ends", () => {
+      const on = handlers();
+      const { rerender } = render(pane(orbit, on, 1));
+      fireEvent.click(screen.getByRole("button", { name: "Previous viewpoint" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next viewpoint" }));
+      expect(on.onSelectViewpoint.mock.calls).toEqual([[0], [2]]);
+      rerender(pane(orbit, on, 0));
+      expect(screen.getByRole("button", { name: "Previous viewpoint" })).toHaveProperty(
+        "disabled",
+        true,
+      );
+    });
+
+    it("recaptures, moves and deletes the shown viewpoint", () => {
+      const on = handlers();
+      render(pane(orbit, on, 1));
+      fireEvent.click(screen.getByRole("button", { name: "Recapture from preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Move viewpoint later" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete viewpoint" }));
+      expect(on.onRecapture).toHaveBeenCalledWith(1);
+      expect(on.onMoveViewpoint).toHaveBeenCalledWith(1, 2);
+      expect(on.onDeleteViewpoint).toHaveBeenCalledWith(1);
+    });
+
+    it("says so when the preview does not answer a recapture", async () => {
+      const on = {
+        ...handlers(),
+        onRecapture: vi.fn(() => Promise.resolve<string | null>("The preview did not answer.")),
+      };
+      render(pane(orbit, on, 0));
+      fireEvent.click(screen.getByRole("button", { name: "Recapture from preview" }));
+      expect((await screen.findByRole("alert")).textContent).toContain("did not answer");
+    });
+
+    it("explains how to add the first viewpoint", () => {
+      render(pane({ ...orbit, props: { stations: [] } }));
+      expect(screen.getByText(/No viewpoints yet/)).toBeTruthy();
+    });
+  });
+
+  describe("journey and reveal cards", () => {
+    const journey: Section = {
+      id: "journey-1",
+      type: "scene.journey",
+      props: {
+        route: [
+          [0, 0, 0],
+          [0, 0, -10],
+        ],
+        milestones: [
+          { at: 0, side: "left", label: "Take off" },
+          { at: 0.5, side: "right", label: "Landing" },
+        ],
+      },
+    };
+    const reveal: Section = {
+      id: "reveal-1",
+      type: "scene.reveal",
+      props: {
+        sections: [
+          { heading: "Built light", align: "center", tone: "default", turn: 0 },
+          { heading: "Sees clear", align: "right", tone: "accent", turn: 140 },
+        ],
+      },
+    };
+
+    it("shows a journey milestone with its position on the route and the route list", () => {
+      const on = handlers();
+      render(pane(journey, on, 1));
+      expect(screen.getByRole("heading", { name: "Milestone 2 · Landing" })).toBeTruthy();
+      expect(screen.getByRole("slider", { name: "Position on route" })).toBeTruthy();
+      // The route stays a list of points in the form.
+      expect(screen.getByText("Route")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Use the object's position now" }));
+      expect(on.onRecapture).toHaveBeenCalledWith(1);
+    });
+
+    it("edits a reveal section with a turn slider, has no capture, and adds sections by hand", () => {
+      const on = handlers();
+      render(pane(reveal, on, 1));
+      expect(screen.getByRole("heading", { name: "Section 2 · Sees clear" })).toBeTruthy();
+      expect(screen.getByRole("slider", { name: "Turn (°)" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Recapture|position now/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Add section" }));
+      expect(on.onAddEntry).toHaveBeenCalledTimes(1);
+    });
   });
 });

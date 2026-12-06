@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
 import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
-import { PreviewPane } from "../components/preview-pane";
+import { PreviewPane, type PreviewHandle } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
 import { provider, queryClient, SITE_ID } from "../lib/data";
@@ -20,6 +20,18 @@ import {
   removeSection,
   setSectionProps,
 } from "../lib/sections";
+import {
+  addMilestone,
+  addRevealSection,
+  addRoutePoint,
+  addStation,
+  DEFAULT_CAMERA,
+  moveStation,
+  recaptureMilestone,
+  recaptureStation,
+  removeStation,
+  setStation,
+} from "../lib/stations";
 import { useAutosave } from "../lib/use-autosave";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
@@ -38,6 +50,14 @@ export default function Editor() {
   useEditorShortcuts();
   const autosave = useAutosave(SITE_ID);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const preview = useRef<PreviewHandle>(null);
+  // Why the last Add did nothing; cleared by the next one.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const me = useMe().data;
   const doc = useEditor((s) => s.doc);
   const sectionId = useEditor((s) => s.selection.sectionId);
@@ -114,6 +134,30 @@ export default function Editor() {
             onSelect={selectSection}
             onSelectViewpoint={selectViewpoint}
             previewOrigin={PREVIEW_ORIGIN}
+            handle={preview}
+            notice={notice}
+            onAddFromCamera={(kind, camera) => {
+              if (!section) return;
+              setNotice(null);
+              let added: number | null = null;
+              let failure: string | null = null;
+              edit((draft) => {
+                if (kind === "viewpoint") {
+                  // With no viewpoint yet the scene draws nothing to read, so the first starts from a default.
+                  added = addStation(draft, page.id, section.id, camera ?? DEFAULT_CAMERA);
+                } else if (kind === "milestone") {
+                  const result = addMilestone(draft, page.id, section.id, camera?.u ?? null);
+                  if ("error" in result) failure = result.error;
+                  else added = result.index;
+                } else {
+                  failure =
+                    addRoutePoint(draft, page.id, section.id, camera?.position ?? null)?.error ??
+                    null;
+                }
+              });
+              if (failure) setNotice(failure);
+              if (added !== null) selectViewpoint(added);
+            }}
           />
         }
         right={
@@ -136,6 +180,51 @@ export default function Editor() {
               }, `seo:${page.id}:${group}`)
             }
             onShowSite={() => selectSection(null)}
+            viewpoint={viewpoint}
+            onSelectViewpoint={selectViewpoint}
+            onChangeViewpoint={(index, value, group) =>
+              section &&
+              edit(
+                (draft) =>
+                  setStation(draft, page.id, section.id, index, value as Record<string, unknown>),
+                `${section.id}:stations.${index}.${group}`,
+              )
+            }
+            onMoveViewpoint={(from, to) => {
+              if (!section) return;
+              edit((draft) => moveStation(draft, page.id, section.id, from, to));
+              selectViewpoint(to);
+            }}
+            onDeleteViewpoint={(index) => {
+              if (!section) return;
+              edit((draft) => removeStation(draft, page.id, section.id, index));
+              selectViewpoint(Math.max(index - 1, 0));
+            }}
+            onRecapture={async (index) => {
+              const camera = await preview.current?.captureCamera();
+              if (!camera || !section) {
+                return "The preview did not answer. Wait for the scene to load, then try again.";
+              }
+              let failure: string | null = null;
+              edit((draft) => {
+                if (section.type === "scene.journey") {
+                  failure =
+                    recaptureMilestone(draft, page.id, section.id, index, camera.u ?? 0)?.error ??
+                    null;
+                } else {
+                  recaptureStation(draft, page.id, section.id, index, camera);
+                }
+              });
+              return failure;
+            }}
+            onAddEntry={() => {
+              if (!section) return;
+              let added: number | null = null;
+              edit((draft) => {
+                added = addRevealSection(draft, page.id, section.id);
+              });
+              if (added !== null) selectViewpoint(added);
+            }}
           />
         }
       />

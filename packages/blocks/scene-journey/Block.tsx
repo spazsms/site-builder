@@ -79,6 +79,7 @@ function Tour({
               fog={fog}
               dpr={pixelRatio(tier)}
               progress={progress}
+              sectionId={id}
               route={route}
               milestones={props.milestones}
               camera={props.camera}

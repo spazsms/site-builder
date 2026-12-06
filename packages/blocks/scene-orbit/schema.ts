@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const coordinate = z.number().min(-100).max(100);
 
-const station = z.object({
+export const station = z.object({
   /** Degrees around the model, 0 in front. Cumulative, so 360 is a full turn. */
   az: z.number().min(-3600).max(3600),
   /** Degrees down from straight above. */

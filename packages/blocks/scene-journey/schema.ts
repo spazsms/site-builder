@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const coordinate = z.number().min(-100).max(100);
 
-const milestone = z.object({
+export const milestone = z.object({
   /** Where on the route the object parks, 0 at the start and 1 at the destination. */
   at: z.number().min(0).max(1),
   /** Where the text card sits on wide screens. */

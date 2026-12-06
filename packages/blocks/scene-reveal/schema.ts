@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const section = z.object({
+export const section = z.object({
   /** The giant headline behind the object. */
   heading: z.string().min(1).max(24),
   eyebrow: z.string().min(1).max(60).optional(),
