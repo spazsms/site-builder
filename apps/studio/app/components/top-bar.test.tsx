@@ -13,6 +13,7 @@ const show = (
         siteName="Kestrel"
         pageName="Home"
         accent="#ff4a3d"
+        saveStatus="saved"
         me={me}
         canUndo={history.canUndo ?? false}
         canRedo={history.canRedo ?? false}
@@ -45,6 +46,11 @@ describe("TopBar", () => {
       expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     }
     expect(screen.queryByText("admin")).toBeNull();
+  });
+
+  it("shows the save status", () => {
+    show(null);
+    expect(screen.getByRole("status").textContent).toBe("Draft saved");
   });
 
   it("enables undo and redo from the history and calls back", () => {

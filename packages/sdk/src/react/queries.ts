@@ -18,6 +18,8 @@ export const draftOptions = (provider: SiteDataProvider, siteId: string) =>
     // is caught when saving.
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    // The studio tells saved from unsaved by `doc` identity; sharing would swap in older objects.
+    structuralSharing: false,
   });
 
 export const meOptions = (provider: SiteDataProvider) =>

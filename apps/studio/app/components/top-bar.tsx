@@ -5,6 +5,8 @@ import { Button } from "@site-builder/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@site-builder/ui/components/tooltip";
 import { Box, Eye, Redo2, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
+import type { SaveStatus } from "../lib/use-autosave";
+import { SaveBadge } from "./save-badge";
 
 const initials = (name: string) =>
   name
@@ -30,6 +32,7 @@ export function TopBar({
   siteName,
   pageName,
   accent,
+  saveStatus,
   me,
   canUndo,
   canRedo,
@@ -40,6 +43,7 @@ export function TopBar({
   pageName: string;
   /** The site theme's accent colour, shown as a swatch in the site badge. */
   accent: string;
+  saveStatus: SaveStatus;
   me: { user: User; role: Role } | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -71,6 +75,7 @@ export function TopBar({
         <span className="truncate text-muted-foreground">{pageName}</span>
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-1">
+        <SaveBadge status={saveStatus} />
         <Hint label="Undo">
           <Button
             variant="ghost"

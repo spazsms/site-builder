@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import demo from "../../../../templates/demo.json";
 import { ConflictError, createMemoryProvider } from "../index";
-import { SiteDataRoot, siteKeys, useDraft, useMe, useSaveDraft } from "./index";
+import { SiteDataRoot, siteKeys, useDraft, useMe, useRefreshDraft, useSaveDraft } from "./index";
 
 const id = demo.site.id;
 
@@ -67,6 +67,21 @@ describe("sdk/react hooks", () => {
       );
     });
     expect(client.getQueryData(siteKeys.draft(id))).toMatchObject({ etag: "1" });
+  });
+
+  it("useRefreshDraft puts the server's current draft and etag in the cache", async () => {
+    const { provider, client, wrapper } = setup();
+    const { result } = renderHook(() => ({ draft: useDraft(id), refresh: useRefreshDraft(id) }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.draft.isSuccess).toBe(true));
+    const { doc } = result.current.draft.data!;
+    const theirs = { ...doc, site: { ...doc.site, name: "Theirs" } };
+    await provider.saveDraft(id, theirs, "1");
+
+    await act(() => result.current.refresh.mutateAsync());
+
+    expect(client.getQueryData(siteKeys.draft(id))).toEqual({ doc: theirs, etag: "2" });
   });
 
   it("useMe returns the user and role", async () => {
