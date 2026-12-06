@@ -31,6 +31,7 @@ export function FieldForm({
   value,
   hints,
   bare = false,
+  disabled = false,
   renderAsset,
   onChange,
 }: {
@@ -39,6 +40,8 @@ export function FieldForm({
   hints?: Hints;
   /** Draw the fields without a tab strip, for a form that is one panel in a larger one. */
   bare?: boolean;
+  /** Show the values but refuse changes (a role that may not edit). Tabs still switch. */
+  disabled?: boolean;
   /** Draws `asset` fields (the studio's media picker). Without it they are a plain text input. */
   renderAsset?: (props: AssetPickerProps) => ReactNode;
   onChange: (value: unknown, group: string) => void;
@@ -59,6 +62,7 @@ export function FieldForm({
   const errors = errorsOf(schema, clean(root, draft));
 
   const set = (path: readonly (string | number)[], next: unknown) => {
+    if (disabled) return;
     const nextDraft = update(root, draft, path, next);
     setDraft(nextDraft);
     const cleaned = clean(root, nextDraft);
@@ -78,8 +82,8 @@ export function FieldForm({
 
   if (bare) {
     return (
-      <FormState value={{ errors, set, prefix, renderAsset }}>
-        <div className="grid gap-4">
+      <FormState value={{ errors, set, prefix, disabled, renderAsset }}>
+        <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-4 border-0 p-0">
           {visible.map((field) => (
             <Field
               key={field.key}
@@ -88,13 +92,13 @@ export function FieldForm({
               path={[field.key]}
             />
           ))}
-        </div>
+        </fieldset>
       </FormState>
     );
   }
 
   return (
-    <FormState value={{ errors, set, prefix, renderAsset }}>
+    <FormState value={{ errors, set, prefix, disabled, renderAsset }}>
       <Tabs defaultValue={tabs[0]!.id}>
         <TabsList variant="line" className="w-full justify-start">
           {tabs.map((tab) => (
@@ -109,18 +113,20 @@ export function FieldForm({
           ))}
         </TabsList>
         {tabs.map((tab) => (
-          <TabsContent key={tab.id} value={tab.id} className="grid gap-4 pt-2">
-            {tab.fields.map((field) => (
-              <Field
-                key={field.key}
-                node={field}
-                value={((draft ?? {}) as Record<string, unknown>)[field.key]}
-                path={[field.key]}
-              />
-            ))}
-            {tab.fields.length === 0 && (
-              <p className="text-sm text-muted-foreground">Nothing to set here.</p>
-            )}
+          <TabsContent key={tab.id} value={tab.id} className="pt-2">
+            <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-4 border-0 p-0">
+              {tab.fields.map((field) => (
+                <Field
+                  key={field.key}
+                  node={field}
+                  value={((draft ?? {}) as Record<string, unknown>)[field.key]}
+                  path={[field.key]}
+                />
+              ))}
+              {tab.fields.length === 0 && (
+                <p className="text-sm text-muted-foreground">Nothing to set here.</p>
+              )}
+            </fieldset>
           </TabsContent>
         ))}
       </Tabs>

@@ -14,7 +14,10 @@ const rename = (name: string) =>
     d.site.name = name;
   });
 
-beforeEach(() => state().open(doc));
+beforeEach(() => {
+  state().setRole("owner");
+  state().open(doc);
+});
 afterEach(cleanup);
 
 describe("editor store", () => {
@@ -165,5 +168,47 @@ describe("editor store", () => {
     const inspector = renderHook(() => useEditor((s) => s.selection.sectionId));
     act(() => state().selectSection("hero"));
     expect([tree.result.current, inspector.result.current]).toEqual(["hero", "hero"]);
+  });
+});
+
+describe("editor store roles", () => {
+  const changes = {
+    edit: () => state().edit((d) => void (d.site.name = "X"), undefined, "edit"),
+    structure: () => state().edit((d) => void d.pages[0]!.sections.pop(), undefined, "structure"),
+    media: () => state().edit((d) => void (d.site.name = "M"), undefined, "media"),
+    site: () => state().edit((d) => void (d.theme.radius = 0), undefined, "site"),
+  };
+
+  it.each([
+    ["owner", ["edit", "structure", "media", "site"]],
+    ["admin", ["edit", "structure", "media", "site"]],
+    ["editor", ["edit", "structure", "media"]],
+    ["viewer", []],
+  ] as const)("%s changes the document only as the matrix allows", (role, allowed) => {
+    state().setRole(role);
+    for (const [permission, change] of Object.entries(changes)) {
+      state().open(doc);
+      change();
+      const changed = state().doc !== doc && state().doc !== null;
+      expect(changed, `${role} ${permission}`).toBe(
+        (allowed as readonly string[]).includes(permission),
+      );
+    }
+  });
+
+  it("refuses every edit, undo and redo with no role, and leaves no history", () => {
+    state().setRole(null);
+    rename("Nope");
+    state().undo();
+    state().redo();
+    expect(state().doc).toBe(doc);
+    expect(history().pastStates).toHaveLength(0);
+  });
+
+  it("stops a viewer undoing history made while the role was higher", () => {
+    rename("Mine");
+    state().setRole("viewer");
+    state().undo();
+    expect(state().doc!.site.name).toBe("Mine");
   });
 });

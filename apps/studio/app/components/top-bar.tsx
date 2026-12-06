@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@site-builder/ui/compon
 import { Box, Eye, Images, Redo2, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { SaveStatus } from "../lib/use-autosave";
+import { can } from "../lib/permissions";
 import { SaveBadge } from "./save-badge";
 
 const initials = (name: string) =>
@@ -108,9 +109,11 @@ export function TopBar({
         <Button variant="outline" disabled>
           <Eye /> Preview
         </Button>
-        <Hint label="Publishing is not available yet">
-          <Button disabled>Publish</Button>
-        </Hint>
+        {can(me?.role, "publish") && (
+          <Hint label="Publishing is not available yet">
+            <Button disabled>Publish</Button>
+          </Hint>
+        )}
         {me && (
           <div className="ml-2 flex items-center gap-2 border-l pl-3">
             <Avatar>

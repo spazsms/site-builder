@@ -48,10 +48,25 @@ describe("TopBar", () => {
   });
 
   it("disables what later steps wire up, and labels the icon buttons", () => {
-    show(null);
+    show({ user: { id: "u1", name: "Maya Reed" }, role: "owner" });
     for (const name of ["Undo", "Redo", "Preview", "Publish"]) {
       expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     }
+  });
+
+  it.each([
+    ["owner", true],
+    ["admin", true],
+    ["editor", false],
+    ["viewer", false],
+  ] as const)("%s sees the Publish button: %s", (role, shown) => {
+    show({ user: { id: "u1", name: "Maya Reed" }, role });
+    expect(screen.queryByRole("button", { name: "Publish" }) !== null).toBe(shown);
+  });
+
+  it("hides Publish when nobody is signed in", () => {
+    show(null);
+    expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
     expect(screen.queryByText("admin")).toBeNull();
   });
 

@@ -19,7 +19,8 @@ export default defineConfig({
           "@site-builder/sdk/node",
         )) as typeof import("@site-builder/sdk/node");
         const provider = createJsonFileProvider({
-          dir: fileURLToPath(new URL("./.data", import.meta.url)),
+          // STUDIO_DATA_DIR lets the e2e run keep its drafts apart from yours.
+          dir: process.env.STUDIO_DATA_DIR ?? fileURLToPath(new URL("./.data", import.meta.url)),
           documents: [blank],
           // The site's public folder, so the preview (and a build of the site) serves uploads at
           // /uploads/<file>. Phase 4's asset pipeline replaces this.

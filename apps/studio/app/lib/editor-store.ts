@@ -1,7 +1,9 @@
 import type { SiteDocument } from "@site-builder/schema";
+import type { Role } from "@site-builder/sdk";
 import { temporal } from "zundo";
 import { create, useStore } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import { can, type Permission } from "./permissions";
 
 /** What is selected, once, for the whole studio: tree, preview, scrubber and inspector all read this. */
 export interface Selection {
@@ -15,13 +17,16 @@ interface EditorState {
   /** The open document: the editing copy of the draft. Only `edit`, `undo` and `redo` change it. */
   doc: SiteDocument | null;
   selection: Selection;
+  /** The signed-in user's role. With none, or one that lacks the permission, an edit does nothing. */
+  role: Role | null;
+  setRole: (role: Role | null) => void;
   /** Loads a document and starts a fresh history. */
   open: (doc: SiteDocument) => void;
   /**
    * Applies a change to the document as one undo step. Edits with the same `group` less than a
-   * second apart (typing in one field) share a step.
+   * second apart (typing in one field) share a step. Refused unless the role holds `permission`.
    */
-  edit: (recipe: (doc: SiteDocument) => void, group?: string) => void;
+  edit: (recipe: (doc: SiteDocument) => void, group?: string, permission?: Permission) => void;
   undo: () => void;
   redo: () => void;
   selectPage: (pageId: string) => void;
@@ -59,6 +64,12 @@ export const useEditor = create<EditorState>()(
     immer((set) => ({
       doc: null,
       selection: { ...NOTHING },
+      role: null,
+      setRole(role) {
+        set((state) => {
+          state.role = role;
+        });
+      },
       open(doc) {
         set((state) => {
           state.doc = doc;
@@ -68,7 +79,8 @@ export const useEditor = create<EditorState>()(
         lastGroup = null;
         useEditor.temporal.getState().clear();
       },
-      edit(recipe, group) {
+      edit(recipe, group, permission = "edit") {
+        if (!can(useEditor.getState().role, permission)) return;
         const now = Date.now();
         const merge =
           group !== undefined && lastGroup?.group === group && now - lastGroup.at < COALESCE_MS;
@@ -84,11 +96,13 @@ export const useEditor = create<EditorState>()(
         if (merge) history.resume();
       },
       undo() {
+        if (!can(useEditor.getState().role, "edit")) return;
         lastGroup = null;
         useEditor.temporal.getState().undo();
         set(reconcile);
       },
       redo() {
+        if (!can(useEditor.getState().role, "edit")) return;
         lastGroup = null;
         useEditor.temporal.getState().redo();
         set(reconcile);

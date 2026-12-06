@@ -348,3 +348,27 @@ describe("bare form", () => {
     expect(onChange).toHaveBeenCalledWith({ name: "b" }, "name");
   });
 });
+
+describe("FieldForm disabled", () => {
+  const schema = z.object({
+    title: z.string().min(1).max(80),
+    on: z.boolean().default(true),
+    size: z.number().min(0).max(10),
+  });
+  const value = { title: "Hello", on: true, size: 4 };
+  const hints: Hints = { size: { control: "slider" } };
+
+  it("shows the values, disables every control and never calls onChange", () => {
+    const onChange = vi.fn();
+    render(<FieldForm disabled schema={schema} value={value} hints={hints} onChange={onChange} />);
+    const title = screen.getByLabelText<HTMLInputElement>("Title");
+    expect(title.value).toBe("Hello");
+    // A fieldset disables its controls without setting their `disabled` property.
+    expect(title.matches(":disabled")).toBe(true);
+    expect(screen.getByRole("switch", { name: "On" }).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("slider", { name: "Size" }).hasAttribute("data-disabled")).toBe(true);
+    fireEvent.change(title, { target: { value: "Changed" } });
+    fireEvent.click(screen.getByRole("switch", { name: "On" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

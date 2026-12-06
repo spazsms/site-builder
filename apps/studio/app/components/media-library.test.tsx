@@ -28,6 +28,7 @@ function wrap(ui: React.ReactNode) {
 }
 
 beforeEach(() => {
+  useEditor.getState().setRole("owner");
   useEditor.getState().open({ ...structuredClone(blank), assets: {} } as never);
 });
 afterEach(cleanup);
