@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 const types: Record<string, string> = {
   ".html": "text/html",
@@ -11,6 +12,9 @@ const types: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".glb": "model/gltf-binary",
 };
+
+/** Types a host would compress. Models and images are already compact. */
+const compressed = new Set([".html", ".css", ".js", ".data", ".svg"]);
 
 const root = path.resolve(import.meta.dirname, "../apps/site/build/client");
 
@@ -24,8 +28,14 @@ export function serve(port: number) {
     readFile(file).then(
       (body) => {
         const type = types[path.extname(file)] ?? "application/octet-stream";
-        response.writeHead(200, { "content-type": type });
-        response.end(body);
+        const gzip =
+          compressed.has(path.extname(file)) &&
+          String(request.headers["accept-encoding"]).includes("gzip");
+        response.writeHead(200, {
+          "content-type": type,
+          ...(gzip && { "content-encoding": "gzip" }),
+        });
+        response.end(gzip ? gzipSync(body) : body);
       },
       () => {
         response.writeHead(404);
