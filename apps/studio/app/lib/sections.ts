@@ -75,3 +75,16 @@ export function removeSection(doc: SiteDocument, pageId: string, sectionId: stri
   const page = pageOf(doc, pageId);
   if (page) page.sections = page.sections.filter((s) => s.id !== sectionId);
 }
+
+/** Edit for `useEditor().edit`: replaces a section's props. The inspector has checked them against the block's schema. */
+export function setSectionProps(
+  doc: SiteDocument,
+  pageId: string,
+  sectionId: string,
+  props: Record<string, unknown>,
+) {
+  const section = doc.pages
+    .find((page) => page.id === pageId)
+    ?.sections.find((candidate) => candidate.id === sectionId);
+  if (section) section.props = props;
+}

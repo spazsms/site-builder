@@ -17,8 +17,11 @@ interface EditorState {
   selection: Selection;
   /** Loads a document and starts a fresh history. */
   open: (doc: SiteDocument) => void;
-  /** Applies a change to the document as one undo step. */
-  edit: (recipe: (doc: SiteDocument) => void) => void;
+  /**
+   * Applies a change to the document as one undo step. Edits with the same `group` less than a
+   * second apart (typing in one field) share a step.
+   */
+  edit: (recipe: (doc: SiteDocument) => void, group?: string) => void;
   undo: () => void;
   redo: () => void;
   selectPage: (pageId: string) => void;
@@ -47,8 +50,10 @@ function reconcile(state: Pick<EditorState, "doc" | "selection">) {
   }
 }
 
-// shortcut: every edit is its own undo step, so typing in a field makes one step per change.
-// Coalesce with zundo's `handleSet` when the field controls arrive (step 15).
+const COALESCE_MS = 1000;
+/** The last grouped edit, so a burst of typing in one field becomes one undo step. */
+let lastGroup: { group: string; at: number } | null = null;
+
 export const useEditor = create<EditorState>()(
   temporal(
     immer((set) => ({
@@ -60,20 +65,31 @@ export const useEditor = create<EditorState>()(
           state.selection = { ...NOTHING };
           reconcile(state);
         });
+        lastGroup = null;
         useEditor.temporal.getState().clear();
       },
-      edit(recipe) {
+      edit(recipe, group) {
+        const now = Date.now();
+        const merge =
+          group !== undefined && lastGroup?.group === group && now - lastGroup.at < COALESCE_MS;
+        lastGroup = group === undefined ? null : { group, at: now };
+        const history = useEditor.temporal.getState();
+        // Not recording keeps the step the burst began with: undo returns to before the first key.
+        if (merge) history.pause();
         set((state) => {
           if (!state.doc) return;
           recipe(state.doc);
           reconcile(state);
         });
+        if (merge) history.resume();
       },
       undo() {
+        lastGroup = null;
         useEditor.temporal.getState().undo();
         set(reconcile);
       },
       redo() {
+        lastGroup = null;
         useEditor.temporal.getState().redo();
         set(reconcile);
       },

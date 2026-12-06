@@ -1,5 +1,6 @@
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { EditorLayout } from "../components/editor-layout";
+import { InspectorPane } from "../components/inspector-pane";
 import { PreviewPane } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
@@ -14,6 +15,7 @@ import {
   moveSection,
   newSectionId,
   removeSection,
+  setSectionProps,
 } from "../lib/sections";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
@@ -102,6 +104,14 @@ export default function Editor() {
           onSelect={selectSection}
           onSelectViewpoint={selectViewpoint}
           previewOrigin={PREVIEW_ORIGIN}
+        />
+      }
+      right={
+        <InspectorPane
+          section={section}
+          onChange={(id, props, group) =>
+            edit((draft) => setSectionProps(draft, page.id, id, props), `${id}:${group}`)
+          }
         />
       }
     />

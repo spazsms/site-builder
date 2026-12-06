@@ -1,0 +1,103 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@site-builder/ui/components/tabs";
+import { useId, useMemo, useState } from "react";
+import type { z } from "zod";
+import { Field, FormState } from "./controls";
+import { describeSchema } from "./describe";
+import type { FieldNode, Hints, Tab } from "./types";
+import { clean, errorsOf, update } from "./values";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "content", label: "Content" },
+  { id: "scene", label: "Scene" },
+  { id: "style", label: "Style" },
+];
+
+/** Whether any error sits at or under one of these fields. */
+const hasError = (errors: Record<string, string>, fields: FieldNode[]) =>
+  Object.keys(errors).some((path) => {
+    const top = path.split(".")[0];
+    return fields.some((field) => field.key === top);
+  });
+
+/**
+ * A form for a block's props, generated from its Zod schema. The form holds a draft; a change reaches
+ * `onChange` only when the whole draft passes `schema`, so an invalid value never leaves the form.
+ * Errors show inline until the field is fixed. `group` names the field edited, so the caller can merge
+ * a burst of typing into one undo step. Give the form a `key` per section: it reads `value` once, then
+ * again only when `value` changes from outside (undo, redo).
+ */
+export function FieldForm({
+  schema,
+  value,
+  hints,
+  onChange,
+}: {
+  schema: z.ZodType;
+  value: unknown;
+  hints?: Hints;
+  onChange: (value: unknown, group: string) => void;
+}) {
+  const prefix = useId();
+  const root = useMemo(() => describeSchema(schema, hints), [schema, hints]);
+  const [draft, setDraft] = useState(value);
+  const [seen, setSeen] = useState(JSON.stringify(value));
+
+  // An outside change (undo, redo, another editor) replaces the draft, even an invalid one.
+  const outside = JSON.stringify(value);
+  if (outside !== seen) {
+    setSeen(outside);
+    setDraft(value);
+  }
+
+  if (root.type !== "group") return null;
+  const errors = errorsOf(schema, clean(root, draft));
+
+  const set = (path: readonly (string | number)[], next: unknown) => {
+    const nextDraft = update(root, draft, path, next);
+    setDraft(nextDraft);
+    const cleaned = clean(root, nextDraft);
+    if (schema.safeParse(cleaned).success) {
+      setSeen(JSON.stringify(cleaned));
+      onChange(cleaned, path.filter((part) => typeof part === "string").join("."));
+    }
+  };
+
+  const tabs = TABS.map((tab) => ({
+    ...tab,
+    fields: root.children.filter((field) => field.tab === tab.id),
+  })).filter((tab) => tab.fields.length > 0 || tab.id === "content");
+
+  return (
+    <FormState value={{ errors, set, prefix }}>
+      <Tabs defaultValue="content">
+        <TabsList variant="line" className="w-full justify-start">
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id}>
+              {tab.label}
+              {hasError(errors, tab.fields) && (
+                <span className="ml-1 size-1.5 rounded-full bg-destructive">
+                  <span className="sr-only"> (has errors)</span>
+                </span>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {tabs.map((tab) => (
+          <TabsContent key={tab.id} value={tab.id} className="grid gap-4 pt-2">
+            {tab.fields.map((field) => (
+              <Field
+                key={field.key}
+                node={field}
+                value={((draft ?? {}) as Record<string, unknown>)[field.key]}
+                path={[field.key]}
+              />
+            ))}
+            {tab.fields.length === 0 && (
+              <p className="text-sm text-muted-foreground">Nothing to set here.</p>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
+    </FormState>
+  );
+}
