@@ -22,7 +22,9 @@
     "prepare": "husky",
     "poster": "node e2e/poster.ts",
     "thumbnails": "node e2e/thumbnails.ts",
-    "e2e": "npm run build && playwright test -c e2e"
+    "e2e": "npm run build && playwright test -c e2e",
+    "e2e:site": "npm run build && playwright test -c e2e --project=desktop --project=phone",
+    "e2e:studio": "npm run build && playwright test -c e2e --project=studio --project=studio-phone"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
