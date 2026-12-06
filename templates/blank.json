@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "site": { "id": "site_blank", "workspaceId": "ws_1", "name": "Untitled site", "locale": "en" },
+  "theme": {
+    "colors": { "bg": "#ffffff", "ink": "#111111", "accent": "#2563eb" },
+    "fonts": { "heading": "Inter", "body": "Inter" },
+    "radius": 12,
+    "motion": "full"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "seo": { "title": "Untitled site", "description": "" },
+      "sections": []
+    }
+  ],
+  "assets": {}
+}

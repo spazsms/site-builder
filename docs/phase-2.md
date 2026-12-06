@@ -22,7 +22,7 @@ Each group is one local branch and one pull request. Branch names: `feat/phase-2
 | Done | Step | Build                                                                                                                                                              | Check                                                         | Skill                         |
 | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------- |
 | [x]  | 1    | `packages/sdk`: add `getDraft` and `saveDraft` (etag, optimistic locking, `ConflictError`) and `me()` to `SiteDataProvider` and the memory adapter                 | Unit tests: save and reload, stale etag rejected              | testing                       |
-| [ ]  | 2    | `json-file` adapter (Node) and a dev-server plugin serving `GET` and `PUT /draft` with `If-Match` and Problem Details errors; `templates/blank.json`               | Tests on a temp dir: round trip, stale etag gives 412         | api-design, backend-security  |
+| [x]  | 2    | `json-file` adapter (Node) and a dev-server plugin serving `GET` and `PUT /draft` with `If-Match` and Problem Details errors; `templates/blank.json`               | Tests on a temp dir: round trip, stale etag gives 412         | api-design, backend-security  |
 | [ ]  | 3    | `packages/sdk/react`: TanStack Query provider, `useDraft`, `useSaveDraft`, `useMe`, query keys                                                                     | Hook tests with the memory adapter                            | query-handling, hook-building |
 | [ ]  | 4    | `packages/editor-kit`: typed `postMessage` bridge (Zod-validated messages, origin check) between studio and preview: `doc`, `select`, `scrollTo`, `flags`, `orbit` | Unit tests: bad origin and bad message dropped, round trip ok | frontend-security, testing    |
 
@@ -95,3 +95,6 @@ Each group is one local branch and one pull request. Branch names: `feat/phase-2
 - No GSAP.
 
 ## Notes
+
+- Step 1: `getDraft(siteId)` returns `{ doc, etag }`; `saveDraft(siteId, doc, etag)` throws `ConflictError` on a stale etag and a ZodError on an invalid document or one for another site. Unknown sites throw `NotFoundError`. `me()` returns `{ user, role }` or null. Memory etags are a counter; a draft starts as a copy of the published document.
+- Step 2: Node-only code is in `@site-builder/sdk/node`: `createJsonFileProvider({ dir, documents })` (drafts in `<dir>/<siteId>.draft.json`, etag is a content hash), `siteDataPlugin(provider, { base })` for `vite.config` (also `createSiteDataMiddleware`). Routes under `base` (default `/api`): `GET` and `PUT /sites/:id/draft` (`ETag` and `If-Match`, 428 without it, 412 stale, 422 with `errors: [{ pointer, detail }]`, 413 over 5 MB, 415 not JSON) and `GET /me`. The studio needs a `rest` client over these routes (step 5): the SDK has none yet. Add `dir` (for example `.data/`) to `.gitignore` when step 5 picks it. `templates/blank.json` is site `site_blank`, one empty page.

@@ -1,6 +1,7 @@
-import { migrate, SiteDocumentSchema } from "@site-builder/schema";
+import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
-import { ConflictError } from "./provider";
+import { ConflictError, NotFoundError } from "./provider";
+import { parseDraft } from "./parse-draft";
 import type { SiteDataProvider } from "./provider";
 
 /** In-memory adapter for local development and tests. Throws if any document fails `migrate()`. */
@@ -15,7 +16,7 @@ export function createMemoryProvider(documents: readonly unknown[]): SiteDataPro
 
   const find = (siteId: string) => {
     const doc = sites.get(siteId);
-    if (!doc) throw new Error(`Site ${siteId} not found`);
+    if (!doc) throw new NotFoundError(siteId);
     return doc;
   };
   const draftOf = (siteId: string) =>
@@ -33,7 +34,7 @@ export function createMemoryProvider(documents: readonly unknown[]): SiteDataPro
       Promise.resolve().then(() => {
         const current = draftOf(siteId);
         if (etag !== String(current.version)) throw new ConflictError(siteId);
-        const next = { doc: SiteDocumentSchema.parse(doc), version: current.version + 1 };
+        const next = { doc: parseDraft(siteId, doc), version: current.version + 1 };
         drafts.set(siteId, next);
         return { etag: String(next.version) };
       }),

@@ -7,6 +7,14 @@ export interface User {
   name: string;
 }
 
+/** Thrown when a site id is unknown. */
+export class NotFoundError extends Error {
+  constructor(siteId: string) {
+    super(`Site ${siteId} not found`);
+    this.name = "NotFoundError";
+  }
+}
+
 /** Thrown by `saveDraft` when the etag is not the current one: someone else saved first. */
 export class ConflictError extends Error {
   constructor(siteId: string) {
