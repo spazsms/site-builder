@@ -39,6 +39,7 @@ function useSize<T extends HTMLElement>() {
 export function PreviewPane({
   doc,
   title,
+  pageId,
   section,
   viewpoint,
   onSelect,
@@ -48,6 +49,8 @@ export function PreviewPane({
   doc: SiteDocument;
   /** Shown in the frame's address bar. */
   title: string;
+  /** The page to draw. */
+  pageId: string;
   /** The selected section, if any. */
   section: Section | null;
   /** Index of the selected viewpoint in that section. */
@@ -69,10 +72,10 @@ export function PreviewPane({
   const [viewport, size] = useSize<HTMLDivElement>();
 
   // What the preview needs, kept in a ref so the `ready` answer always sends the latest.
-  const latest = useRef({ doc, sectionId, reducedMotion, noWebgl, onSelect });
+  const latest = useRef({ doc, pageId, sectionId, reducedMotion, noWebgl, onSelect });
   // Declared before the bridge effect, so on mount it runs first.
   useEffect(() => {
-    latest.current = { doc, sectionId, reducedMotion, noWebgl, onSelect };
+    latest.current = { doc, pageId, sectionId, reducedMotion, noWebgl, onSelect };
   });
   const viewpoints = section ? viewpointsOf(section) : [];
   const viewpointsRef = useRef(viewpoints);
@@ -92,6 +95,7 @@ export function PreviewPane({
           ready.current = true;
           const now = latest.current;
           host.send({ type: "doc", doc: now.doc });
+          host.send({ type: "page", pageId: now.pageId });
           host.send({ type: "flags", reducedMotion: now.reducedMotion, noWebgl: now.noWebgl });
           host.send({ type: "select", sectionId: now.sectionId });
         }
@@ -108,6 +112,9 @@ export function PreviewPane({
   useEffect(() => {
     if (ready.current) bridge.current?.send({ type: "doc", doc });
   }, [doc]);
+  useEffect(() => {
+    if (ready.current) bridge.current?.send({ type: "page", pageId });
+  }, [pageId]);
   useEffect(() => {
     if (ready.current) bridge.current?.send({ type: "select", sectionId });
   }, [sectionId]);

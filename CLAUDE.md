@@ -43,5 +43,6 @@ npm workspaces + Turborepo · React Router v8 (framework mode; studio in SPA mod
 - npm test vitest across packages
 - npm run e2e playwright, incl. screenshots of every scene viewpoint
 - npm run conformance -- --adapter=supabase|rest --base-url=...
+- npm run thumbnails regenerate each block's thumbnail.webp from the built site (run npm run build first)
 - npm run check (lint + typecheck + test) before every commit
 - npm install <pkg> -w packages/<name> add a dependency to one package (declare it there, not only at the root)

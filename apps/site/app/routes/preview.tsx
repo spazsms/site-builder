@@ -13,13 +13,9 @@ export function meta() {
   return [{ title: "Preview" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
-// shortcut: the page shown is the one holding the selected section, else the first. Step 11 adds
-// a page message when the studio needs to show an empty page.
-function pageFor(doc: SiteDocument, sectionId: string | null): Page | undefined {
-  return (
-    doc.pages.find((page) => page.sections.some((section) => section.id === sectionId)) ??
-    doc.pages[0]
-  );
+// The studio names the page to show; before it does (or if the page is gone) the first one is drawn.
+function pageFor(doc: SiteDocument, pageId: string | null): Page | undefined {
+  return doc.pages.find((page) => page.id === pageId) ?? doc.pages[0];
 }
 
 const sectionElement = (sectionId: string) =>
@@ -36,6 +32,7 @@ function scrollToProgress(sectionId: string, progress: number) {
 
 export default function PreviewPage() {
   const [doc, setDoc] = useState<SiteDocument | null>(null);
+  const [pageId, setPageId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [flags, setFlags] = useState({ reducedMotion: false, noWebgl: false });
   const bridge = useRef<Bridge<PreviewMessage> | null>(null);
@@ -45,6 +42,7 @@ export default function PreviewPage() {
       hostOrigin: STUDIO_ORIGIN,
       onMessage: (message) => {
         if (message.type === "doc") setDoc(message.doc);
+        else if (message.type === "page") setPageId(message.pageId);
         else if (message.type === "select") setSelected(message.sectionId);
         else if (message.type === "scrollTo") scrollToProgress(message.sectionId, message.progress);
         else if (message.type === "flags") {
@@ -95,7 +93,7 @@ export default function PreviewPage() {
     };
   }, [selected, doc]);
 
-  const page = doc && pageFor(doc, selected);
+  const page = doc && pageFor(doc, pageId);
   if (!doc || !page) return null;
   const type = page.sections.find((section) => section.id === selected)?.type;
   return (
