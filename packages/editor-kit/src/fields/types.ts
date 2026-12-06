@@ -12,6 +12,8 @@ export interface FieldHint {
   control?: Control;
   /** Lower comes first within a tab. Fields without one keep schema order, after those with one. */
   order?: number;
+  /** Keeps the field out of the form while its value stays in the document (the studio draws it elsewhere). */
+  hidden?: boolean;
   /** For `control: "asset"`: which kind of asset the picker offers. Without it, any. */
   assetKind?: AssetKind;
   /** Singular name of a list's entries, for "Add <name>" and "<name> 2". */
@@ -44,6 +46,7 @@ interface Common {
   optional: boolean;
   hasDefault: boolean;
   defaultValue?: unknown;
+  hidden?: boolean;
 }
 
 /** A form field described from a Zod schema. */

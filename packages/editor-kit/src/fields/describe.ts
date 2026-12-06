@@ -75,6 +75,7 @@ function describe(schema: z.ZodType, key: string, id: string, hints: Hints): Fie
     optional,
     hasDefault,
     defaultValue,
+    hidden: hint.hidden,
   };
 
   if (inner instanceof z.ZodString) {

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { createMemoryProvider } from "@site-builder/sdk";
+import { createQueryClient, SiteDataRoot } from "@site-builder/sdk/react";
 import { migrate, type Section } from "@site-builder/schema";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -23,10 +25,34 @@ const handlers = () => ({
   onChangeTheme: vi.fn(),
   onChangeSeo: vi.fn(),
   onShowSite: vi.fn(),
+  onSelectViewpoint: vi.fn(),
+  onChangeViewpoint: vi.fn(),
+  onMoveViewpoint: vi.fn(),
+  onDeleteViewpoint: vi.fn(),
+  onRecapture: vi.fn(() => Promise.resolve(true)),
 });
-const pane = (section: Section | null, on = handlers()) => (
-  <InspectorPane section={section} theme={doc.theme} page={page} {...on} />
+// The model picker inside a scene block's form needs the data provider.
+const provider = createMemoryProvider([demo]);
+const client = createQueryClient();
+const pane = (section: Section | null, on = handlers(), viewpoint: number | null = null) => (
+  <SiteDataRoot provider={provider} client={client}>
+    <InspectorPane section={section} theme={doc.theme} page={page} viewpoint={viewpoint} {...on} />
+  </SiteDataRoot>
 );
+
+const station = (label: string, az: number) => ({
+  az,
+  polar: 90,
+  radius: 8,
+  target: [0, 0, 0],
+  side: "left",
+  label,
+});
+const orbit: Section = {
+  id: "orbit-1",
+  type: "scene.orbit",
+  props: { stations: [station("Intro", 0), station("Camera", 12), station("Rotors", 70)] },
+};
 
 const hero: Section = {
   id: "hero-1",
@@ -103,5 +129,64 @@ describe("InspectorPane", () => {
   it("says so for a type no block is registered for", () => {
     render(pane({ id: "x", type: "form.contact", props: {} }));
     expect(screen.getByText(/No block is registered for form.contact/)).toBeTruthy();
+  });
+
+  describe("viewpoint card", () => {
+    it("shows the selected viewpoint, not the whole list, and edits only it", () => {
+      const on = handlers();
+      render(pane(orbit, on, 1));
+      expect(screen.getByRole("heading", { name: "Viewpoint 2 · Camera" })).toBeTruthy();
+      expect(screen.queryByDisplayValue("Rotors")).toBeNull();
+      fireEvent.change(screen.getByLabelText("Heading"), { target: { value: "A camera" } });
+      expect(on.onChangeViewpoint).toHaveBeenCalledWith(
+        1,
+        { ...station("Camera", 12), heading: "A camera" },
+        "heading",
+      );
+    });
+
+    it("starts on the first viewpoint when none is selected, and clamps a stale index", () => {
+      render(pane(orbit, handlers(), null));
+      expect(screen.getByRole("heading", { name: "Viewpoint 1 · Intro" })).toBeTruthy();
+      cleanup();
+      render(pane(orbit, handlers(), 9));
+      expect(screen.getByRole("heading", { name: "Viewpoint 3 · Rotors" })).toBeTruthy();
+    });
+
+    it("steps to the previous and next viewpoint, and stops at the ends", () => {
+      const on = handlers();
+      const { rerender } = render(pane(orbit, on, 1));
+      fireEvent.click(screen.getByRole("button", { name: "Previous viewpoint" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next viewpoint" }));
+      expect(on.onSelectViewpoint.mock.calls).toEqual([[0], [2]]);
+      rerender(pane(orbit, on, 0));
+      expect(screen.getByRole("button", { name: "Previous viewpoint" })).toHaveProperty(
+        "disabled",
+        true,
+      );
+    });
+
+    it("recaptures, moves and deletes the shown viewpoint", () => {
+      const on = handlers();
+      render(pane(orbit, on, 1));
+      fireEvent.click(screen.getByRole("button", { name: "Recapture from preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Move viewpoint later" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete viewpoint" }));
+      expect(on.onRecapture).toHaveBeenCalledWith(1);
+      expect(on.onMoveViewpoint).toHaveBeenCalledWith(1, 2);
+      expect(on.onDeleteViewpoint).toHaveBeenCalledWith(1);
+    });
+
+    it("says so when the preview does not answer a recapture", async () => {
+      const on = { ...handlers(), onRecapture: vi.fn(() => Promise.resolve(false)) };
+      render(pane(orbit, on, 0));
+      fireEvent.click(screen.getByRole("button", { name: "Recapture from preview" }));
+      expect((await screen.findByRole("alert")).textContent).toContain("did not answer");
+    });
+
+    it("explains how to add the first viewpoint", () => {
+      render(pane({ ...orbit, props: { stations: [] } }));
+      expect(screen.getByText(/No viewpoints yet/)).toBeTruthy();
+    });
   });
 });

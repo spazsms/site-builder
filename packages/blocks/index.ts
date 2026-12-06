@@ -31,7 +31,7 @@ import { Block as Specs } from "./content-specs/Block";
 import { schema as specsSchema } from "./content-specs/schema";
 
 export { blockInspectors, blockLabels } from "./labels";
-export { parkedAt, viewpointsOf, type Viewpoint } from "./viewpoints";
+export { parkedAt, viewpointListOf, viewpointsOf, type Viewpoint } from "./viewpoints";
 
 /** Every block this package ships. Apps pass it to `createRegistry`. */
 export const blocks = [

@@ -1,9 +1,10 @@
 import { connectHost, type Bridge, type Camera, type HostMessage } from "@site-builder/editor-kit";
 import { viewpointsOf } from "@site-builder/blocks";
 import type { Section, SiteDocument } from "@site-builder/schema";
+import { Button } from "@site-builder/ui/components/button";
 import { Toggle } from "@site-builder/ui/components/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@site-builder/ui/components/toggle-group";
-import { Monitor, Orbit, Smartphone, Tablet } from "lucide-react";
+import { Camera as CameraIcon, Monitor, Orbit, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { ScrollScrubber } from "./scroll-scrubber";
 
@@ -56,6 +57,7 @@ export function PreviewPane({
   onSelectViewpoint,
   previewOrigin,
   handle,
+  onAddViewpoint,
 }: {
   doc: SiteDocument;
   /** Shown in the frame's address bar. */
@@ -70,6 +72,8 @@ export function PreviewPane({
   onSelectViewpoint: (index: number) => void;
   previewOrigin: string;
   handle?: Ref<PreviewHandle>;
+  /** Add viewpoint: called with the preview's camera, or null if the preview did not answer. Only a `scene.orbit` shows the button. */
+  onAddViewpoint?: (camera: Camera | null) => void;
 }) {
   const sectionId = section?.id ?? null;
   const [device, setDevice] = useState<Device>("desktop");
@@ -153,21 +157,20 @@ export function PreviewPane({
     if (ready.current)
       bridge.current?.send({ type: "orbit", sectionId: orbiting ? sectionId : null });
   }, [orbiting, sectionId]);
-  useImperativeHandle(handle, () => ({
-    captureCamera: () =>
-      new Promise((resolve) => {
-        const id = latest.current.sectionId;
-        if (!id || !bridge.current) return resolve(null);
-        const timer = setTimeout(() => finish(null), CAPTURE_TIMEOUT_MS);
-        const finish = (camera: Camera | null) => {
-          clearTimeout(timer);
-          pendingCapture.current = null;
-          resolve(camera);
-        };
-        pendingCapture.current = finish;
-        bridge.current.send({ type: "capture", sectionId: id });
-      }),
-  }));
+  const captureNow = () =>
+    new Promise<Camera | null>((resolve) => {
+      const id = latest.current.sectionId;
+      if (!id || !bridge.current) return resolve(null);
+      const timer = setTimeout(() => finish(null), CAPTURE_TIMEOUT_MS);
+      const finish = (camera: Camera | null) => {
+        clearTimeout(timer);
+        pendingCapture.current = null;
+        resolve(camera);
+      };
+      pendingCapture.current = finish;
+      bridge.current.send({ type: "capture", sectionId: id });
+    });
+  useImperativeHandle(handle, () => ({ captureCamera: captureNow }));
 
   const scrollTo = (progress: number) => {
     if (sectionId) bridge.current?.send({ type: "scrollTo", sectionId, progress });
@@ -211,14 +214,24 @@ export function PreviewPane({
           No WebGL
         </Toggle>
         {orbitable && (
-          <Toggle
-            variant="outline"
-            className="ml-auto border-selection/40 bg-selection-tint text-selection-strong data-[state=on]:bg-selection data-[state=on]:text-white"
-            pressed={orbiting}
-            onPressedChange={(on) => setOrbitFor(on ? sectionId : null)}
-          >
-            <Orbit /> Orbit mode
-          </Toggle>
+          <>
+            <Toggle
+              variant="outline"
+              className="ml-auto border-selection/40 bg-selection-tint text-selection-strong data-[state=on]:bg-selection data-[state=on]:text-white"
+              pressed={orbiting}
+              onPressedChange={(on) => setOrbitFor(on ? sectionId : null)}
+            >
+              <Orbit /> Orbit mode
+            </Toggle>
+            {section?.type === "scene.orbit" && onAddViewpoint && (
+              <Button
+                className="bg-selection text-white hover:bg-selection-strong"
+                onClick={() => void captureNow().then(onAddViewpoint)}
+              >
+                <CameraIcon /> Add viewpoint
+              </Button>
+            )}
+          </>
         )}
       </div>
       <div className="overflow-hidden rounded-xl border bg-card">

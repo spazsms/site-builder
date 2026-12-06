@@ -6,7 +6,8 @@ export const inspector: Inspector<Props> = {
   fields: {
     model: { label: "Model", tab: "scene", order: 1 },
     "model.assetId": { label: "Model file", control: "asset", assetKind: "model" },
-    stations: { label: "Viewpoints", itemLabel: "Viewpoint", tab: "scene", order: 2 },
+    // Edited one at a time in the studio's viewpoint card, so the list itself is not drawn.
+    stations: { label: "Viewpoints", itemLabel: "Viewpoint", tab: "scene", order: 2, hidden: true },
     "stations.label": { label: "Name", order: 1, help: "Shown on the scroll markers." },
     "stations.eyebrow": { label: "Eyebrow", order: 2 },
     "stations.heading": { label: "Heading", order: 3 },

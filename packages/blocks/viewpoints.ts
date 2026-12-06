@@ -1,3 +1,7 @@
+import type { z } from "zod";
+import { milestone } from "./scene-journey/schema";
+import { station } from "./scene-orbit/schema";
+
 /** A stop the camera parks at while the visitor scrolls a scene block. */
 export interface Viewpoint {
   label: string;
@@ -44,4 +48,11 @@ export function parkedAt(progress: number, count: number, hold = 0.3): number | 
   const position = Math.min(Math.max(progress, 0), 1) * (count - 1);
   const nearest = Math.round(position);
   return Math.abs(position - nearest) <= hold / 2 ? nearest : null;
+}
+
+/** The list prop that holds a block's viewpoints, and the schema of one entry. Null for other blocks. */
+export function viewpointListOf(type: string): { key: string; schema: z.ZodType } | null {
+  if (type === "scene.orbit") return { key: "stations", schema: station };
+  if (type === "scene.journey") return { key: "milestones", schema: milestone };
+  return null;
 }

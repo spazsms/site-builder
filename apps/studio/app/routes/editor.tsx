@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
 import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
-import { PreviewPane } from "../components/preview-pane";
+import { PreviewPane, type PreviewHandle } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
 import { provider, queryClient, SITE_ID } from "../lib/data";
@@ -20,6 +20,14 @@ import {
   removeSection,
   setSectionProps,
 } from "../lib/sections";
+import {
+  addStation,
+  DEFAULT_CAMERA,
+  moveStation,
+  recaptureStation,
+  removeStation,
+  setStation,
+} from "../lib/stations";
 import { useAutosave } from "../lib/use-autosave";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
@@ -38,6 +46,7 @@ export default function Editor() {
   useEditorShortcuts();
   const autosave = useAutosave(SITE_ID);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const preview = useRef<PreviewHandle>(null);
   const me = useMe().data;
   const doc = useEditor((s) => s.doc);
   const sectionId = useEditor((s) => s.selection.sectionId);
@@ -114,6 +123,16 @@ export default function Editor() {
             onSelect={selectSection}
             onSelectViewpoint={selectViewpoint}
             previewOrigin={PREVIEW_ORIGIN}
+            handle={preview}
+            onAddViewpoint={(camera) => {
+              if (!section) return;
+              // With no viewpoint yet the scene draws nothing to read, so the first one starts from a default.
+              let added: number | null = null;
+              edit((draft) => {
+                added = addStation(draft, page.id, section.id, camera ?? DEFAULT_CAMERA);
+              });
+              if (added !== null) selectViewpoint(added);
+            }}
           />
         }
         right={
@@ -136,6 +155,32 @@ export default function Editor() {
               }, `seo:${page.id}:${group}`)
             }
             onShowSite={() => selectSection(null)}
+            viewpoint={viewpoint}
+            onSelectViewpoint={selectViewpoint}
+            onChangeViewpoint={(index, value, group) =>
+              section &&
+              edit(
+                (draft) =>
+                  setStation(draft, page.id, section.id, index, value as Record<string, unknown>),
+                `${section.id}:stations.${index}.${group}`,
+              )
+            }
+            onMoveViewpoint={(from, to) => {
+              if (!section) return;
+              edit((draft) => moveStation(draft, page.id, section.id, from, to));
+              selectViewpoint(to);
+            }}
+            onDeleteViewpoint={(index) => {
+              if (!section) return;
+              edit((draft) => removeStation(draft, page.id, section.id, index));
+              selectViewpoint(Math.max(index - 1, 0));
+            }}
+            onRecapture={async (index) => {
+              const camera = await preview.current?.captureCamera();
+              if (!camera || !section) return false;
+              edit((draft) => recaptureStation(draft, page.id, section.id, index, camera));
+              return true;
+            }}
           />
         }
       />
