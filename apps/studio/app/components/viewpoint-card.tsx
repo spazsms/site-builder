@@ -17,6 +17,7 @@ export function ViewpointCard({
   value,
   schema,
   hints,
+  readOnly = false,
   onSelect,
   onChange,
   onMove,
@@ -32,6 +33,8 @@ export function ViewpointCard({
   value: unknown;
   schema: z.ZodType;
   hints: Hints;
+  /** A role that may not edit: the fields, Recapture, Move and Delete are disabled. */
+  readOnly?: boolean;
   onSelect: (index: number) => void;
   onChange: (value: unknown, group: string) => void;
   onMove: (to: number) => void;
@@ -77,12 +80,20 @@ export function ViewpointCard({
         </div>
       </header>
       {/* Keyed so each viewpoint gets its own draft. */}
-      <FieldForm key={index} bare schema={schema} hints={hints} value={value} onChange={onChange} />
+      <FieldForm
+        key={index}
+        bare
+        disabled={readOnly}
+        schema={schema}
+        hints={hints}
+        value={value}
+        onChange={onChange}
+      />
       {onRecapture && (
         <Button
           variant="outline"
           className="border-selection/40 bg-selection-tint text-selection-strong"
-          disabled={busy}
+          disabled={busy || readOnly}
           onClick={() => {
             setBusy(true);
             setFailure(null);
@@ -106,7 +117,7 @@ export function ViewpointCard({
             variant="ghost"
             size="sm"
             aria-label={`Move ${noun} earlier`}
-            disabled={index === 0}
+            disabled={readOnly || index === 0}
             onClick={() => onMove(index - 1)}
           >
             <ArrowLeft /> Earlier
@@ -115,13 +126,19 @@ export function ViewpointCard({
             variant="ghost"
             size="sm"
             aria-label={`Move ${noun} later`}
-            disabled={index >= count - 1}
+            disabled={readOnly || index >= count - 1}
             onClick={() => onMove(index + 1)}
           >
             Later <ArrowRight />
           </Button>
         </div>
-        <Button variant="ghost" size="sm" aria-label={`Delete ${noun}`} onClick={onDelete}>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Delete ${noun}`}
+          disabled={readOnly}
+          onClick={onDelete}
+        >
           <Trash2 /> Delete
         </Button>
       </div>

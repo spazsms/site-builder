@@ -23,6 +23,8 @@ interface FormContext {
   errors: Record<string, string>;
   set: (path: Path, value: unknown) => void;
   prefix: string;
+  /** Read-only: `set` ignores changes and the controls that a fieldset cannot disable are disabled. */
+  disabled?: boolean;
   /** The studio's picker for `asset` fields; without one they are a plain text input. */
   renderAsset?: (props: AssetPickerProps) => ReactNode;
 }
@@ -207,6 +209,7 @@ function Leaf({
           max={node.max}
           step={step}
           value={[Number.isNaN(n) ? (node.min ?? 0) : n]}
+          disabled={form.disabled}
           onValueChange={([next]) => form.set(path, next)}
         />
       );

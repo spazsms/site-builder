@@ -35,9 +35,22 @@ const handlers = () => ({
 // The model picker inside a scene block's form needs the data provider.
 const provider = createMemoryProvider([demo]);
 const client = createQueryClient();
-const pane = (section: Section | null, on = handlers(), viewpoint: number | null = null) => (
+const OWNER = { canEdit: true, canChangeSite: true };
+const pane = (
+  section: Section | null,
+  on = handlers(),
+  viewpoint: number | null = null,
+  access = OWNER,
+) => (
   <SiteDataRoot provider={provider} client={client}>
-    <InspectorPane section={section} theme={doc.theme} page={page} viewpoint={viewpoint} {...on} />
+    <InspectorPane
+      section={section}
+      theme={doc.theme}
+      page={page}
+      viewpoint={viewpoint}
+      {...access}
+      {...on}
+    />
   </SiteDataRoot>
 );
 
@@ -239,6 +252,44 @@ describe("InspectorPane", () => {
       expect(screen.queryByRole("button", { name: /Recapture|position now/ })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Add section" }));
       expect(on.onAddEntry).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("roles", () => {
+    const EDITOR = { canEdit: true, canChangeSite: false };
+    const VIEWER = { canEdit: false, canChangeSite: false };
+
+    it("lets an editor change a section but not the theme or SEO", () => {
+      const on = handlers();
+      const { unmount } = render(pane(hero, on, null, EDITOR));
+      fireEvent.change(screen.getByLabelText("Heading"), { target: { value: "Bye" } });
+      expect(on.onChange).toHaveBeenCalledTimes(1);
+      unmount();
+      render(pane(null, on, null, EDITOR));
+      const field = screen.getByLabelText("Page title");
+      expect(field.matches(":disabled")).toBe(true);
+      fireEvent.change(field, { target: { value: "New" } });
+      expect(on.onChangeSeo).not.toHaveBeenCalled();
+      expect(on.onChangeTheme).not.toHaveBeenCalled();
+    });
+
+    it("shows a viewer the values with nothing to change", () => {
+      const on = handlers();
+      const { unmount } = render(pane(hero, on, null, VIEWER));
+      const heading = screen.getByLabelText<HTMLInputElement>("Heading");
+      expect(heading.value).toBe("Hello");
+      expect(heading.matches(":disabled")).toBe(true);
+      fireEvent.change(heading, { target: { value: "Bye" } });
+      unmount();
+      render(pane(orbit, on, 1, VIEWER));
+      for (const name of ["Move viewpoint earlier", "Move viewpoint later", "Delete viewpoint"]) {
+        expect(screen.getByRole("button", { name }).matches(":disabled")).toBe(true);
+      }
+      expect(
+        screen.getByRole("button", { name: "Recapture from preview" }).matches(":disabled"),
+      ).toBe(true);
+      expect(on.onChange).not.toHaveBeenCalled();
+      expect(on.onChangeViewpoint).not.toHaveBeenCalled();
     });
   });
 });

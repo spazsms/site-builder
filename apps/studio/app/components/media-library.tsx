@@ -22,6 +22,7 @@ import {
 } from "../lib/assets";
 import { SITE_ID } from "../lib/data";
 import { useEditor } from "../lib/editor-store";
+import { can } from "../lib/permissions";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
 
 const IMAGE_TYPES = "image/png,image/jpeg,image/webp";
@@ -79,6 +80,8 @@ export function MediaLibrary({
 }) {
   const assets = useEditor((s) => s.doc?.assets);
   const edit = useEditor((s) => s.edit);
+  // A viewer can look at the library but not add to it.
+  const canUpload = useEditor((s) => can(s.role, "media"));
   const upload = useUploadAsset(SITE_ID);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -92,6 +95,7 @@ export function MediaLibrary({
     file: File,
     then: (uploaded: Awaited<ReturnType<typeof upload.mutateAsync>>) => void,
   ) {
+    if (!canUpload) return;
     setError(null);
     try {
       then(await upload.mutateAsync(file));
@@ -114,7 +118,7 @@ export function MediaLibrary({
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
-            disabled={upload.isPending}
+            disabled={upload.isPending || !canUpload}
             onClick={() => fileInput.current?.click()}
           >
             <Upload /> {upload.isPending ? "Uploading…" : "Upload file"}
@@ -131,7 +135,11 @@ export function MediaLibrary({
               event.target.value = "";
               if (!file) return;
               void send(file, ({ kind: uploadedKind, url, bytes }) =>
-                edit((doc) => addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes })),
+                edit(
+                  (doc) => addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes }),
+                  undefined,
+                  "media",
+                ),
               );
             }}
           />
@@ -149,7 +157,7 @@ export function MediaLibrary({
               if (!file || !target) return;
               void send(file, ({ kind: uploadedKind, url }) => {
                 if (uploadedKind !== "image") setError("A poster must be an image.");
-                else edit((doc) => setAssetPoster(doc, target, url));
+                else edit((doc) => setAssetPoster(doc, target, url), undefined, "media");
               });
             }}
           />
@@ -180,7 +188,7 @@ export function MediaLibrary({
                     variant="ghost"
                     size="sm"
                     aria-label={`${asset.poster ? "Replace" : "Upload"} poster for ${assetName(asset)}`}
-                    disabled={upload.isPending}
+                    disabled={upload.isPending || !canUpload}
                     onClick={() => {
                       setPosterFor(id);
                       // The state is read when the file arrives, so the click can open the picker now.

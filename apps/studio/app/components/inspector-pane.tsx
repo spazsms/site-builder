@@ -14,6 +14,8 @@ export function InspectorPane({
   section,
   theme,
   page,
+  canEdit,
+  canChangeSite,
   onChange,
   onChangeTheme,
   onChangeSeo,
@@ -29,6 +31,10 @@ export function InspectorPane({
   section: Section | null;
   theme: Theme;
   page: Page;
+  /** Edit the section's props and viewpoints (the matrix's "edit" row). */
+  canEdit: boolean;
+  /** Edit the theme and SEO (the "site" row). */
+  canChangeSite: boolean;
   onChange: (sectionId: string, props: Record<string, unknown>, group: string) => void;
   onChangeTheme: (theme: Theme, group: string) => void;
   onChangeSeo: (seo: Page["seo"], group: string) => void;
@@ -50,6 +56,7 @@ export function InspectorPane({
       <SitePanel
         theme={theme}
         page={page}
+        readOnly={!canChangeSite}
         onChangeTheme={onChangeTheme}
         onChangeSeo={onChangeSeo}
       />
@@ -89,6 +96,7 @@ export function InspectorPane({
         // One form per section: it keeps its draft only while the same section stays selected.
         <FieldForm
           key={section.id}
+          disabled={!canEdit}
           schema={block.schema}
           hints={fields}
           value={section.props}
@@ -122,6 +130,7 @@ export function InspectorPane({
               value={viewpoints[shown]}
               schema={list.schema}
               hints={cardHints}
+              readOnly={!canEdit}
               onSelect={onSelectViewpoint}
               onChange={(value, group) => onChangeViewpoint(shown, value, group)}
               onMove={(to) => onMoveViewpoint(shown, to)}
@@ -130,7 +139,7 @@ export function InspectorPane({
             />
           )}
           {!list.camera && (
-            <Button variant="outline" onClick={onAddEntry}>
+            <Button variant="outline" disabled={!canEdit} onClick={onAddEntry}>
               Add {list.noun}
             </Button>
           )}

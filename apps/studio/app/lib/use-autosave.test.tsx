@@ -30,6 +30,7 @@ async function setup() {
 
 afterEach(cleanup);
 beforeEach(() => {
+  useEditor.getState().setRole("owner");
   window.onbeforeunload = null;
 });
 

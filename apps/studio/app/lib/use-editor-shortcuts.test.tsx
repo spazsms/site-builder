@@ -18,6 +18,7 @@ const edit = (n: string) =>
   });
 
 beforeEach(() => {
+  useEditor.getState().setRole("owner");
   useEditor.getState().open(demo as unknown as SiteDocument);
   edit("One");
 });

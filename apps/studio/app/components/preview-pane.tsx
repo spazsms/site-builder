@@ -68,6 +68,7 @@ export function PreviewPane({
   previewOrigin,
   handle,
   onAddFromCamera,
+  readOnly = false,
   notice,
 }: {
   doc: SiteDocument;
@@ -85,6 +86,8 @@ export function PreviewPane({
   handle?: Ref<PreviewHandle>;
   /** An Add button was pressed: called with the preview's camera, or null if the preview did not answer. */
   onAddFromCamera?: (kind: AddKind, camera: Camera | null) => void;
+  /** A role that may not edit: the Add buttons are not drawn (orbit mode and capture-free viewing stay). */
+  readOnly?: boolean;
   /** Why the last add did nothing, shown under the toolbar. */
   notice?: string | null;
 }) {
@@ -237,6 +240,7 @@ export function PreviewPane({
               <Orbit /> Orbit mode
             </Toggle>
             {onAddFromCamera &&
+              !readOnly &&
               ADDS[section.type]?.map(({ kind, label }) => (
                 <Button
                   key={kind}

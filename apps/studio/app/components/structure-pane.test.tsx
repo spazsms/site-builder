@@ -126,4 +126,29 @@ describe("StructurePane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete Orbit showcase" }));
     expect(on.onRemoveSection).toHaveBeenCalledWith(orbit.id);
   });
+
+  it("disables every structure control for a role that may not change the structure", () => {
+    const on = show({ sectionId: orbit.id, readOnly: true });
+    const controls = [
+      "Add page",
+      /^Rename /,
+      /^Delete /,
+      "Add section",
+      /^Reorder /,
+      "Duplicate Orbit showcase",
+    ];
+    for (const name of controls) {
+      for (const button of screen.getAllByRole("button", { name })) {
+        expect(button.matches(":disabled"), String(name)).toBe(true);
+        fireEvent.click(button);
+      }
+    }
+    // Selecting stays possible: a viewer can still look at any section.
+    fireEvent.click(screen.getByRole("button", { name: "Orbit showcase" }));
+    expect(on.onSelectSection).toHaveBeenCalled();
+    expect(on.onAddPage).not.toHaveBeenCalled();
+    expect(on.onRemoveSection).not.toHaveBeenCalled();
+    expect(on.onDuplicateSection).not.toHaveBeenCalled();
+    expect(on.onAddSection).not.toHaveBeenCalled();
+  });
 });

@@ -29,6 +29,7 @@ function SectionRow({
   viewpoint,
   onSelect,
   onSelectViewpoint,
+  readOnly,
   onDuplicate,
   onRemove,
 }: {
@@ -37,6 +38,7 @@ function SectionRow({
   viewpoint: number | null;
   onSelect: () => void;
   onSelectViewpoint: (index: number) => void;
+  readOnly: boolean;
   onDuplicate: () => void;
   onRemove: () => void;
 }) {
@@ -48,7 +50,7 @@ function SectionRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: section.id });
+  } = useSortable({ id: section.id, disabled: readOnly });
   const stops = selected ? viewpointsOf(section) : [];
   const label = labelOf(section);
   return (
@@ -69,7 +71,8 @@ function SectionRow({
           {...attributes}
           {...listeners}
           aria-label={`Reorder ${label}`}
-          className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-selection focus-visible:outline-none"
+          disabled={readOnly}
+          className="flex size-7 shrink-0 cursor-grab disabled:cursor-not-allowed disabled:opacity-50 touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-selection focus-visible:outline-none"
         >
           <GripVertical className="size-4" aria-hidden="true" />
         </button>
@@ -91,6 +94,7 @@ function SectionRow({
               variant="ghost"
               size="icon-sm"
               aria-label={`Duplicate ${label}`}
+              disabled={readOnly}
               onClick={onDuplicate}
             >
               <Copy />
@@ -99,6 +103,7 @@ function SectionRow({
               variant="ghost"
               size="icon-sm"
               aria-label={`Delete ${label}`}
+              disabled={readOnly}
               onClick={onRemove}
             >
               <Trash2 />
@@ -138,6 +143,7 @@ export function SectionTree({
   sections,
   sectionId,
   viewpoint,
+  readOnly = false,
   onSelectSection,
   onSelectViewpoint,
   onMove,
@@ -147,6 +153,8 @@ export function SectionTree({
   sections: Section[];
   sectionId: string | null;
   viewpoint: number | null;
+  /** A role that may not reorder, duplicate or delete: the handle and buttons are disabled. */
+  readOnly?: boolean;
   onSelectSection: (sectionId: string) => void;
   onSelectViewpoint: (index: number) => void;
   onMove: (from: number, to: number) => void;
@@ -205,6 +213,7 @@ export function SectionTree({
               section={section}
               selected={section.id === sectionId}
               viewpoint={viewpoint}
+              readOnly={readOnly}
               onSelect={() => onSelectSection(section.id)}
               onSelectViewpoint={onSelectViewpoint}
               onDuplicate={() => onDuplicate(section.id)}

@@ -10,6 +10,7 @@ import { TopBar } from "../components/top-bar";
 import { provider, queryClient, SITE_ID } from "../lib/data";
 import { useCanRedo, useCanUndo, useEditor } from "../lib/editor-store";
 import { addPage, newPageId, removePage, updatePage } from "../lib/pages";
+import { can } from "../lib/permissions";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
 import {
   createSection,
@@ -59,6 +60,12 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [notice]);
   const me = useMe().data;
+  const role = me?.role ?? null;
+  // The store refuses edits the role may not make; the props below only disable what would be refused.
+  const setRole = useEditor((s) => s.setRole);
+  useEffect(() => setRole(role), [role, setRole]);
+  const canEdit = can(role, "edit");
+  const canStructure = can(role, "structure");
   const doc = useEditor((s) => s.doc);
   const sectionId = useEditor((s) => s.selection.sectionId);
   const viewpoint = useEditor((s) => s.selection.viewpoint);
@@ -97,29 +104,40 @@ export default function Editor() {
             pageId={page.id}
             sectionId={sectionId}
             viewpoint={viewpoint}
+            readOnly={!canStructure}
             onSelectPage={selectPage}
             onSelectSection={selectSection}
             onSelectViewpoint={selectViewpoint}
             onAddPage={(fields) => {
               const id = newPageId();
-              edit((draft) => addPage(draft, { id, ...fields }));
+              edit((draft) => addPage(draft, { id, ...fields }), undefined, "structure");
               selectPage(id);
             }}
-            onUpdatePage={(id, fields) => edit((draft) => updatePage(draft, id, fields))}
-            onRemovePage={(id) => edit((draft) => removePage(draft, id))}
-            onMoveSection={(from, to) => edit((draft) => moveSection(draft, page.id, from, to))}
+            onUpdatePage={(id, fields) =>
+              edit((draft) => updatePage(draft, id, fields), undefined, "structure")
+            }
+            onRemovePage={(id) => edit((draft) => removePage(draft, id), undefined, "structure")}
+            onMoveSection={(from, to) =>
+              edit((draft) => moveSection(draft, page.id, from, to), undefined, "structure")
+            }
             onDuplicateSection={(id) => {
               const type = page.sections.find((s) => s.id === id)?.type;
               if (!type) return;
               const copyId = newSectionId(type);
-              edit((draft) => duplicateSection(draft, page.id, id, copyId));
+              edit((draft) => duplicateSection(draft, page.id, id, copyId), undefined, "structure");
               selectSection(copyId);
             }}
-            onRemoveSection={(id) => edit((draft) => removeSection(draft, page.id, id))}
+            onRemoveSection={(id) =>
+              edit((draft) => removeSection(draft, page.id, id), undefined, "structure")
+            }
             onAddSection={(type) => {
               const added = createSection(type);
               if (!added) return;
-              edit((draft) => insertSection(draft, page.id, added, sectionId));
+              edit(
+                (draft) => insertSection(draft, page.id, added, sectionId),
+                undefined,
+                "structure",
+              );
               selectSection(added.id);
             }}
           />
@@ -136,6 +154,7 @@ export default function Editor() {
             previewOrigin={PREVIEW_ORIGIN}
             handle={preview}
             notice={notice}
+            readOnly={!canEdit}
             onAddFromCamera={(kind, camera) => {
               if (!section) return;
               setNotice(null);
@@ -165,19 +184,29 @@ export default function Editor() {
             section={section}
             theme={doc.theme}
             page={page}
+            canEdit={canEdit}
+            canChangeSite={can(role, "site")}
             onChange={(id, props, group) =>
               edit((draft) => setSectionProps(draft, page.id, id, props), `${id}:${group}`)
             }
             onChangeTheme={(theme, group) =>
-              edit((draft) => {
-                draft.theme = theme;
-              }, `theme:${group}`)
+              edit(
+                (draft) => {
+                  draft.theme = theme;
+                },
+                `theme:${group}`,
+                "site",
+              )
             }
             onChangeSeo={(seo, group) =>
-              edit((draft) => {
-                const target = draft.pages.find((p) => p.id === page.id);
-                if (target) target.seo = seo;
-              }, `seo:${page.id}:${group}`)
+              edit(
+                (draft) => {
+                  const target = draft.pages.find((p) => p.id === page.id);
+                  if (target) target.seo = seo;
+                },
+                `seo:${page.id}:${group}`,
+                "site",
+              )
             }
             onShowSite={() => selectSection(null)}
             viewpoint={viewpoint}

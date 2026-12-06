@@ -19,6 +19,7 @@ export function StructurePane({
   pageId,
   sectionId,
   viewpoint,
+  readOnly = false,
   onSelectPage,
   onSelectSection,
   onSelectViewpoint,
@@ -34,6 +35,8 @@ export function StructurePane({
   pageId: string;
   sectionId: string | null;
   viewpoint: number | null;
+  /** A role that may not change the structure: page and section buttons are disabled. */
+  readOnly?: boolean;
   onSelectPage: (pageId: string) => void;
   onSelectSection: (sectionId: string) => void;
   onSelectViewpoint: (index: number) => void;
@@ -59,6 +62,7 @@ export function StructurePane({
             variant="ghost"
             size="icon-sm"
             aria-label="Add page"
+            disabled={readOnly}
             onClick={() => setDialog("add")}
           >
             <Plus />
@@ -87,6 +91,7 @@ export function StructurePane({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`Rename ${pageName(p)}`}
+                      disabled={readOnly}
                       onClick={() => setDialog("rename")}
                     >
                       <Pencil />
@@ -95,7 +100,7 @@ export function StructurePane({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`Delete ${pageName(p)}`}
-                      disabled={doc.pages.length === 1}
+                      disabled={readOnly || doc.pages.length === 1}
                       onClick={() => onRemovePage(p.id)}
                     >
                       <Trash2 />
@@ -119,6 +124,7 @@ export function StructurePane({
             sections={page.sections}
             sectionId={sectionId}
             viewpoint={viewpoint}
+            readOnly={readOnly}
             onSelectSection={onSelectSection}
             onSelectViewpoint={onSelectViewpoint}
             onMove={onMoveSection}
@@ -129,6 +135,7 @@ export function StructurePane({
         <Button
           variant="outline"
           className="mt-2 border-dashed"
+          disabled={readOnly}
           onClick={() => setDialog("section")}
         >
           <Plus /> Add section

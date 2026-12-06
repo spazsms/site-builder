@@ -6,11 +6,14 @@ import { seoHints, seoSchema, themeHints, themeSchema } from "../lib/site-hints"
 export function SitePanel({
   theme,
   page,
+  readOnly = false,
   onChangeTheme,
   onChangeSeo,
 }: {
   theme: Theme;
   page: Page;
+  /** A role that may not change the theme or SEO: the forms show values and refuse edits. */
+  readOnly?: boolean;
   onChangeTheme: (theme: Theme, group: string) => void;
   onChangeSeo: (seo: Page["seo"], group: string) => void;
 }) {
@@ -26,6 +29,7 @@ export function SitePanel({
           value={theme}
           hints={themeHints}
           bare
+          disabled={readOnly}
           onChange={(next, group) => onChangeTheme(next as Theme, group)}
         />
       </section>
@@ -40,6 +44,7 @@ export function SitePanel({
           value={page.seo}
           hints={seoHints}
           bare
+          disabled={readOnly}
           onChange={(next, group) => onChangeSeo(next as Page["seo"], group)}
         />
       </section>
