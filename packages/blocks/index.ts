@@ -1,4 +1,8 @@
 import { defineBlock } from "@site-builder/renderer";
+import { Block as Journey } from "./scene-journey/Block";
+import { schema as journeySchema } from "./scene-journey/schema";
+import { Block as Reveal } from "./scene-reveal/Block";
+import { schema as revealSchema } from "./scene-reveal/schema";
 import { Block as Orbit } from "./scene-orbit/Block";
 import { schema as orbitSchema } from "./scene-orbit/schema";
 import { Block as Parallax } from "./hero-parallax/Block";
@@ -46,4 +50,6 @@ export const blocks = [
   defineBlock({ type: "motion.marquee", schema: marqueeSchema, component: Marquee }),
   defineBlock({ type: "motion.counters", schema: countersSchema, component: Counters }),
   defineBlock({ type: "scene.orbit", schema: orbitSchema, component: Orbit }),
+  defineBlock({ type: "scene.journey", schema: journeySchema, component: Journey }),
+  defineBlock({ type: "scene.reveal", schema: revealSchema, component: Reveal }),
 ];

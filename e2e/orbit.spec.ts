@@ -1,22 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { drawnPixels, scrollToStation, showStation, waitForModel } from "./site.ts";
+import { drawnPixels, scrollToStation, showStation, waitForModel, watchErrors } from "./site.ts";
 
 const STATIONS = 6;
 const SHOTS = "e2e/screenshots";
-
-/** Collects what the page reports as errors, to fail a test that leaves any. */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("response", (response) => {
-    if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
-  });
-  return errors;
-}
 
 test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }));
 
@@ -36,7 +23,7 @@ test("every station shows its card and a drawn model", async ({ page }, info) =>
   expect(errors).toEqual([]);
 });
 
-test("the whole page shares one WebGL context", async ({ page }) => {
+test("all scenes share one WebGL context", async ({ page }) => {
   await page.addInitScript(() => {
     const canvases = new Set<HTMLCanvasElement>();
     const original = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext")!
@@ -50,6 +37,9 @@ test("the whole page shares one WebGL context", async ({ page }) => {
   });
   await page.goto("/");
   await waitForModel(page, "orbit");
+  // The other scenes share the canvas: loading them must not open a second context.
+  await waitForModel(page, "journey");
+  await waitForModel(page, "reveal");
   const live = await page.evaluate(
     () =>
       [...(window as unknown as { glCanvases: Set<HTMLCanvasElement> }).glCanvases].filter(

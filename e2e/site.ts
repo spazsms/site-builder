@@ -68,3 +68,16 @@ export function drawnPixels(page: Page) {
       }),
   );
 }
+
+/** Collects what the page reports as errors, to fail a test that leaves any. */
+export function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
+  });
+  return errors;
+}
