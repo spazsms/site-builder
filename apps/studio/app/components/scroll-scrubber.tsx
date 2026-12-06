@@ -45,7 +45,7 @@ export function ScrollScrubber({
           onValueCommit={onScrubEnd}
         />
         {/* The slider's thumb stays inside its track, so the markers share its 8 px inset. */}
-        <ol className="relative mx-2 mt-2 h-10">
+        <ol className="relative mx-2 mt-3 h-10">
           {viewpoints.map((viewpoint, index) => (
             <li
               key={index}

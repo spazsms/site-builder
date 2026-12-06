@@ -18,6 +18,9 @@ function show(props: Partial<Parameters<typeof StructurePane>[0]> = {}) {
     onUpdatePage: vi.fn(),
     onRemovePage: vi.fn(),
     onAddSection: vi.fn(),
+    onMoveSection: vi.fn(),
+    onDuplicateSection: vi.fn(),
+    onRemoveSection: vi.fn(),
   };
   render(
     <StructurePane
@@ -110,5 +113,17 @@ describe("StructurePane", () => {
     fireEvent.click(picker.getByRole("button", { name: /Orbit showcase/ }));
     expect(on.onAddSection).toHaveBeenCalledWith("scene.orbit");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("gives every section a labelled drag handle and the selected one duplicate and delete", () => {
+    const on = show({ sectionId: orbit.id });
+    expect(screen.getAllByRole("button", { name: /^Reorder / })).toHaveLength(home.sections.length);
+    expect(screen.getAllByRole("button", { name: /^(Duplicate|Delete) (?!Kestrel)/ })).toHaveLength(
+      2,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate Orbit showcase" }));
+    expect(on.onDuplicateSection).toHaveBeenCalledWith(orbit.id);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Orbit showcase" }));
+    expect(on.onRemoveSection).toHaveBeenCalledWith(orbit.id);
   });
 });

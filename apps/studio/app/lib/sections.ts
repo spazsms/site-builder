@@ -45,3 +45,33 @@ export function insertSection(
   const at = page.sections.findIndex((s) => s.id === afterId);
   page.sections.splice(at === -1 ? page.sections.length : at + 1, 0, section);
 }
+
+const pageOf = (doc: SiteDocument, pageId: string) => doc.pages.find((p) => p.id === pageId);
+
+/** Edit: moves a section to another place on its page (`to` is the index it ends at). */
+export function moveSection(doc: SiteDocument, pageId: string, from: number, to: number) {
+  const sections = pageOf(doc, pageId)?.sections;
+  if (!sections || !sections[from] || to < 0 || to >= sections.length) return;
+  sections.splice(to, 0, ...sections.splice(from, 1));
+}
+
+/** Edit: puts a copy of a section, with its own id and its own props, right after it. */
+export function duplicateSection(
+  doc: SiteDocument,
+  pageId: string,
+  sectionId: string,
+  copyId: string,
+) {
+  const sections = pageOf(doc, pageId)?.sections;
+  const at = sections?.findIndex((s) => s.id === sectionId) ?? -1;
+  if (!sections || at === -1) return;
+  // Props are JSON (the schema's `z.unknown()` values came from JSON), so a JSON copy is exact.
+  const { type, props } = sections[at]!;
+  sections.splice(at + 1, 0, { id: copyId, type, props: structuredClone(props) });
+}
+
+/** Edit: removes a section. The editor's undo brings it back. */
+export function removeSection(doc: SiteDocument, pageId: string, sectionId: string) {
+  const page = pageOf(doc, pageId);
+  if (page) page.sections = page.sections.filter((s) => s.id !== sectionId);
+}

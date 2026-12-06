@@ -1,4 +1,3 @@
-import { blockLabels, viewpointsOf } from "@site-builder/blocks";
 import type { SiteDocument } from "@site-builder/schema";
 import { Button } from "@site-builder/ui/components/button";
 import { cn } from "@site-builder/ui/lib/utils";
@@ -7,6 +6,7 @@ import { useState } from "react";
 import { blockChoices } from "../lib/sections";
 import { PageDialog, type PageFields } from "./page-dialog";
 import { SectionPicker } from "./section-picker";
+import { SectionTree } from "./section-tree";
 
 const pageName = (page: SiteDocument["pages"][number]) => page.seo.title;
 
@@ -26,6 +26,9 @@ export function StructurePane({
   onUpdatePage,
   onRemovePage,
   onAddSection,
+  onMoveSection,
+  onDuplicateSection,
+  onRemoveSection,
 }: {
   doc: SiteDocument;
   pageId: string;
@@ -38,6 +41,9 @@ export function StructurePane({
   onUpdatePage: (pageId: string, fields: PageFields) => void;
   onRemovePage: (pageId: string) => void;
   onAddSection: (type: string) => void;
+  onMoveSection: (from: number, to: number) => void;
+  onDuplicateSection: (sectionId: string) => void;
+  onRemoveSection: (sectionId: string) => void;
 }) {
   const [dialog, setDialog] = useState<"add" | "rename" | "section" | null>(null);
   const page = doc.pages.find((p) => p.id === pageId) ?? doc.pages[0]!;
@@ -109,53 +115,16 @@ export function StructurePane({
         {page.sections.length === 0 ? (
           <p className="px-2 py-1.5 text-sm text-muted-foreground">No sections yet.</p>
         ) : (
-          <ul className="grid gap-0.5">
-            {page.sections.map((section) => {
-              const selected = section.id === sectionId;
-              const stops = selected ? viewpointsOf(section) : [];
-              return (
-                <li
-                  key={section.id}
-                  className={cn(
-                    "rounded-lg",
-                    selected && "border border-selection bg-selection-tint p-1",
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-current={selected ? "true" : undefined}
-                    aria-expanded={stops.length > 0 ? true : undefined}
-                    onClick={() => onSelectSection(section.id)}
-                    className={cn(
-                      "flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
-                      selected && "font-semibold text-selection-strong hover:bg-selection-row",
-                    )}
-                  >
-                    <span className="truncate">{blockLabels[section.type] ?? section.type}</span>
-                  </button>
-                  {stops.length > 0 && (
-                    <ul className="grid gap-0.5 pb-0.5">
-                      {stops.map((stop, index) => (
-                        <li key={index}>
-                          <button
-                            type="button"
-                            aria-current={viewpoint === index ? "true" : undefined}
-                            onClick={() => onSelectViewpoint(index)}
-                            className={cn(
-                              "w-full rounded-md py-1 pr-2 pl-7 text-left text-[13px] hover:bg-selection-row",
-                              viewpoint === index && "bg-selection-row font-medium",
-                            )}
-                          >
-                            {index + 1}. {stop.label}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <SectionTree
+            sections={page.sections}
+            sectionId={sectionId}
+            viewpoint={viewpoint}
+            onSelectSection={onSelectSection}
+            onSelectViewpoint={onSelectViewpoint}
+            onMove={onMoveSection}
+            onDuplicate={onDuplicateSection}
+            onRemove={onRemoveSection}
+          />
         )}
         <Button
           variant="outline"

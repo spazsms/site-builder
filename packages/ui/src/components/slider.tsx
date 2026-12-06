@@ -47,7 +47,8 @@ function Slider({
           data-slot="slider-thumb"
           aria-label={ariaLabel}
           key={index}
-          className="block size-4 shrink-0 rounded-full border border-primary bg-white shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          // 24 px hit area (WCAG 2.2 target size) around the 16 px dot drawn by `before`.
+          className="block size-6 shrink-0 rounded-full ring-ring/50 before:absolute before:inset-1 before:rounded-full before:border before:border-primary before:bg-white before:shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />
       ))}
     </SliderPrimitive.Root>

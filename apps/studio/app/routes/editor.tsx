@@ -7,7 +7,14 @@ import { provider, queryClient, SITE_ID } from "../lib/data";
 import { useCanRedo, useCanUndo, useEditor } from "../lib/editor-store";
 import { addPage, newPageId, removePage, updatePage } from "../lib/pages";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
-import { createSection, insertSection } from "../lib/sections";
+import {
+  createSection,
+  duplicateSection,
+  insertSection,
+  moveSection,
+  newSectionId,
+  removeSection,
+} from "../lib/sections";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
 // Warm the cache and open the document before the screen renders, so nothing flashes empty.
@@ -68,6 +75,15 @@ export default function Editor() {
           }}
           onUpdatePage={(id, fields) => edit((draft) => updatePage(draft, id, fields))}
           onRemovePage={(id) => edit((draft) => removePage(draft, id))}
+          onMoveSection={(from, to) => edit((draft) => moveSection(draft, page.id, from, to))}
+          onDuplicateSection={(id) => {
+            const type = page.sections.find((s) => s.id === id)?.type;
+            if (!type) return;
+            const copyId = newSectionId(type);
+            edit((draft) => duplicateSection(draft, page.id, id, copyId));
+            selectSection(copyId);
+          }}
+          onRemoveSection={(id) => edit((draft) => removeSection(draft, page.id, id))}
           onAddSection={(type) => {
             const added = createSection(type);
             if (!added) return;

@@ -11,6 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
     "@react-router/node": "8.5.3",
     "@site-builder/blocks": "0.0.0",
     "@site-builder/editor-kit": "0.0.0",

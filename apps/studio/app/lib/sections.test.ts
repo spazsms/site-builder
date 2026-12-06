@@ -2,7 +2,14 @@ import { blocks } from "@site-builder/blocks";
 import { SiteDocumentSchema, type SiteDocument } from "@site-builder/schema";
 import { describe, expect, it } from "vitest";
 import demo from "../../../../templates/demo.json";
-import { blockChoices, createSection, insertSection } from "./sections";
+import {
+  blockChoices,
+  createSection,
+  duplicateSection,
+  insertSection,
+  moveSection,
+  removeSection,
+} from "./sections";
 
 const fresh = () => structuredClone(demo) as unknown as SiteDocument;
 
@@ -50,5 +57,44 @@ describe("insertSection", () => {
     insertSection(doc, page.id, first, null);
     insertSection(doc, page.id, second, "gone");
     expect(page.sections.slice(-2)).toEqual([first, second]);
+  });
+});
+
+describe("moveSection, duplicateSection, removeSection", () => {
+  const ids = (doc: SiteDocument) => doc.pages[0]!.sections.map((s) => s.id);
+
+  it("moves a section to an index and ignores a bad one", () => {
+    const doc = fresh();
+    const before = ids(doc);
+    moveSection(doc, doc.pages[0]!.id, 0, 2);
+    expect(ids(doc)).toEqual([before[1], before[2], before[0], ...before.slice(3)]);
+    moveSection(doc, doc.pages[0]!.id, 2, 0);
+    expect(ids(doc)).toEqual(before);
+    moveSection(doc, doc.pages[0]!.id, 0, before.length);
+    moveSection(doc, doc.pages[0]!.id, -1, 0);
+    expect(ids(doc)).toEqual(before);
+  });
+
+  it("duplicates after the original with an independent copy of the props", () => {
+    const doc = fresh();
+    const page = doc.pages[0]!;
+    const original = page.sections[4]!;
+    duplicateSection(doc, page.id, original.id, "copy-1");
+    const copy = page.sections[5]!;
+    expect(copy).toMatchObject({ id: "copy-1", type: original.type });
+    expect(copy.props).toEqual(original.props);
+    expect(copy.props).not.toBe(original.props);
+    (copy.props["hold"] as number) = 0.9;
+    expect(original.props["hold"]).not.toBe(0.9);
+    expect(SiteDocumentSchema.safeParse(doc).success).toBe(true);
+  });
+
+  it("removes a section", () => {
+    const doc = fresh();
+    const page = doc.pages[0]!;
+    const gone = page.sections[1]!.id;
+    removeSection(doc, page.id, gone);
+    expect(ids(doc)).not.toContain(gone);
+    expect(ids(doc)).toHaveLength(14);
   });
 });
