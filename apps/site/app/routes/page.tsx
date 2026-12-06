@@ -1,10 +1,8 @@
-import { blocks } from "@site-builder/blocks";
-import { createRegistry, SiteRenderer } from "@site-builder/renderer";
+import { SiteRenderer } from "@site-builder/renderer";
 import { data } from "react-router";
+import { registry } from "../lib/registry";
 import { getSite } from "../lib/site-data";
 import type { Route } from "./+types/page";
-
-const registry = createRegistry(blocks);
 
 export async function loader({ params }: Route.LoaderArgs) {
   const doc = await getSite();

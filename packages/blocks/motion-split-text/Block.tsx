@@ -22,9 +22,14 @@ export function Block({ id, props }: BlockProps<Props>) {
     };
   });
 
-  if (!props.text) return <section id={id} />;
+  if (!props.text) return <section id={id} data-section-id={id} />;
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="mx-auto max-w-4xl px-6 py-24">
+    <section
+      id={id}
+      data-section-id={id}
+      aria-labelledby={`${id}-heading`}
+      className="mx-auto max-w-4xl px-6 py-24"
+    >
       <h2
         ref={heading}
         id={`${id}-heading`}

@@ -62,6 +62,7 @@ function Tour({
     <section
       ref={track}
       id={id}
+      data-section-id={id}
       aria-label="Product journey"
       style={{ height: `${(1 + moves * STEP) * 100}svh` }}
     >

@@ -3,7 +3,7 @@ import type { Props } from "./schema";
 
 export function Block({ id, props }: BlockProps<Props>) {
   return (
-    <footer id={id} className="border-t">
+    <footer id={id} data-section-id={id} className="border-t">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-8 text-sm text-muted-foreground">
         {props.text && <p>{props.text}</p>}
         {props.links.length > 0 && (

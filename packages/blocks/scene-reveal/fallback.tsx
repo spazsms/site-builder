@@ -6,7 +6,12 @@ export function Fallback({ id, props }: BlockProps<Props>) {
   const asset = useAsset(props.model?.assetId ?? "");
   const poster = props.fallbacks.poster ? asset?.poster : undefined;
   return (
-    <section id={id} aria-label="Product reveal" className="mx-auto max-w-6xl px-6 py-16">
+    <section
+      id={id}
+      data-section-id={id}
+      aria-label="Product reveal"
+      className="mx-auto max-w-6xl px-6 py-16"
+    >
       {poster && <img src={poster} alt="" loading="lazy" className="mx-auto w-full max-w-3xl" />}
       <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {props.sections.map((section, index) => (
