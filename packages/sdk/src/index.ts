@@ -1,2 +1,3 @@
-export type { SiteDataProvider } from "./provider";
+export type { Role, SiteDataProvider, User } from "./provider";
+export { ConflictError } from "./provider";
 export { createMemoryProvider } from "./memory";
