@@ -1,12 +1,23 @@
 import { TooltipProvider } from "@site-builder/ui/components/tooltip";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TopBar } from "./top-bar";
 
-const show = (me: Parameters<typeof TopBar>[0]["me"]) =>
+const show = (
+  me: Parameters<typeof TopBar>[0]["me"],
+  history: { canUndo?: boolean; canRedo?: boolean; onUndo?: () => void; onRedo?: () => void } = {},
+) =>
   render(
     <TooltipProvider>
-      <TopBar siteName="Kestrel" pageName="Home" me={me} />
+      <TopBar
+        siteName="Kestrel"
+        pageName="Home"
+        me={me}
+        canUndo={history.canUndo ?? false}
+        canRedo={history.canRedo ?? false}
+        onUndo={history.onUndo ?? (() => {})}
+        onRedo={history.onRedo ?? (() => {})}
+      />
     </TooltipProvider>,
   );
 
@@ -28,5 +39,14 @@ describe("TopBar", () => {
       expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     }
     expect(screen.queryByText("admin")).toBeNull();
+  });
+
+  it("enables undo and redo from the history and calls back", () => {
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+    show(null, { canUndo: true, canRedo: true, onUndo, onRedo });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect([onUndo.mock.calls.length, onRedo.mock.calls.length]).toEqual([1, 1]);
   });
 });

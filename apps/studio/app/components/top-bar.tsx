@@ -30,10 +30,18 @@ export function TopBar({
   siteName,
   pageName,
   me,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
 }: {
   siteName: string;
   pageName: string;
   me: { user: User; role: Role } | null;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }) {
   return (
     <header className="flex min-h-14 flex-wrap items-center gap-3 border-b bg-card px-4 py-2">
@@ -52,14 +60,27 @@ export function TopBar({
         <span className="truncate text-muted-foreground">{pageName}</span>
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-1">
-        {/* Undo and redo come alive with the editor store (step 7). */}
         <Hint label="Undo">
-          <Button variant="ghost" size="icon" aria-label="Undo" disabled>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Undo"
+            aria-keyshortcuts="Control+Z Meta+Z"
+            disabled={!canUndo}
+            onClick={onUndo}
+          >
             <Undo2 />
           </Button>
         </Hint>
         <Hint label="Redo">
-          <Button variant="ghost" size="icon" aria-label="Redo" disabled>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Redo"
+            aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+            disabled={!canRedo}
+            onClick={onRedo}
+          >
             <Redo2 />
           </Button>
         </Hint>
