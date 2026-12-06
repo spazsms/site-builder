@@ -17,6 +17,7 @@ const types: Record<string, string> = {
 const compressed = new Set([".html", ".css", ".js", ".data", ".svg"]);
 
 const root = path.resolve(import.meta.dirname, "../apps/site/build/client");
+const uploads = path.resolve(import.meta.dirname, "../apps/site/public/uploads");
 
 /** Serves the built site, as static hosting would. */
 export function serve(port: number) {
@@ -25,23 +26,30 @@ export function serve(port: number) {
     // Resolving against "/" first keeps ".." from leaving the site folder.
     let file = path.join(root, path.posix.resolve("/", decodeURIComponent(pathname)));
     if (!path.extname(file)) file = path.join(file, "index.html");
-    readFile(file).then(
-      (body) => {
-        const type = types[path.extname(file)] ?? "application/octet-stream";
-        const gzip =
-          compressed.has(path.extname(file)) &&
-          String(request.headers["accept-encoding"]).includes("gzip");
-        response.writeHead(200, {
-          "content-type": type,
-          ...(gzip && { "content-encoding": "gzip" }),
-        });
-        response.end(gzip ? gzipSync(body) : body);
-      },
-      () => {
-        response.writeHead(404);
-        response.end();
-      },
-    );
+    readFile(file)
+      // Studio uploads are not part of the build: they sit in the site's public folder.
+      .catch((error: unknown) =>
+        pathname.startsWith("/uploads/")
+          ? readFile(path.join(uploads, path.basename(file)))
+          : Promise.reject(error instanceof Error ? error : new Error("not found")),
+      )
+      .then(
+        (body) => {
+          const type = types[path.extname(file)] ?? "application/octet-stream";
+          const gzip =
+            compressed.has(path.extname(file)) &&
+            String(request.headers["accept-encoding"]).includes("gzip");
+          response.writeHead(200, {
+            "content-type": type,
+            ...(gzip && { "content-encoding": "gzip" }),
+          });
+          response.end(gzip ? gzipSync(body) : body);
+        },
+        () => {
+          response.writeHead(404);
+          response.end();
+        },
+      );
   }).listen(port, "127.0.0.1");
 }
 

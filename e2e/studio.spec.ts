@@ -1,34 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { mkdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-
-const SHOTS = "e2e/screenshots";
-const DRAFT = "/api/sites/site_blank/draft";
-
-const template = (name: string) =>
-  JSON.parse(
-    readFileSync(path.resolve(import.meta.dirname, `../templates/${name}.json`), "utf8"),
-  ) as { site: { id: string } };
-const blank = template("blank");
-// The dev server holds one site, `site_blank`, so the demo is saved under that id.
-const demo = { ...template("demo"), site: { ...template("demo").site, id: blank.site.id } };
-
-/** Puts a document in the draft, so each test starts from a known state whatever ran before. */
-async function resetDraft(request: APIRequestContext, doc: object) {
-  const current = await request.get(DRAFT);
-  expect(current.ok()).toBe(true);
-  const saved = await request.put(DRAFT, {
-    headers: { "If-Match": current.headers()["etag"]! },
-    data: doc,
-  });
-  expect(saved.ok(), await saved.text()).toBe(true);
-}
-
-const preview = (page: Page) => page.frameLocator('iframe[title="Site preview"]');
-const saveBadge = (page: Page) => page.locator("header").getByRole("status");
-const treeButton = (page: Page, label: string) =>
-  page.getByRole("button", { name: label, exact: true });
+import { expect, test, type Page } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import {
+  addSection,
+  blank,
+  demo,
+  preview,
+  resetDraft,
+  saveBadge,
+  SHOTS,
+  treeButton,
+} from "./studio.ts";
 
 /** The section tree's labels, top to bottom (the handles are named `Reorder <label>`). */
 const order = (page: Page) =>
@@ -37,11 +19,6 @@ const order = (page: Page) =>
     .evaluateAll((handles) =>
       handles.map((handle) => handle.getAttribute("aria-label")!.replace("Reorder ", "")),
     );
-
-async function addSection(page: Page, type: string) {
-  await page.getByRole("button", { name: "Add section" }).click();
-  await page.getByRole("button", { name: new RegExp(`${type.replace(".", "\\.")}$`) }).click();
-}
 
 /** Skips a test on the phone project: those only check the layout and accessibility. */
 const desktopOnly = () =>
