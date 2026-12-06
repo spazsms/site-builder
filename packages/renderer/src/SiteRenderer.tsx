@@ -1,6 +1,6 @@
 import type { Page, Section, SiteDocument } from "@site-builder/schema";
 import { AssetProvider } from "./assets";
-import { MotionProvider } from "./motion";
+import { MotionProvider, NoWebglContext } from "./motion";
 import type { BlockRegistry } from "./registry";
 import { ThemeProvider } from "./ThemeProvider";
 import { UnknownBlock } from "./UnknownBlock";
@@ -19,10 +19,13 @@ export function SiteRenderer({
   doc,
   page,
   registry,
+  flags,
 }: {
   doc: SiteDocument;
   page: Page;
   registry: BlockRegistry;
+  /** Studio preview only: show the reduced-motion and no-WebGL fallbacks. */
+  flags?: { reducedMotion?: boolean; noWebgl?: boolean };
 }) {
   const inMain = page.sections.map((section) => !registry.get(section.type)?.outsideMain);
   const first = inMain.indexOf(true);
@@ -35,14 +38,16 @@ export function SiteRenderer({
     ));
   return (
     <ThemeProvider theme={doc.theme}>
-      <MotionProvider level={doc.theme.motion}>
-        <AssetProvider assets={doc.assets}>
-          {render(page.sections.slice(0, start))}
-          <main id="main-content" tabIndex={-1}>
-            {render(page.sections.slice(start, end))}
-          </main>
-          {render(page.sections.slice(end))}
-        </AssetProvider>
+      <MotionProvider level={doc.theme.motion} forceReduced={flags?.reducedMotion}>
+        <NoWebglContext value={flags?.noWebgl ?? false}>
+          <AssetProvider assets={doc.assets}>
+            {render(page.sections.slice(0, start))}
+            <main id="main-content" tabIndex={-1}>
+              {render(page.sections.slice(start, end))}
+            </main>
+            {render(page.sections.slice(end))}
+          </AssetProvider>
+        </NoWebglContext>
       </MotionProvider>
     </ThemeProvider>
   );

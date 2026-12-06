@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 /** `full` 3D, a `light` 3D scene, or a `static` poster. */
 export type DeviceTier = "full" | "light" | "static";
@@ -37,11 +37,16 @@ function readSignals(): DeviceSignals {
 let detected: DeviceTier | undefined;
 const never = () => () => {};
 
+/** The studio preview sets this to show the no-WebGL fallbacks on a machine that has WebGL. */
+export const NoWebglContext = createContext(false);
+
 /** The visitor's device tier, detected once. `static` while prerendering: the poster comes first. */
 export function useDeviceTier(): DeviceTier {
-  return useSyncExternalStore(
+  const noWebgl = useContext(NoWebglContext);
+  return useSyncExternalStore<DeviceTier>(
     never,
-    () => (detected ??= deviceTier(readSignals())),
+    // Skips the probe when the studio forces the fallback.
+    () => (noWebgl ? "static" : (detected ??= deviceTier(readSignals()))),
     () => "static",
   );
 }

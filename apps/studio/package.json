@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@react-router/node": "8.5.3",
+    "@site-builder/editor-kit": "0.0.0",
     "@site-builder/schema": "0.0.0",
     "@site-builder/sdk": "0.0.0",
     "@site-builder/ui": "0.0.0",

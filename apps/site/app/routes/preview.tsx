@@ -1,7 +1,9 @@
+import { blockLabels } from "@site-builder/blocks";
 import { connectPreview } from "@site-builder/editor-kit";
-import type { Page, SiteDocument } from "@site-builder/schema";
 import { SiteRenderer } from "@site-builder/renderer";
+import type { Page, SiteDocument } from "@site-builder/schema";
 import { useEffect, useState } from "react";
+import { SelectionOverlay } from "../components/selection-overlay";
 import { STUDIO_ORIGIN } from "../lib/preview-config";
 import { registry } from "../lib/registry";
 
@@ -23,6 +25,7 @@ function pageFor(doc: SiteDocument, sectionId: string | null): Page | undefined 
 export default function PreviewPage() {
   const [doc, setDoc] = useState<SiteDocument | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [flags, setFlags] = useState({ reducedMotion: false, noWebgl: false });
 
   useEffect(() => {
     const bridge = connectPreview({
@@ -30,12 +33,36 @@ export default function PreviewPage() {
       onMessage: (message) => {
         if (message.type === "doc") setDoc(message.doc);
         else if (message.type === "select") setSelected(message.sectionId);
+        else if (message.type === "flags") {
+          setFlags({ reducedMotion: message.reducedMotion, noWebgl: message.noWebgl });
+        }
       },
     });
+    // The studio owns the selection: a click only asks, and the answer comes back as `select`.
+    const onClick = (event: MouseEvent) => {
+      event.preventDefault();
+      const section = (event.target as Element).closest<HTMLElement>("[data-section-id]");
+      bridge.send({ type: "select", sectionId: section?.dataset.sectionId ?? null });
+    };
+    document.addEventListener("click", onClick, true);
     bridge.send({ type: "ready" });
-    return () => bridge.close();
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      bridge.close();
+    };
   }, []);
 
   const page = doc && pageFor(doc, selected);
-  return doc && page ? <SiteRenderer doc={doc} page={page} registry={registry} /> : null;
+  if (!doc || !page) return null;
+  const type = page.sections.find((section) => section.id === selected)?.type;
+  return (
+    <>
+      <SiteRenderer doc={doc} page={page} registry={registry} flags={flags} />
+      <SelectionOverlay
+        sectionId={selected}
+        label={(type && blockLabels[type]) || type || ""}
+        version={doc}
+      />
+    </>
+  );
 }

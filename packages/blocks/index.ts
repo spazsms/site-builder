@@ -30,6 +30,8 @@ import { schema as pricingSchema } from "./content-pricing/schema";
 import { Block as Specs } from "./content-specs/Block";
 import { schema as specsSchema } from "./content-specs/schema";
 
+export { blockLabels } from "./labels";
+
 /** Every block this package ships. Apps pass it to `createRegistry`. */
 export const blocks = [
   defineBlock({ type: "content.nav", schema: navSchema, component: Nav, outsideMain: true }),
