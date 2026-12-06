@@ -30,6 +30,7 @@ function show({
     <PreviewPane
       doc={doc}
       title="Blank / home · draft"
+      pageId={doc.pages[0]!.id}
       section={section}
       viewpoint={viewpoint}
       onSelect={onSelect}
@@ -69,11 +70,29 @@ vi.stubGlobal(
 afterEach(cleanup);
 
 describe("PreviewPane", () => {
-  it("answers ready with the document, the flags and the selection", () => {
+  it("answers ready with the document, the page, the flags and the selection", () => {
     const { fromPreview, sent } = show();
     expect(sent()).toEqual([]);
     fromPreview({ type: "ready" });
-    expect(sent().map((message) => message.type)).toEqual(["doc", "flags", "select"]);
+    expect(sent().map((message) => message.type)).toEqual(["doc", "page", "flags", "select"]);
+  });
+
+  it("tells the preview when another page is chosen", () => {
+    const { fromPreview, sent, view } = show();
+    fromPreview({ type: "ready" });
+    view.rerender(
+      <PreviewPane
+        doc={doc}
+        title="Blank / home · draft"
+        pageId="other"
+        section={null}
+        viewpoint={null}
+        onSelect={() => {}}
+        onSelectViewpoint={() => {}}
+        previewOrigin={ORIGIN}
+      />,
+    );
+    expect(sent().at(-1)).toEqual({ type: "page", pageId: "other" });
   });
 
   it("sends nothing before the preview is ready, then keeps it current", () => {
@@ -147,6 +166,7 @@ describe("PreviewPane", () => {
         <PreviewPane
           doc={doc}
           title="Blank / home · draft"
+          pageId={doc.pages[0]!.id}
           section={orbit}
           viewpoint={2}
           onSelect={() => {}}

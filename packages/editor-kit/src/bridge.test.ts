@@ -64,6 +64,7 @@ describe("bridge", () => {
     const t = pair();
     const sent: HostMessage[] = [
       { type: "doc", doc: demo as never },
+      { type: "page", pageId: "home" },
       { type: "select", sectionId: "hero" },
       { type: "scrollTo", sectionId: "hero", progress: 0.5 },
       { type: "flags", reducedMotion: true, noWebgl: false },

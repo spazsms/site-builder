@@ -12,6 +12,8 @@ const envelope = <T extends z.ZodType>(message: T) =>
 export const HostMessageSchema = z.discriminatedUnion("type", [
   /** The document to render. */
   z.object({ type: z.literal("doc"), doc: SiteDocumentSchema }),
+  /** Show this page of the document. */
+  z.object({ type: z.literal("page"), pageId: sectionId }),
   /** Outline this section, or none. */
   z.object({ type: z.literal("select"), sectionId: sectionId.nullable() }),
   /** Scroll to a point inside a section: progress 0 is its start, 1 its end. */

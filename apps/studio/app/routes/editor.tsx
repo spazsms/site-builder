@@ -1,9 +1,11 @@
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { EditorLayout } from "../components/editor-layout";
 import { PreviewPane } from "../components/preview-pane";
+import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
 import { provider, queryClient, SITE_ID } from "../lib/data";
 import { useCanRedo, useCanUndo, useEditor } from "../lib/editor-store";
+import { addPage, newPageId, removePage, updatePage } from "../lib/pages";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
@@ -25,6 +27,8 @@ export default function Editor() {
   const sectionId = useEditor((s) => s.selection.sectionId);
   const viewpoint = useEditor((s) => s.selection.viewpoint);
   const selectSection = useEditor((s) => s.selectSection);
+  const selectPage = useEditor((s) => s.selectPage);
+  const edit = useEditor((s) => s.edit);
   const selectViewpoint = useEditor((s) => s.selectViewpoint);
   const page = useEditor((s) => s.doc?.pages.find((p) => p.id === s.selection.pageId));
   const undo = useEditor((s) => s.undo);
@@ -47,10 +51,29 @@ export default function Editor() {
           onRedo={redo}
         />
       }
+      left={
+        <StructurePane
+          doc={doc}
+          pageId={page.id}
+          sectionId={sectionId}
+          viewpoint={viewpoint}
+          onSelectPage={selectPage}
+          onSelectSection={selectSection}
+          onSelectViewpoint={selectViewpoint}
+          onAddPage={(fields) => {
+            const id = newPageId();
+            edit((draft) => addPage(draft, { id, ...fields }));
+            selectPage(id);
+          }}
+          onUpdatePage={(id, fields) => edit((draft) => updatePage(draft, id, fields))}
+          onRemovePage={(id) => edit((draft) => removePage(draft, id))}
+        />
+      }
       centre={
         <PreviewPane
           doc={doc}
           title={`${doc.site.name} / ${pageName.replace(/^\//, "")} · draft`}
+          pageId={page.id}
           section={section}
           viewpoint={viewpoint}
           onSelect={selectSection}
