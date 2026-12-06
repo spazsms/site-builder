@@ -201,6 +201,43 @@
           }
         },
         {
+          "id": "reveal",
+          "type": "scene.reveal",
+          "props": {
+            "model": { "assetId": "ast_kestrel" },
+            "sections": [
+              {
+                "heading": "Built light",
+                "eyebrow": "Airframe",
+                "body": "A folding frame that packs flat and still flies stiff.",
+                "align": "left",
+                "turn": 0,
+                "tone": "default"
+              },
+              {
+                "heading": "Sees clear",
+                "eyebrow": "Camera",
+                "body": "A gimbal that holds the picture level in gusts.",
+                "align": "right",
+                "turn": 140,
+                "tone": "accent"
+              },
+              {
+                "heading": "Flies long",
+                "eyebrow": "Battery",
+                "body": "A swappable pack, so the next flight starts in moments.",
+                "align": "left",
+                "turn": 280,
+                "tone": "default"
+              }
+            ],
+            "cover": 3.4,
+            "hold": 0.3,
+            "smoothing": "medium",
+            "fallbacks": { "poster": true, "reducedMotionCut": true }
+          }
+        },
+        {
           "id": "features",
           "type": "content.features",
           "props": {

@@ -23,7 +23,7 @@ test("every station shows its card and a drawn model", async ({ page }, info) =>
   expect(errors).toEqual([]);
 });
 
-test("both scenes share one WebGL context", async ({ page }) => {
+test("all scenes share one WebGL context", async ({ page }) => {
   await page.addInitScript(() => {
     const canvases = new Set<HTMLCanvasElement>();
     const original = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext")!
@@ -37,8 +37,9 @@ test("both scenes share one WebGL context", async ({ page }) => {
   });
   await page.goto("/");
   await waitForModel(page, "orbit");
-  // The journey scene shares the canvas: loading it must not open a second context.
+  // The other scenes share the canvas: loading them must not open a second context.
   await waitForModel(page, "journey");
+  await waitForModel(page, "reveal");
   const live = await page.evaluate(
     () =>
       [...(window as unknown as { glCanvases: Set<HTMLCanvasElement> }).glCanvases].filter(
