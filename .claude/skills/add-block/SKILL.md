@@ -33,4 +33,4 @@ Create `packages/blocks/<name>/`, where `<name>` is the type with a hyphen: `con
 - UI primitives come from `packages/ui`. Colours come from theme variables (`bg-background`, `text-muted-foreground`, `bg-primary`), never hex values.
 - No data fetching in a block, and no imports from `apps/`.
 - 3D and scroll blocks also follow `scroll-3d-orbit-site`: lazy-load three.js, and give a real no-WebGL and reduced-motion fallback. No GSAP.
-- Thumbnails and richer inspector controls wait for Phase 2.
+- Thumbnail: after the block has demo copy, run `npm run build` then `npm run thumbnails`, and add the block to `packages/blocks/thumbnails.ts` (a test fails until both are done). Richer inspector controls wait for Phase 2.

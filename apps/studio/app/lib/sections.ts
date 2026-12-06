@@ -1,15 +1,22 @@
 import { blockLabels, blocks } from "@site-builder/blocks";
+import { thumbnails } from "@site-builder/blocks/thumbnails";
 import type { Section, SiteDocument } from "@site-builder/schema";
 
 /** A block the picker can add. */
 export interface BlockChoice {
   type: string;
   label: string;
+  /** Image URL of the block's demo section. */
+  thumbnail: string;
 }
 
 /** Every registered block, by display name. */
 export const blockChoices: BlockChoice[] = blocks
-  .map(({ type }) => ({ type, label: blockLabels[type] ?? type }))
+  .map(({ type }) => ({
+    type,
+    label: blockLabels[type] ?? type,
+    thumbnail: thumbnails[type] ?? "",
+  }))
   .sort((a, b) => a.label.localeCompare(b.label));
 
 /** The one place a new section's id is made: unique in the document, readable in a URL or a log. */

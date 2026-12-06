@@ -21,6 +21,7 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "prepare": "husky",
     "poster": "node e2e/poster.ts",
+    "thumbnails": "node e2e/thumbnails.ts",
     "e2e": "npm run build && playwright test -c e2e"
   },
   "lint-staged": {
