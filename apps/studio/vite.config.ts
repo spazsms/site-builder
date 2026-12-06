@@ -1,0 +1,32 @@
+import { reactRouter } from "@react-router/dev/vite";
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
+import blank from "../../templates/blank.json" with { type: "json" };
+
+export default defineConfig({
+  plugins: [
+    tailwindcss(),
+    reactRouter(),
+    {
+      // Dev only: serves /api/sites/:id/draft from files in .data/, starting from templates/blank.json.
+      // A build is static; in production /api comes from a backend (Phase 3).
+      name: "site-builder:dev-data",
+      async configureServer(server) {
+        // Loaded through Vite, not imported: the config loader runs workspace packages natively,
+        // and Node cannot resolve their extensionless TypeScript imports.
+        const { createJsonFileProvider, createSiteDataMiddleware } = (await server.ssrLoadModule(
+          "@site-builder/sdk/node",
+        )) as typeof import("@site-builder/sdk/node");
+        const provider = createJsonFileProvider({
+          dir: fileURLToPath(new URL("./.data", import.meta.url)),
+          documents: [blank],
+        });
+        // The middleware answers its own errors, so the returned promise never rejects.
+        const middleware = createSiteDataMiddleware(provider);
+        server.middlewares.use((req, res, next) => void middleware(req, res, next));
+      },
+    },
+  ],
+  server: { port: 3001, strictPort: true },
+});

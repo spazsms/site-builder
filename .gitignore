@@ -21,3 +21,6 @@ playwright-report/
 
 # Internal training deck: kept local, not published
 .claude/skills/git-workflow/references/git-github-presentation.pdf
+
+# Studio dev drafts (json-file adapter)
+.data/

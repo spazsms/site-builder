@@ -1,0 +1,49 @@
+@import "@site-builder/ui/theme.css";
+
+/* Packages whose Tailwind classes the studio renders (the ui package scans itself). */
+@source "../../../packages/ui/src";
+
+/* Studio design tokens from docs/design/README.md (shadcn "zinc"), on shadcn's variable names. */
+:root {
+  --background: #fafafa;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #dc2626;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: #2563eb;
+  --radius: 0.5rem;
+  /* shortcut: Inter is named but not loaded, so it falls back to the system font. Load it when
+     the studio gets its fonts (Phase 5 polish). */
+  --site-font-body: Inter, system-ui, sans-serif;
+  --site-font-heading: Inter, system-ui, sans-serif;
+}
+
+/* Selection, editing and status colours that shadcn has no variable for. */
+@theme {
+  --color-selection: #2563eb;
+  --color-selection-tint: #eff6ff;
+  --color-selection-strong: #1d4ed8;
+  --color-selection-row: #dbeafe;
+  --color-success: #166534;
+  --color-success-tint: #dcfce7;
+  --color-success-dot: #16a34a;
+  --color-preview: #f4f4f5;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+}

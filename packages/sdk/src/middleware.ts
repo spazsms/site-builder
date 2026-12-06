@@ -9,7 +9,7 @@ type Next = () => void;
 class PayloadTooLarge extends Error {}
 class BadRequest extends Error {}
 
-/** The `GET/PUT {base}/sites/:id/draft` and `GET {base}/me` routes of the REST contract (docs/PLAN.md). */
+/** The `GET {base}/sites/:id/published`, `GET/PUT {base}/sites/:id/draft` and `GET {base}/me` routes of the REST contract (docs/PLAN.md). */
 export function createSiteDataMiddleware(
   provider: SiteDataProvider,
   options: { base?: string; maxBytes?: number } = {},
@@ -51,6 +51,12 @@ export function createSiteDataMiddleware(
       if (req.method !== "GET") return methodNotAllowed(res, "GET");
       const me = await provider.me();
       return me ? send(res, 200, "application/json", me) : problem(res, 401, "Not signed in");
+    }
+    const published = /^\/sites\/([^/]+)\/published$/.exec(route);
+    if (published) {
+      if (req.method !== "GET") return methodNotAllowed(res, "GET");
+      const doc = await provider.getPublishedSite(decodeURIComponent(published[1]!));
+      return send(res, 200, "application/json", doc);
     }
     const match = /^\/sites\/([^/]+)\/draft$/.exec(route);
     if (!match) return problem(res, 404, "Not found");
