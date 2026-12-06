@@ -1,8 +1,19 @@
 export { damp, SMOOTHING, type Smoothing } from "./damp.ts";
 export { loadModel, parseModel } from "./loadModel.ts";
 export { Model } from "./Model.tsx";
+export { JourneyScene } from "./JourneyScene.tsx";
 export { MODEL_SIZE, normalizeModel } from "./normalize.ts";
 export { OrbitScene } from "./OrbitScene.tsx";
+export {
+  buildRoute,
+  chaseCamera,
+  dampJourney,
+  journeyGoal,
+  type ChaseOffset,
+  type JourneyMilestone,
+  type JourneyPose,
+} from "./rigs/journey.ts";
+export { JourneyRig } from "./rigs/JourneyRig.tsx";
 export {
   cameraPosition,
   dampPose,

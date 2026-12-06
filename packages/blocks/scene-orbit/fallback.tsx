@@ -1,5 +1,5 @@
 import { useAsset, type BlockProps } from "@site-builder/renderer";
-import { Card } from "./card";
+import { Card } from "../scene-shared";
 import type { Props } from "./schema";
 
 /** The poster and every viewpoint as a readable list: no WebGL, no motion, no script needed. */

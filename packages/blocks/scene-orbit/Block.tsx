@@ -6,65 +6,16 @@ import {
   type BlockProps,
   type DeviceTier,
 } from "@site-builder/renderer";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type RefObject,
-} from "react";
-import { Card } from "./card";
+import { Suspense, useCallback, useRef, useState, type ComponentProps } from "react";
+import { Card, lazyScene, NEAR, pixelRatio, STEP, useNear } from "../scene-shared";
 import { Fallback } from "./fallback";
 import type { Props } from "./schema";
 
-/** Viewport heights of scrolling from one station to the next. */
-const STEP = 1.2;
-/** How near a station, in stations, its card shows while the camera moves. */
-const NEAR = 0.35;
-
 type Scene = typeof import("./scene").OrbitScene;
 
-/** Stands in for the scene when its code cannot be fetched. */
-function LoadFailed({ onError }: ComponentProps<Scene>) {
-  useEffect(() => onError?.(), [onError]);
-  return <></>;
-}
-
-const OrbitScene = lazy(() =>
-  import("./scene").then(
-    (module) => ({ default: module.OrbitScene }),
-    (error: unknown) => {
-      console.warn("The 3D scene could not be loaded", error);
-      return { default: LoadFailed };
-    },
-  ),
+const OrbitScene = lazyScene<ComponentProps<Scene>>(() =>
+  import("./scene").then((module) => module.OrbitScene),
 );
-
-/** True once the section has come within a screen of view. */
-function useNear(track: RefObject<Element | null>): boolean {
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        observer.disconnect();
-        setNear(true);
-      },
-      { rootMargin: "100% 0px" },
-    );
-    observer.observe(track.current!);
-    return () => observer.disconnect();
-  }, [track]);
-  return near;
-}
-
-function pixelRatio(tier: DeviceTier): number | [number, number] {
-  if (tier === "light") return 1;
-  return [1, window.innerWidth < 768 ? 1.5 : 2];
-}
 
 function Tour({
   id,

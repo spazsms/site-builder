@@ -5,7 +5,10 @@ import { waitForModel } from "./site.ts";
 for (const path of ["/", "/specs", "/contact"]) {
   test(`${path} has no serious or critical accessibility violations`, async ({ page }) => {
     await page.goto(path);
-    if (path === "/") await waitForModel(page, "orbit");
+    if (path === "/") {
+      await waitForModel(page, "orbit");
+      await waitForModel(page, "journey");
+    }
     const { violations } = await new AxeBuilder({ page }).analyze();
     const serious = violations.filter(
       ({ impact }) => impact === "serious" || impact === "critical",

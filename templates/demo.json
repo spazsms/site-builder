@@ -149,6 +149,58 @@
           }
         },
         {
+          "id": "journey",
+          "type": "scene.journey",
+          "props": {
+            "model": { "assetId": "ast_kestrel" },
+            "route": [
+              [-6, 1.5, 6],
+              [-2, 2.5, -4],
+              [4, 3.5, -14],
+              [2, 2, -24],
+              [0, 0.6, -32]
+            ],
+            "milestones": [
+              {
+                "at": 0,
+                "side": "left",
+                "label": "Take off",
+                "eyebrow": "Take off",
+                "heading": "Lifts off level",
+                "body": "Kestrel climbs straight up with the camera already level."
+              },
+              {
+                "at": 0.35,
+                "side": "right",
+                "label": "Guarded rotors",
+                "eyebrow": "Guarded rotors",
+                "heading": "Blades stay covered",
+                "body": "The guards stay on for the whole flight, so a close pass is not a worry."
+              },
+              {
+                "at": 0.7,
+                "side": "left",
+                "label": "Steady horizon",
+                "eyebrow": "Steady horizon",
+                "heading": "The horizon stays put",
+                "body": "The gimbal keeps the picture level through every turn."
+              },
+              {
+                "at": 1,
+                "side": "right",
+                "label": "Landing",
+                "eyebrow": "Landing",
+                "heading": "Down on the pad",
+                "body": "Swap the battery in moments, then fold it flat for the bag."
+              }
+            ],
+            "camera": { "back": 7, "up": 2.5 },
+            "hold": 0.3,
+            "smoothing": "medium",
+            "fallbacks": { "poster": true, "reducedMotionCut": true }
+          }
+        },
+        {
           "id": "features",
           "type": "content.features",
           "props": {
