@@ -1,4 +1,5 @@
 import { useDraft, useMe, draftOptions, meOptions } from "@site-builder/sdk/react";
+import { EditorLayout } from "../components/editor-layout";
 import { TopBar } from "../components/top-bar";
 import { provider, queryClient, SITE_ID } from "../lib/data";
 
@@ -18,10 +19,14 @@ export default function Editor() {
   // shortcut: the first page stands in for the current page until selection exists (step 7).
   const page = doc.pages[0]!;
   return (
-    <TopBar
-      siteName={doc.site.name}
-      pageName={page.path === "/" ? "Home" : page.path}
-      me={me ?? null}
+    <EditorLayout
+      top={
+        <TopBar
+          siteName={doc.site.name}
+          pageName={page.path === "/" ? "Home" : page.path}
+          me={me ?? null}
+        />
+      }
     />
   );
 }

@@ -36,7 +36,7 @@ export function TopBar({
   me: { user: User; role: Role } | null;
 }) {
   return (
-    <header className="flex h-14 items-center gap-3 border-b bg-card px-4">
+    <header className="flex min-h-14 flex-wrap items-center gap-3 border-b bg-card px-4 py-2">
       <div className="flex min-w-0 items-center gap-2.5">
         <div className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Box className="size-4" aria-hidden="true" />
@@ -51,7 +51,7 @@ export function TopBar({
         </span>
         <span className="truncate text-muted-foreground">{pageName}</span>
       </div>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex flex-wrap items-center gap-1">
         {/* Undo and redo come alive with the editor store (step 7). */}
         <Hint label="Undo">
           <Button variant="ghost" size="icon" aria-label="Undo" disabled>
