@@ -12,6 +12,7 @@ const show = (
       <TopBar
         siteName="Kestrel"
         pageName="Home"
+        accent="#ff4a3d"
         me={me}
         canUndo={history.canUndo ?? false}
         canRedo={history.canRedo ?? false}
@@ -31,6 +32,11 @@ describe("TopBar", () => {
     expect(screen.getByText("Home")).toBeDefined();
     expect(screen.getByText("MR")).toBeDefined();
     expect(screen.getByText("admin")).toBeDefined();
+  });
+
+  it("shows the site's accent colour in the site badge", () => {
+    show(null);
+    expect(screen.getByTestId("accent-swatch").style.backgroundColor).toBe("rgb(255, 74, 61)");
   });
 
   it("disables what later steps wire up, and labels the icon buttons", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "../../../../templates/demo.json";
 import { useEditor } from "./editor-store";
 import type { SiteDocument } from "@site-builder/schema";
@@ -39,6 +39,41 @@ describe("editor store", () => {
     state().redo();
     state().redo();
     expect(state().doc!.site.name).toBe("Two");
+  });
+
+  it("merges edits of one group into one undo step, and keeps other groups apart", () => {
+    const type = (name: string, group?: string) =>
+      state().edit((d) => {
+        d.site.name = name;
+      }, group);
+    type("A", "name");
+    type("Ab", "name");
+    type("Abc", "name");
+    expect(history().pastStates).toHaveLength(1);
+    type("Other", "tagline");
+    type("Plain");
+    expect(history().pastStates).toHaveLength(3);
+    state().undo();
+    state().undo();
+    expect(state().doc!.site.name).toBe("Abc");
+    state().undo();
+    expect(state().doc!.site.name).toBe(doc.site.name);
+  });
+
+  it("does not merge a group edit made after an undo, or after a pause", () => {
+    const type = (name: string) =>
+      state().edit((d) => {
+        d.site.name = name;
+      }, "name");
+    type("A");
+    state().undo();
+    type("B");
+    expect(history().pastStates).toHaveLength(1);
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 5000);
+    type("C");
+    vi.useRealTimers();
+    expect(history().pastStates).toHaveLength(2);
   });
 
   it("drops the redo steps when a new edit follows an undo", () => {

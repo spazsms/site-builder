@@ -2,6 +2,7 @@
 
 /* Packages whose Tailwind classes the studio renders (the ui package scans itself). */
 @source "../../../packages/ui/src";
+@source "../../../packages/editor-kit/src";
 
 /* Studio design tokens from docs/design/README.md (shadcn "zinc"), on shadcn's variable names. */
 :root {

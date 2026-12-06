@@ -4,9 +4,11 @@ import type { Props } from "./schema";
 export const inspector: Inspector<Props> = {
   label: "Hero",
   fields: {
-    eyebrow: { label: "Eyebrow" },
-    title: { label: "Title" },
+    eyebrow: { label: "Eyebrow", help: "A short line above the heading." },
+    title: { label: "Heading", help: "The page's main heading." },
     body: { label: "Text" },
-    actions: { label: "Buttons" },
+    actions: { label: "Buttons", itemLabel: "Button" },
+    "actions.label": { label: "Button text" },
+    "actions.href": { label: "Link", help: "A web address or a path such as /specs." },
   },
 };

@@ -1,5 +1,6 @@
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { EditorLayout } from "../components/editor-layout";
+import { InspectorPane } from "../components/inspector-pane";
 import { PreviewPane } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
@@ -14,6 +15,7 @@ import {
   moveSection,
   newSectionId,
   removeSection,
+  setSectionProps,
 } from "../lib/sections";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
@@ -52,6 +54,7 @@ export default function Editor() {
         <TopBar
           siteName={doc.site.name}
           pageName={pageName}
+          accent={doc.theme.colors.accent}
           me={me ?? null}
           canUndo={canUndo}
           canRedo={canRedo}
@@ -102,6 +105,28 @@ export default function Editor() {
           onSelect={selectSection}
           onSelectViewpoint={selectViewpoint}
           previewOrigin={PREVIEW_ORIGIN}
+        />
+      }
+      right={
+        <InspectorPane
+          section={section}
+          theme={doc.theme}
+          page={page}
+          onChange={(id, props, group) =>
+            edit((draft) => setSectionProps(draft, page.id, id, props), `${id}:${group}`)
+          }
+          onChangeTheme={(theme, group) =>
+            edit((draft) => {
+              draft.theme = theme;
+            }, `theme:${group}`)
+          }
+          onChangeSeo={(seo, group) =>
+            edit((draft) => {
+              const target = draft.pages.find((p) => p.id === page.id);
+              if (target) target.seo = seo;
+            }, `seo:${page.id}:${group}`)
+          }
+          onShowSite={() => selectSection(null)}
         />
       }
     />

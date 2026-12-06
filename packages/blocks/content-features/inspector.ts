@@ -5,7 +5,9 @@ export const inspector: Inspector<Props> = {
   label: "Features",
   fields: {
     heading: { label: "Heading" },
-    intro: { label: "Intro" },
-    items: { label: "Features" },
+    intro: { label: "Introduction" },
+    items: { label: "Features", itemLabel: "Feature" },
+    "items.title": { label: "Title" },
+    "items.body": { label: "Text" },
   },
 };
