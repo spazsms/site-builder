@@ -85,14 +85,18 @@ test("reorders sections with the keyboard and undoes it", async ({ page, request
   const added = ["Hero", "FAQ", "Call to action"];
   expect(await order(page)).toEqual(added);
 
-  // Space picks up, arrows move, Space drops (the handle is the only activator). It takes two
-  // Downs to move one place, as step 14 found, and a pause lets dnd-kit measure the rows.
+  // Space picks up, arrows move, Space drops (the handle is the only activator). How many Downs
+  // move one place depends on when dnd-kit has measured the rows (two locally, one on CI), so press
+  // until its own announcement says Hero is over position 2, and drop there.
   await page.getByRole("button", { name: "Reorder Hero" }).focus();
   await page.keyboard.press("Space");
-  await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(300);
-  await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(300);
+  const announced = page.locator('[id^="DndLiveRegion"]');
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(300);
+    if ((await announced.textContent()) === "Hero is over position 2 of 3.") break;
+  }
+  await expect(announced).toHaveText("Hero is over position 2 of 3.");
   await page.keyboard.press("Space");
   await expect.poll(() => order(page)).toEqual(["FAQ", "Hero", "Call to action"]);
 
