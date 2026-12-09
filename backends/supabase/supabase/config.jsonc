@@ -466,6 +466,10 @@
     "secrets": {
       // Asset URLs point here; inside the stack SUPABASE_URL is the internal gateway.
       "PUBLIC_SUPABASE_URL": "http://127.0.0.1:54321",
+      // The asset pipeline container that `npm run start` runs on the stack's network. Local only:
+      // a hosted project sets its own secrets. Without both, uploads are stored as sent.
+      "ASSET_PIPELINE_URL": "http://site-builder-asset-pipeline:8080",
+      "ASSET_PIPELINE_TOKEN": "local-only-pipeline-token",
     },
   },
 

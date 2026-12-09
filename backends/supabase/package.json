@@ -6,12 +6,14 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "start": "npm run build:functions && supabase start -x realtime,studio,imgproxy,vector,logflare,supavisor,mailpit,postgres-meta",
-    "stop": "supabase stop",
+    "start": "npm run build:functions && supabase start -x realtime,studio,imgproxy,vector,logflare,supavisor,mailpit,postgres-meta && npm run pipeline:start",
+    "stop": "npm run pipeline:stop && supabase stop",
     "reset": "supabase db reset",
     "test:db": "supabase test db",
     "schema:migration": "SCHEMA_MIGRATION=write vitest run src/document-schema.test.ts",
-    "build:functions": "rolldown -c rolldown.config.ts"
+    "build:functions": "rolldown -c rolldown.config.ts",
+    "pipeline:start": "sh scripts/pipeline.sh start",
+    "pipeline:stop": "sh scripts/pipeline.sh stop"
   },
   "dependencies": {
     "@site-builder/contract": "0.0.0",

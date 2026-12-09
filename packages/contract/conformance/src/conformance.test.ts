@@ -42,6 +42,7 @@ if (adapter === "supabase") {
       anonKey,
       siteId: process.env.CONFORMANCE_SITE_ID,
       formLimit: formLimit ?? 10,
+      pipeline: process.env.CONFORMANCE_PIPELINE !== "off",
     }),
   );
 } else if (adapter === "rest" && baseUrl) {
@@ -52,6 +53,7 @@ if (adapter === "supabase") {
       tokens: perRole("CONFORMANCE_TOKEN"),
       userIds: perRole("CONFORMANCE_USER"),
       formLimit,
+      pipeline: process.env.CONFORMANCE_PIPELINE === "on",
     }),
   );
 } else {

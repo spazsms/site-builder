@@ -18,16 +18,21 @@ export default defineConfig({
         const { createJsonFileProvider, createSiteDataMiddleware } = (await server.ssrLoadModule(
           "@site-builder/sdk/node",
         )) as typeof import("@site-builder/sdk/node");
+        const { optimiseFile } = (await server.ssrLoadModule(
+          "@site-builder/asset-pipeline",
+        )) as typeof import("@site-builder/asset-pipeline");
         const provider = createJsonFileProvider({
           // STUDIO_DATA_DIR lets the e2e run keep its drafts apart from yours.
           dir: process.env.STUDIO_DATA_DIR ?? fileURLToPath(new URL("./.data", import.meta.url)),
           documents: [blank],
           // The site's public folder, so the preview (and a build of the site) serves uploads at
-          // /uploads/<file>. Phase 4's asset pipeline replaces this.
+          // /uploads/<file>.
           uploads: {
             dir: fileURLToPath(new URL("../site/public/uploads", import.meta.url)),
             url: "/uploads",
           },
+          // Models and images are compressed in this process, as the pipeline service would.
+          optimise: optimiseFile,
         });
         // The middleware answers its own errors, so the returned promise never rejects.
         const middleware = createSiteDataMiddleware(provider);

@@ -37,7 +37,14 @@ interface Doc {
   }[];
   assets: Record<
     string,
-    { kind: string; url: string; poster?: string; bytes: number; license?: string }
+    {
+      kind: string;
+      url: string;
+      poster?: string;
+      bytes: number;
+      originalBytes: number;
+      license?: string;
+    }
   >;
 }
 
@@ -83,7 +90,9 @@ async function comparable(doc: Doc) {
     pages,
     models: Object.values(doc.assets)
       .filter((asset) => asset.kind === "model")
-      .map(({ kind, bytes, poster, license }) => ({ kind, bytes, poster: !!poster, license })),
+      // Sizes are not compared: the pipeline compresses an upload again, so `bytes` differs from
+      // the demo's. The test checks what was uploaded (`originalBytes`) separately.
+      .map(({ kind, poster, license }) => ({ kind, poster: !!poster, license })),
     // Uploaded SVGs are rewritten by the sanitiser, so their bytes differ from the demo's files.
     images: Object.values(doc.assets).filter((asset) => asset.kind === "image").length,
   };
@@ -216,6 +225,11 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
   await expect(saveBadge(page)).toHaveText("Draft saved", { timeout: 20_000 });
   const saved = (await readDraft(request)) as Doc;
   expect(await comparable(saved)).toEqual(await comparable(rebuilt));
+  // The studio uploaded the demo's model; the pipeline kept it a GLB no larger than it was.
+  const uploadedModel = Object.values(saved.assets).find((asset) => asset.kind === "model")!;
+  const demoModel = Object.values(rebuilt.assets).find((asset) => asset.kind === "model")!;
+  expect(uploadedModel.originalBytes).toBe(demoModel.bytes);
+  expect(uploadedModel.bytes).toBeLessThanOrEqual(uploadedModel.originalBytes);
 
   // Renders: the preview shows the same words, section by section, as the demo does. Reduced
   // motion first, so counters and split text show their final text.

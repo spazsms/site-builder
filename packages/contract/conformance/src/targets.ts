@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RoleSchema } from "@site-builder/contract";
 import type { Member, Role } from "@site-builder/contract";
+import { optimiseFile } from "@site-builder/asset-pipeline";
 import { createMemoryProvider, createRestProvider } from "@site-builder/sdk";
 import { createJsonFileProvider, createSiteDataMiddleware } from "@site-builder/sdk/node";
 import { createSupabaseProvider, rpc } from "@site-builder/sdk/supabase";
@@ -22,6 +23,7 @@ const userId = (role: Role) => `conformance-${role}`;
 
 function local(name: string, provider: LocalProvider): ConformanceTarget {
   return {
+    pipeline: true,
     name,
     siteId: blank.site.id,
     as: (role) => provider.as(role ? { id: userId(role), name: `Conformance ${role}` } : null),
@@ -31,14 +33,20 @@ function local(name: string, provider: LocalProvider): ConformanceTarget {
 }
 
 export const memoryTarget = () =>
-  local("memory", createMemoryProvider([blank], { members: SEED_MEMBERS }));
+  local("memory", createMemoryProvider([blank], { members: SEED_MEMBERS, optimise: optimiseFile }));
 
 export async function jsonFileTarget() {
   const dir = await mkdtemp(join(tmpdir(), "conformance-"));
   const uploads = { dir: join(dir, "uploads"), url: "/uploads" };
   return local(
     "json-file",
-    createJsonFileProvider({ dir, documents: [blank], uploads, members: SEED_MEMBERS }),
+    createJsonFileProvider({
+      dir,
+      documents: [blank],
+      uploads,
+      members: SEED_MEMBERS,
+      optimise: optimiseFile,
+    }),
   );
 }
 
@@ -59,8 +67,10 @@ export function restTarget(options: {
   tokens: Record<Role, string>;
   userIds: Record<Role, string>;
   formLimit?: number;
+  pipeline?: boolean;
 }): ConformanceTarget {
   return {
+    pipeline: options.pipeline,
     name: options.name ?? `rest ${options.baseUrl}`,
     siteId: options.siteId,
     as: (role) =>
@@ -85,6 +95,7 @@ export async function devServerTarget() {
     documents: [blank],
     uploads: { dir: join(dir, "uploads"), url: "/uploads" },
     members: SEED_MEMBERS,
+    optimise: optimiseFile,
   });
   const formLimit = 3;
   const middleware = createSiteDataMiddleware(provider, {
@@ -109,6 +120,7 @@ export async function devServerTarget() {
     tokens: byRole,
     userIds: byRole,
     formLimit,
+    pipeline: true,
   });
 }
 
@@ -121,6 +133,8 @@ export async function supabaseTarget(options: {
   anonKey: string;
   siteId?: string;
   formLimit?: number;
+  /** The stack runs the asset pipeline (`npm run start -w backends/supabase` does). */
+  pipeline?: boolean;
 }): Promise<ConformanceTarget> {
   const client = () =>
     createClient(options.url, options.anonKey, {
@@ -151,5 +165,6 @@ export async function supabaseTarget(options: {
     userId: (role) => byRole[role].id,
     reset: () => rpc(anonymous, "test_reset"),
     formLimit: options.formLimit,
+    pipeline: options.pipeline,
   };
 }
