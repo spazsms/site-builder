@@ -7,6 +7,7 @@ import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
 import { MembersPanel } from "../components/members-panel";
 import { PreviewPane, type PreviewHandle } from "../components/preview-pane";
+import { PublishDialog } from "../components/publish-dialog";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
 import { auth, provider, queryClient, SITE_ID } from "../lib/data";
@@ -56,6 +57,9 @@ export default function Editor() {
   const autosave = useAutosave(SITE_ID);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  // The document as last published from here: while it is still open unedited, the badge says so.
+  const [publishedDoc, setPublishedDoc] = useState<unknown>(null);
   const preview = useRef<PreviewHandle>(null);
   // Why the last Add did nothing; cleared by the next one.
   const [notice, setNotice] = useState<string | null>(null);
@@ -94,7 +98,9 @@ export default function Editor() {
             siteName={doc.site.name}
             pageName={pageName}
             accent={doc.theme.colors.accent}
-            saveStatus={autosave.status}
+            saveStatus={
+              autosave.status === "saved" && doc === publishedDoc ? "published" : autosave.status
+            }
             me={me ?? null}
             canUndo={canUndo}
             canRedo={canRedo}
@@ -102,6 +108,7 @@ export default function Editor() {
             onRedo={redo}
             onOpenMedia={() => setMediaOpen(true)}
             onOpenMembers={() => setMembersOpen(true)}
+            onPublish={() => setPublishOpen(true)}
             onSignOut={
               auth
                 ? async () => {
@@ -288,6 +295,15 @@ export default function Editor() {
       <MediaLibrary open={mediaOpen} onOpenChange={setMediaOpen} />
       {me && can(role, "members") && (
         <MembersPanel open={membersOpen} onOpenChange={setMembersOpen} siteId={SITE_ID} me={me} />
+      )}
+      {can(role, "publish") && (
+        <PublishDialog
+          open={publishOpen}
+          onOpenChange={setPublishOpen}
+          siteId={SITE_ID}
+          flush={autosave.flush}
+          onPublished={() => setPublishedDoc(useEditor.getState().doc)}
+        />
       )}
       <ConflictDialog
         open={autosave.status === "conflict"}

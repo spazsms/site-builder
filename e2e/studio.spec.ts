@@ -143,3 +143,26 @@ test("screenshot of the editor", async ({ page, request }, info) => {
   // Saved for a person to look at (CI uploads them); not compared pixel by pixel.
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-editor.png`, fullPage: true });
 });
+
+test("saves pending edits, shows the diff and publishes", async ({ page, request }) => {
+  desktopOnly();
+  await resetDraft(request, blank);
+  await page.goto("/");
+  await addSection(page, "content.hero");
+  await page.getByLabel("Heading", { exact: true }).fill("Published from the studio");
+  // Publish at once: the dialog saves the pending edit before it compares.
+  await expect(saveBadge(page)).toHaveText("Unsaved changes");
+  await page.getByRole("button", { name: "Publish" }).click();
+  const dialog = page.getByRole("dialog", { name: "Publish" });
+  await expect(dialog.getByText(/^Added: .*Hero/)).toBeVisible();
+  await dialog.getByLabel("Note (optional)").fill("First hero");
+  await page.screenshot({ path: `${SHOTS}/studio-publish-dialog.png` });
+  await dialog.getByRole("button", { name: "Publish" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(saveBadge(page)).toHaveText("Published");
+
+  // Unchanged since: nothing to publish.
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(dialog.getByText(/Nothing to publish/)).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Publish" })).toBeDisabled();
+});

@@ -1,11 +1,18 @@
 import { ConflictError } from "@site-builder/sdk";
-import { useDraft, useRefreshDraft, useSaveDraft } from "@site-builder/sdk/react";
-import { useCallback, useEffect, useState } from "react";
+import type { SiteDataProvider } from "@site-builder/sdk";
+import { siteKeys, useDraft, useRefreshDraft, useSaveDraft } from "@site-builder/sdk/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor } from "./editor-store";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "conflict" | "error";
 
 export const AUTOSAVE_MS = 3000;
+
+/** How `flush` ended: saved (or nothing to save), a stale etag (the conflict dialog opens), or another failure. */
+export type FlushResult = "saved" | "conflict" | "error";
+
+type Draft = Awaited<ReturnType<SiteDataProvider["getDraft"]>>;
 
 /**
  * Saves the open document a few seconds after the last edit, with the etag of the last save.
@@ -20,27 +27,42 @@ export function useAutosave(siteId: string, delay = AUTOSAVE_MS) {
   const [conflict, setConflict] = useState(false);
   // The document whose save failed, so one failure does not loop; the next edit tries again.
   const [failed, setFailed] = useState<unknown>(null);
-  const { mutate } = save;
+  const { mutateAsync } = save;
+  const client = useQueryClient();
+  // Saves run one after another, so a flush never races the timer's save with the same etag.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const dirty = !!doc && !!draft && doc !== draft.doc;
   const retry = dirty && !conflict && !save.isPending && failed !== doc;
 
+  /** Saves the store's current document with the cached etag, after any save already running. */
+  const flush = useCallback((): Promise<FlushResult> => {
+    const next = queue.current.then(async (): Promise<FlushResult> => {
+      const current = useEditor.getState().doc;
+      const cached = client.getQueryData<Draft>(siteKeys.draft(siteId));
+      if (!current || !cached || current === cached.doc) return "saved";
+      try {
+        await mutateAsync({ doc: current, etag: cached.etag });
+        setFailed(null);
+        return "saved";
+      } catch (error) {
+        if (error instanceof ConflictError) {
+          setConflict(true);
+          return "conflict";
+        }
+        setFailed(current);
+        return "error";
+      }
+    });
+    queue.current = next;
+    return next;
+  }, [client, siteId, mutateAsync]);
+
   useEffect(() => {
-    if (!retry || !doc || !draft) return;
-    const timer = setTimeout(() => {
-      mutate(
-        { doc, etag: draft.etag },
-        {
-          onSuccess: () => setFailed(null),
-          onError: (error) => {
-            if (error instanceof ConflictError) setConflict(true);
-            else setFailed(doc);
-          },
-        },
-      );
-    }, delay);
+    if (!retry) return;
+    const timer = setTimeout(() => void flush(), delay);
     return () => clearTimeout(timer);
-  }, [retry, doc, draft, delay, mutate]);
+  }, [retry, doc, delay, flush]);
 
   // The browser's own prompt: there is no custom text any more, only the need to ask.
   useEffect(() => {
@@ -92,6 +114,10 @@ export function useAutosave(siteId: string, delay = AUTOSAVE_MS) {
           : "saved";
   return {
     status,
+    flush: useCallback(
+      (): Promise<FlushResult> => (conflict ? Promise.resolve("conflict") : flush()),
+      [conflict, flush],
+    ),
     reload,
     keepMine,
     resolving: refresh.isPending || save.isPending,

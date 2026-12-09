@@ -12,6 +12,7 @@ const show = (
     onRedo?: () => void;
     onOpenMedia?: () => void;
     onOpenMembers?: () => void;
+    onPublish?: () => void;
   } = {},
 ) =>
   render(
@@ -28,6 +29,7 @@ const show = (
         onRedo={history.onRedo ?? (() => {})}
         onOpenMedia={history.onOpenMedia ?? (() => {})}
         onOpenMembers={history.onOpenMembers ?? (() => {})}
+        onPublish={history.onPublish ?? (() => {})}
       />
     </TooltipProvider>,
   );
@@ -51,9 +53,16 @@ describe("TopBar", () => {
 
   it("disables what later steps wire up, and labels the icon buttons", () => {
     show({ user: { id: "u1", name: "Maya Reed" }, role: "owner" });
-    for (const name of ["Undo", "Redo", "Preview", "Publish"]) {
+    for (const name of ["Undo", "Redo", "Preview"]) {
       expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     }
+  });
+
+  it("opens the publish dialog", () => {
+    const onPublish = vi.fn();
+    show({ user: { id: "u1", name: "Maya Reed" }, role: "admin" }, { onPublish });
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(onPublish.mock.calls.length).toBe(1);
   });
 
   it.each([

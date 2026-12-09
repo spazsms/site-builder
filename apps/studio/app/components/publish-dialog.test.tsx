@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { createMemoryProvider } from "@site-builder/sdk";
+import type { SiteDocument } from "@site-builder/schema";
+import { ApiError } from "@site-builder/sdk";
+import type { SiteDataProvider } from "@site-builder/sdk";
+import { createQueryClient, draftOptions, SiteDataRoot } from "@site-builder/sdk/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import blank from "../../../../templates/blank.json";
+import { useEditor } from "../lib/editor-store";
+import { useAutosave } from "../lib/use-autosave";
+import { describeDiff, PublishDialog } from "./publish-dialog";
+
+const id = blank.site.id;
+const named = (name: string) => ({ ...blank, site: { ...blank.site, name } }) as SiteDocument;
+
+function Harness(props: { onOpenChange: (open: boolean) => void; onPublished: () => void }) {
+  // A long delay: only the dialog's flush saves.
+  const autosave = useAutosave(id, 60_000);
+  return (
+    <PublishDialog
+      open
+      siteId={id}
+      flush={autosave.flush}
+      onOpenChange={props.onOpenChange}
+      onPublished={props.onPublished}
+    />
+  );
+}
+
+/** Opens the draft in the editor, runs `before` (edits, other saves), then shows the dialog. */
+async function show(
+  provider: SiteDataProvider = createMemoryProvider([blank]),
+  before: () => unknown = () => {},
+) {
+  const client = createQueryClient();
+  await client.prefetchQuery(draftOptions(provider, id));
+  useEditor.getState().open(client.getQueryData(draftOptions(provider, id).queryKey)!.doc);
+  await before();
+  const onOpenChange = vi.fn();
+  const onPublished = vi.fn();
+  render(
+    <SiteDataRoot provider={provider} client={client}>
+      <Harness onOpenChange={onOpenChange} onPublished={onPublished} />
+    </SiteDataRoot>,
+  );
+  return { provider, onOpenChange, onPublished };
+}
+
+const rename = (name: string) =>
+  act(() =>
+    useEditor.getState().edit((draft) => {
+      draft.site.name = name;
+    }),
+  );
+const publishButton = () => screen.getByRole("button", { name: "Publish" });
+
+afterEach(cleanup);
+beforeEach(() => useEditor.getState().setRole("owner"));
+
+describe("PublishDialog", () => {
+  it("saves unsaved edits first, shows the diff and publishes with the note", async () => {
+    const { provider, onOpenChange, onPublished } = await show(undefined, () => rename("Renamed"));
+
+    expect(await screen.findByText("Site name or language")).toBeDefined();
+    expect((await provider.getDraft(id)).doc.site.name).toBe("Renamed");
+    fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "Launch" } });
+    fireEvent.click(publishButton());
+
+    await waitFor(() => expect(onPublished).toHaveBeenCalledOnce());
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect((await provider.getPublishedSite(id)).site.name).toBe("Renamed");
+    expect((await provider.listVersions(id))[0]?.note).toBe("Launch");
+  });
+
+  it("says there is nothing to publish and disables Publish when the diff is empty", async () => {
+    await show();
+    expect(await screen.findByText(/Nothing to publish/)).toBeDefined();
+    expect(publishButton()).toHaveProperty("disabled", true);
+  });
+
+  it("shows a server error inline", async () => {
+    const provider = createMemoryProvider([blank]);
+    await provider.saveDraft(id, named("Changed"), "1");
+    const failing: SiteDataProvider = {
+      ...provider,
+      publish: () => Promise.reject(new ApiError(500, { title: "The server is down" })),
+    };
+    const { onPublished } = await show(failing);
+    fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The server is down");
+    expect(onPublished).not.toHaveBeenCalled();
+  });
+
+  it("closes on a conflict so the conflict dialog takes over", async () => {
+    const provider = createMemoryProvider([blank]);
+    const { onOpenChange } = await show(provider, async () => {
+      await provider.saveDraft(id, named("Theirs"), "1");
+      rename("Mine");
+    });
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect((await provider.getPublishedSite(id)).site.name).toBe(blank.site.name);
+  });
+});
+
+describe("describeDiff", () => {
+  it("names sections by their block label, grouped by page", () => {
+    const groups = describeDiff({
+      empty: false,
+      site: false,
+      theme: true,
+      pages: {
+        added: [{ id: "p2", path: "/new" }],
+        removed: [],
+        moved: [],
+        changed: [
+          {
+            id: "p1",
+            path: "/",
+            seo: false,
+            sections: {
+              added: [],
+              removed: [],
+              changed: [{ id: "s1", type: "content.hero" }],
+              moved: [],
+            },
+          },
+        ],
+      },
+      assets: { added: ["a1"], removed: [], changed: [] },
+    });
+    expect(groups).toEqual([
+      { lines: ["Theme", "Page /new added", "1 media file added"] },
+      { page: "Home", lines: [expect.stringMatching(/^Changed: (?!content\.hero)/)] },
+    ]);
+  });
+});
