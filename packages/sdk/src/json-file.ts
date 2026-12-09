@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { IdSchema } from "@site-builder/contract";
 import { migrate } from "@site-builder/schema";
@@ -58,6 +58,21 @@ export function createJsonFileProvider(
     }));
 
   const store: SiteStore = {
+    // Uploaded files stay: the uploads folder may be shared (the site's public folder in dev).
+    async reset() {
+      const kinds = [
+        "draft.json",
+        "published.json",
+        "versions.json",
+        "assets.json",
+        "submissions.jsonl",
+      ];
+      await Promise.all(
+        [...sites.keys()]
+          .filter((siteId) => store.has(siteId))
+          .flatMap((siteId) => kinds.map((kind) => rm(file(siteId, kind), { force: true }))),
+      );
+    },
     has: (siteId) => sites.has(siteId) && IdSchema.safeParse(siteId).success,
     published,
     setPublished: (siteId, doc) => writeJson(file(siteId, "published.json"), doc),

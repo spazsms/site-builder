@@ -10,7 +10,8 @@ export {
   ValidationError,
 } from "./errors";
 export { createMemoryProvider } from "./memory";
-export { createRestProvider } from "./rest";
+export { createRestProvider, errorFrom } from "./rest";
+export type { RestAuth } from "./rest";
 export { MAX_UPLOAD_BYTES, uploadFile } from "./upload";
 export type {
   FormSubmission,
