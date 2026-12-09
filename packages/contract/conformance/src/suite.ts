@@ -1,3 +1,4 @@
+import { Document, NodeIO } from "@gltf-transform/core";
 import { ACCESS, HONEYPOT_FIELD, RoleSchema, allows } from "@site-builder/contract";
 import type { Operation, Role } from "@site-builder/contract";
 import {
@@ -24,11 +25,49 @@ export interface ConformanceTarget {
   userId(role: Role): string;
   /** Back to the seed (`POST /__test/reset` for a REST backend). */
   reset(): Promise<void>;
+  /** The backend runs an asset pipeline: uploaded models and images may come back smaller. Omit when files are stored as sent. */
+  pipeline?: boolean;
   /** Form submissions one client may send before a 429. Omit when the target has no limit (in-process adapters). */
   formLimit?: number;
 }
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+/** A real 1 x 1 PNG: an asset pipeline refuses bytes that only start like one. */
+const PNG = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  ),
+  (c) => c.charCodeAt(0),
+);
+
+/** A GLB that compresses well: a flat grid of 128 x 128 vertices. */
+async function gridModel() {
+  const size = 128;
+  const positions = new Float32Array(size * size * 3);
+  const indices = new Uint32Array((size - 1) * (size - 1) * 6);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) positions.set([x / size, y / size, 0], (y * size + x) * 3);
+  }
+  let at = 0;
+  for (let y = 0; y < size - 1; y++) {
+    for (let x = 0; x < size - 1; x++) {
+      const a = y * size + x;
+      indices.set([a, a + 1, a + size, a + 1, a + size + 1, a + size], at);
+      at += 6;
+    }
+  }
+  const document = new Document();
+  const buffer = document.createBuffer();
+  const primitive = document
+    .createPrimitive()
+    .setAttribute(
+      "POSITION",
+      document.createAccessor().setType("VEC3").setArray(positions).setBuffer(buffer),
+    )
+    .setIndices(document.createAccessor().setType("SCALAR").setArray(indices).setBuffer(buffer));
+  const mesh = document.createMesh().addPrimitive(primitive);
+  document.createScene().addChild(document.createNode().setMesh(mesh));
+  return new NodeIO().writeBinary(document);
+}
 const file = (bytes: Uint8Array | string, name: string, type = "") =>
   new File([typeof bytes === "string" ? bytes : (bytes as BlobPart)], name, { type });
 
@@ -113,8 +152,39 @@ export function describeConformance(target: ConformanceTarget) {
     describe("uploads", () => {
       it("uploads an image, then lists it", async () => {
         const asset = await uploadFile(target.as("editor"), id, file(PNG, "Hero Image.png"));
-        expect(asset).toMatchObject({ kind: "image", bytes: PNG.length, contentType: "image/png" });
+        expect(asset).toMatchObject({
+          kind: "image",
+          originalBytes: PNG.length,
+          contentType: "image/png",
+        });
+        // Without a pipeline the file is stored as sent.
+        if (!target.pipeline) expect(asset.bytes).toBe(PNG.length);
         expect(await target.as("viewer").listAssets(id)).toContainEqual(asset);
+      });
+
+      it.runIf(target.pipeline)("uploads a model and the pipeline makes it smaller", async () => {
+        const model = await gridModel();
+        const asset = await uploadFile(
+          target.as("editor"),
+          id,
+          file(model, "grid.glb", "model/gltf-binary"),
+        );
+        expect(asset).toMatchObject({ kind: "model", originalBytes: model.length });
+        expect(asset.bytes).toBeGreaterThan(0);
+        expect(asset.bytes).toBeLessThan(model.length);
+        expect(await target.as("viewer").listAssets(id)).toContainEqual(asset);
+      });
+
+      it.runIf(target.pipeline)("refuses a GLB the pipeline cannot read with 415", async () => {
+        // The right header, nothing behind it.
+        const broken = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 12, 0, 0, 0]);
+        const error = await uploadFile(
+          owner(),
+          id,
+          file(broken, "broken.glb", "model/gltf-binary"),
+        ).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(UploadError);
+        expect((error as UploadError).status).toBe(415);
       });
 
       it("refuses a file whose bytes are not an accepted type, whatever its name says", async () => {

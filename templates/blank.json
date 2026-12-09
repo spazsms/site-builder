@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "site": { "id": "site_blank", "workspaceId": "ws_1", "name": "Untitled site", "locale": "en" },
   "theme": {
     "colors": { "bg": "#ffffff", "ink": "#111111", "accent": "#2563eb" },

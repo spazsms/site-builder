@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 const id = z.string().min(1).max(100);
 const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Expected a hex colour like #ff4a3d");
@@ -34,7 +34,9 @@ export const AssetSchema = z.object({
   kind: z.enum(["model", "image", "video", "lottie"]),
   url: SafeUrlSchema,
   poster: SafeUrlSchema.optional(),
+  /** Size of the stored file. The size as uploaded is `originalBytes`; the two differ when the asset pipeline compressed it. */
   bytes: z.number().int().nonnegative(),
+  originalBytes: z.number().int().nonnegative(),
   license: z.string().optional(),
 });
 

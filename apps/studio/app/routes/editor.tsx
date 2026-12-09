@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { redirect, useNavigate } from "react-router";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
@@ -8,6 +8,7 @@ import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
 import { MembersPanel } from "../components/members-panel";
 import { PreviewPane, type PreviewHandle } from "../components/preview-pane";
+import { PosterCapture } from "../lib/poster-capture";
 import { PublishDialog } from "../components/publish-dialog";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
@@ -63,6 +64,10 @@ export default function Editor() {
   // The document as last published from here: while it is still open unedited, the badge says so.
   const [publishedDoc, setPublishedDoc] = useState<unknown>(null);
   const preview = useRef<PreviewHandle>(null);
+  const capturePoster = useCallback(
+    () => preview.current?.capturePoster() ?? Promise.resolve(null),
+    [],
+  );
   // Why the last Add did nothing; cleared by the next one.
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -93,7 +98,7 @@ export default function Editor() {
   const section = page.sections.find((candidate) => candidate.id === sectionId) ?? null;
   const pageName = page.path === "/" ? "Home" : page.path;
   return (
-    <>
+    <PosterCapture.Provider value={capturePoster}>
       <EditorLayout
         top={
           <TopBar
@@ -328,6 +333,6 @@ export default function Editor() {
         onReload={() => void autosave.reload()}
         onKeepMine={() => void autosave.keepMine()}
       />
-    </>
+    </PosterCapture.Provider>
   );
 }

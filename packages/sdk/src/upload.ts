@@ -87,3 +87,35 @@ export function prepareUpload(name: string, declaredType: string, bytes: Uint8Ar
     bytes: found.ext === "svg" ? sanitizeSvg(bytes) : bytes,
   };
 }
+
+/**
+ * Compresses a checked file for the web (the asset pipeline). Resolves with the bytes to store and
+ * their type. Throw to refuse the file: an error named `PipelineError`, as the asset pipeline's,
+ * answers 415 with its message.
+ */
+export type OptimiseFile = (file: {
+  kind: "model" | "image";
+  bytes: Uint8Array;
+}) => Promise<{ bytes: Uint8Array; contentType: string }>;
+
+/**
+ * Runs `optimise` on a file from `prepareUpload` and adds `originalBytes`, the size as uploaded.
+ * Without an optimiser the file is stored as sent. An SVG is not optimised: `prepareUpload` rebuilt it.
+ */
+export async function optimiseUpload(
+  file: ReturnType<typeof prepareUpload>,
+  optimise?: OptimiseFile,
+) {
+  const originalBytes = file.bytes.length;
+  if (!optimise || file.contentType === "image/svg+xml") return { ...file, originalBytes };
+  try {
+    const { bytes, contentType } = await optimise({ kind: file.kind, bytes: file.bytes });
+    return { ...file, bytes, contentType, originalBytes };
+  } catch (error) {
+    // By name, so the sdk does not import the pipeline (and its native image library).
+    if (error instanceof Error && error.name === "PipelineError") {
+      throw new UploadError(415, error.message);
+    }
+    throw error;
+  }
+}

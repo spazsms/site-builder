@@ -15,12 +15,12 @@ import { useRef, useState } from "react";
 import {
   addAsset,
   assetName,
-  formatBytes,
   MODEL_BUDGET_BYTES,
   newAssetId,
   overBudget,
   setAssetLicense,
   setAssetPoster,
+  sizeText,
 } from "../lib/assets";
 import { SITE_ID } from "../lib/data";
 import { useEditor } from "../lib/editor-store";
@@ -64,8 +64,9 @@ export function BudgetBadge({ asset }: { asset: Asset }) {
 
 /**
  * Every asset in the open document, with upload. Given `onPick` it is a picker: `kind` narrows the
- * list and what can be uploaded, and each row gets a "Use" button. An upload is stored as sent;
- * the document records it as an asset, so it is an undo step and autosaves like any edit.
+ * list and what can be uploaded, and each row gets a "Use" button. The backend optimises an upload
+ * (when it runs the asset pipeline); the document records the result as an asset, so it is an undo
+ * step and autosaves like any edit.
  */
 export function MediaLibrary({
   open,
@@ -112,8 +113,8 @@ export function MediaLibrary({
         <DialogHeader>
           <DialogTitle>{onPick ? "Choose a file" : "Media library"}</DialogTitle>
           <DialogDescription>
-            Upload a GLB model or a PNG, JPEG or WebP image. Files are stored as uploaded, so keep
-            models under {MODEL_BUDGET_BYTES / 1_000_000} MB.
+            Upload a GLB model or a PNG, JPEG or WebP image. Models and images are optimised when
+            they are uploaded; keep models under {MODEL_BUDGET_BYTES / 1_000_000} MB after that.
           </DialogDescription>
         </DialogHeader>
 
@@ -136,9 +137,10 @@ export function MediaLibrary({
               const file = event.target.files?.[0];
               event.target.value = "";
               if (!file) return;
-              void send(file, ({ kind: uploadedKind, url, bytes }) =>
+              void send(file, ({ kind: uploadedKind, url, bytes, originalBytes }) =>
                 edit(
-                  (doc) => addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes }),
+                  (doc) =>
+                    addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes, originalBytes }),
                   undefined,
                   "media",
                 ),
@@ -177,10 +179,11 @@ export function MediaLibrary({
             {rows.map(([id, asset]) => (
               <li key={id} className="flex flex-wrap items-center gap-3 rounded-lg border p-2.5">
                 <Thumb asset={asset} />
-                <div className="min-w-0 flex-1">
+                {/* A minimum width, so the controls wrap below a long size text instead of squeezing it. */}
+                <div className="min-w-48 flex-1">
                   <p className="truncate text-sm font-medium">{assetName(asset)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {asset.kind} · {formatBytes(asset.bytes)}
+                    {asset.kind} · {sizeText(asset)}
                     {asset.kind === "model" && (asset.poster ? " · poster set" : " · no poster")}
                   </p>
                 </div>

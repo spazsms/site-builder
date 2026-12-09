@@ -29,7 +29,7 @@ import {
   ValidationError,
 } from "./errors";
 import { parseDraft } from "./parse-draft";
-import { prepareUpload } from "./upload";
+import { optimiseUpload, prepareUpload, type OptimiseFile } from "./upload";
 import type { SiteDataProvider } from "./provider";
 
 /** A version with the document it published. */
@@ -69,6 +69,8 @@ export interface ProviderOptions {
   members?: readonly Member[];
   /** Where `createUpload` sends files: `<uploadTarget>/<uploadId>?token=...`. Default `/api/uploads`, the middleware's route. */
   uploadTarget?: string;
+  /** Compresses each model and image `completeUpload` stores. Default: files are stored as sent. */
+  optimise?: OptimiseFile;
 }
 
 /**
@@ -220,12 +222,16 @@ export function createProvider(store: SiteStore, options: ProviderOptions = {}):
           }
           pending.delete(uploadId);
           const { name, contentType } = upload.intent;
-          const file = prepareUpload(name, contentType, upload.bytes);
+          const file = await optimiseUpload(
+            prepareUpload(name, contentType, upload.bytes),
+            options.optimise,
+          );
           const asset: StoredAsset = {
             id: uploadId,
             kind: file.kind,
             url: await store.saveFile!(siteId, file.key, file.bytes),
             bytes: file.bytes.length,
+            originalBytes: file.originalBytes,
             contentType: file.contentType,
             createdAt: now(),
           };

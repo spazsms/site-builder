@@ -11,12 +11,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@gltf-transform/core": "4.5.1",
     "@site-builder/contract": "0.0.0",
     "@site-builder/sdk": "0.0.0",
     "@supabase/supabase-js": "2.120.0",
     "vitest": "5.1.2"
   },
   "devDependencies": {
+    "@site-builder/asset-pipeline": "0.0.0",
     "@types/node": "24.19.4"
   }
 }

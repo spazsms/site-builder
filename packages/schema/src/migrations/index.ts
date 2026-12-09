@@ -7,7 +7,17 @@ type Migration = (doc: RawDocument) => RawDocument;
  * MIGRATIONS[n] upgrades a version-n document to version n + 1.
  * To change the schema: bump CURRENT_SCHEMA_VERSION, add MIGRATIONS[old], and add a test.
  */
-export const MIGRATIONS: Partial<Record<number, Migration>> = {};
+export const MIGRATIONS: Partial<Record<number, Migration>> = {
+  // 1 -> 2: assets record the size as uploaded; nothing was compressed before, so it equals `bytes`.
+  1: (doc) => ({
+    ...doc,
+    assets: Object.fromEntries(
+      Object.entries((doc.assets ?? {}) as Record<string, Record<string, unknown>>).map(
+        ([id, asset]) => [id, { ...asset, originalBytes: asset.originalBytes ?? asset.bytes }],
+      ),
+    ),
+  }),
+};
 
 /** Upgrades any supported document to the current version, then validates it. Throws on failure. */
 export function migrate(input: unknown): SiteDocument {

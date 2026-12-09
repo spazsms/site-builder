@@ -10,6 +10,16 @@ export const formatBytes = (bytes: number) =>
       ? `${Math.round(bytes / 1000)} KB`
       : `${(bytes / 1_000_000).toFixed(1)} MB`;
 
+/**
+ * What a file weighs: both sizes when the asset pipeline made it smaller ("3.4 MB → 1.2 MB after
+ * optimisation", as in the design), else the one size.
+ */
+export const sizeText = (asset: Asset) =>
+  asset.originalBytes > asset.bytes
+    ? `${formatBytes(asset.originalBytes)} → ${formatBytes(asset.bytes)} after optimisation`
+    : formatBytes(asset.bytes);
+
+/** The budget is for what visitors download: the optimised size. */
 export const overBudget = (asset: Asset) =>
   asset.kind === "model" && asset.bytes > MODEL_BUDGET_BYTES;
 

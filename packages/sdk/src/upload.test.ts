@@ -193,3 +193,49 @@ describe("uploads on the memory adapter", () => {
     });
   });
 });
+
+describe("optimising uploads", () => {
+  const optimise = (bytes: Uint8Array) => () =>
+    Promise.resolve({ bytes, contentType: "image/png" });
+  const send = async (provider: ReturnType<typeof createMemoryProvider>, file: File) =>
+    uploadFile(provider, id, file);
+
+  it("stores what the optimiser returns and records the size as sent", async () => {
+    const small = png.slice(0, 4);
+    const provider = createMemoryProvider([blank], { optimise: optimise(small) });
+    const asset = await send(provider, fileOf(png, "a.png"));
+    expect(asset).toMatchObject({ bytes: 4, originalBytes: png.length });
+  });
+
+  it("stores the file as sent without an optimiser, and never optimises an SVG", async () => {
+    const asset = await send(createMemoryProvider([blank]), fileOf(png, "a.png"));
+    expect(asset).toMatchObject({ bytes: png.length, originalBytes: png.length });
+
+    const never = createMemoryProvider([blank], {
+      optimise: () => Promise.reject(new Error("must not run")),
+    });
+    const sanitised = await send(
+      never,
+      fileOf(
+        new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'),
+        "a.svg",
+      ),
+    );
+    expect(sanitised.bytes).toBe(sanitised.originalBytes);
+  });
+
+  it("answers 415 when the optimiser refuses the file, and 500-class errors pass through", async () => {
+    const refuse = createMemoryProvider([blank], {
+      optimise: () =>
+        Promise.reject(Object.assign(new Error("Not a GLB."), { name: "PipelineError" })),
+    });
+    await expect(send(refuse, fileOf(png, "a.png"))).rejects.toMatchObject({
+      status: 415,
+      problem: { title: "Not a GLB." },
+    });
+    const broken = createMemoryProvider([blank], {
+      optimise: () => Promise.reject(new Error("disk")),
+    });
+    await expect(send(broken, fileOf(png, "a.png"))).rejects.toThrow("disk");
+  });
+});

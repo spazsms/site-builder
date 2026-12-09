@@ -1,16 +1,20 @@
 import type { Group } from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { normalizeModel } from "./normalize.ts";
 
-// shortcut: no Draco, Meshopt or KTX2 decoders. Add them when the Phase 2 asset pipeline
-// starts compressing uploads.
+// The asset pipeline writes meshopt geometry and WebP textures. The browser decodes WebP itself;
+// meshopt needs its (small, WebAssembly) decoder.
+// shortcut: no Draco or KTX2 decoders, the pipeline never writes them. Add them if a backend's
+// own pipeline does.
+const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /** Loads a .glb or .gltf and normalises it. Rejects if the file cannot be fetched or read. */
 export async function loadModel(url: string): Promise<Group> {
-  return normalizeModel((await new GLTFLoader().loadAsync(url)).scene);
+  return normalizeModel((await loader().loadAsync(url)).scene);
 }
 
 /** As `loadModel`, for a self-contained .glb already in memory. */
 export async function parseModel(data: ArrayBuffer): Promise<Group> {
-  return normalizeModel((await new GLTFLoader().parseAsync(data, "")).scene);
+  return normalizeModel((await loader().parseAsync(data, "")).scene);
 }

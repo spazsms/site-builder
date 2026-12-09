@@ -14,6 +14,7 @@ export { createMemoryProvider } from "./memory";
 export { createRestProvider, errorFrom } from "./rest";
 export type { RestAuth } from "./rest";
 export { MAX_UPLOAD_BYTES, uploadFile } from "./upload";
+export type { OptimiseFile } from "./upload";
 export type {
   FormSubmission,
   Member,

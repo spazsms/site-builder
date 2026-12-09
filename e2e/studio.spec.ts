@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
 import {
   addSection,
   blank,
@@ -197,4 +198,77 @@ test("publishes with a diff summary, then rolls back to the first version", asyn
   expect(JSON.stringify(await readDraft(request))).toContain("Published from the studio");
   await page.getByRole("button", { name: "History" }).click();
   await expect(history.getByRole("listitem").first()).toContainText("Rollback to");
+});
+
+test("uploads a model, shows both sizes and sets a poster from the preview", async ({
+  page,
+  request,
+}) => {
+  desktopOnly();
+  test.slow();
+  await resetDraft(request, demo);
+  await page.goto("/");
+
+  // The upload goes through the asset pipeline: the row shows what it saved.
+  await page.getByRole("button", { name: "Media" }).click();
+  const library = page.getByRole("dialog", { name: "Media library" });
+  await library.getByLabel("Upload file").setInputFiles({
+    name: "drone-as-built.glb",
+    mimeType: "model/gltf-binary",
+    buffer: Buffer.from(await buildDrone()),
+  });
+  await expect(library.getByRole("listitem").filter({ hasText: "drone-as-built" })).toContainText(
+    /model · \d+ KB → \d+ KB after optimisation/,
+  );
+  await page.screenshot({ path: `${SHOTS}/studio-media-optimised.png` });
+  await page.keyboard.press("Escape");
+
+  // The orbit showcase's model card, with the demo model's two sizes.
+  await treeButton(page, "Orbit showcase").click();
+  await expect(page.getByText("175 KB → 42 KB after optimisation")).toBeVisible();
+  await expect(page.getByText("Under the 5 MB budget")).toBeVisible();
+
+  // The scene draws on one canvas once its model has loaded, which removes the poster.
+  await preview(page).locator("#orbit").scrollIntoViewIfNeeded();
+  await preview(page).locator("canvas").waitFor();
+  await preview(page).locator("#orbit > div > img").waitFor({ state: "detached" });
+  const useView = page.getByRole("button", { name: "Use this view as poster" });
+  await useView.click();
+  await expect(page.getByRole("button", { name: "Capturing…" })).toBeHidden();
+  await expect(useView).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.screenshot({ path: `${SHOTS}/studio-model-card-poster.png` });
+
+  // The poster is a new file, saved with the draft.
+  type Saved = { assets: Record<string, { poster?: string }> };
+  await expect
+    .poll(async () => ((await readDraft(request)) as Saved).assets.ast_kestrel?.poster)
+    .toMatch(/\.webp$/);
+  const poster = ((await readDraft(request)) as Saved).assets.ast_kestrel!.poster!;
+  const file = await request.get(new URL(poster, "http://127.0.0.1:3100").href);
+  expect(file.ok()).toBe(true);
+  const bytes = await file.body();
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF");
+  expect(bytes.subarray(8, 12).toString()).toBe("WEBP");
+
+  // The picture shows the model: a good part of it is drawn, not a transparent canvas.
+  const drawn = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/webp;base64,${data}`;
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let opaque = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i]! > 0) opaque++;
+    return opaque / (image.width * image.height);
+  }, bytes.toString("base64"));
+  expect(drawn).toBeGreaterThan(0.01);
+
+  // One undo step takes the poster back to the demo's.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect
+    .poll(async () => ((await readDraft(request)) as Saved).assets.ast_kestrel?.poster)
+    .toMatch(/kestrel-poster\.jpg$/);
 });

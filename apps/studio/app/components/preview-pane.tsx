@@ -19,6 +19,8 @@ type Device = keyof typeof DEVICES;
 export interface PreviewHandle {
   /** The camera of the selected scene section, or null if the preview does not answer in time. */
   captureCamera: () => Promise<Camera | null>;
+  /** A WebP of the selected scene section as it is drawn now, or null if the preview cannot give one. */
+  capturePoster: () => Promise<Blob | null>;
 }
 
 /** Blocks whose camera orbit mode can move. */
@@ -34,6 +36,7 @@ const ADDS: Record<string, { kind: AddKind; label: string }[]> = {
   ],
 };
 const CAPTURE_TIMEOUT_MS = 1500;
+const POSTER_TIMEOUT_MS = 4000;
 
 /** Width and height of an element, kept current. Zero until measured (and where there is no ResizeObserver). */
 function useSize<T extends HTMLElement>() {
@@ -99,6 +102,7 @@ export function PreviewPane({
   const [orbitFor, setOrbitFor] = useState<string | null>(null);
   // Resolves the pending `captureCamera`, answered by the preview's `camera` message.
   const pendingCapture = useRef<((camera: Camera | null) => void) | null>(null);
+  const pendingPoster = useRef<((image: Blob | null) => void) | null>(null);
   // The preview's last scroll report, and the value being dragged while the slider is held.
   const [report, setReport] = useState<{ sectionId: string; progress: number } | null>(null);
   const [scrub, setScrub] = useState<number | null>(null);
@@ -128,6 +132,7 @@ export function PreviewPane({
         if (message.type === "select") latest.current.onSelect(message.sectionId);
         else if (message.type === "scroll") setReport(message);
         else if (message.type === "camera") pendingCapture.current?.(message.camera);
+        else if (message.type === "poster") pendingPoster.current?.(message.image);
         else if (message.type === "ready") {
           ready.current = true;
           const now = latest.current;
@@ -186,7 +191,20 @@ export function PreviewPane({
       pendingCapture.current = finish;
       bridge.current.send({ type: "capture", sectionId: id });
     });
-  useImperativeHandle(handle, () => ({ captureCamera: captureNow }));
+  const posterNow = () =>
+    new Promise<Blob | null>((resolve) => {
+      const id = latest.current.sectionId;
+      if (!id || !bridge.current) return resolve(null);
+      const timer = setTimeout(() => finish(null), POSTER_TIMEOUT_MS);
+      const finish = (image: Blob | null) => {
+        clearTimeout(timer);
+        pendingPoster.current = null;
+        resolve(image);
+      };
+      pendingPoster.current = finish;
+      bridge.current.send({ type: "capturePoster", sectionId: id });
+    });
+  useImperativeHandle(handle, () => ({ captureCamera: captureNow, capturePoster: posterNow }));
 
   const scrollTo = (progress: number) => {
     if (sectionId) bridge.current?.send({ type: "scrollTo", sectionId, progress });

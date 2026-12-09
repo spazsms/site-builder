@@ -94,7 +94,7 @@ export function SceneView({
   }, [failed]);
 
   return (
-    <div ref={area} className={className}>
+    <div ref={area} className={className} data-scene-view="">
       <View style={{ width: "100%", height: "100%" }}>{children}</View>
       {host === id && !failed && <SharedCanvas dpr={dpr} active={active} />}
     </div>
