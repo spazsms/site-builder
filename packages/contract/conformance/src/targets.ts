@@ -1,0 +1,111 @@
+import { createServer } from "node:http";
+import type { IncomingMessage } from "node:http";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { RoleSchema } from "@site-builder/contract";
+import type { Member, Role } from "@site-builder/contract";
+import { createMemoryProvider, createRestProvider } from "@site-builder/sdk";
+import { createJsonFileProvider, createSiteDataMiddleware } from "@site-builder/sdk/node";
+import type { LocalProvider } from "@site-builder/sdk/node";
+import blank from "../../../../templates/blank.json" with { type: "json" };
+import type { ConformanceTarget } from "./suite";
+
+/** The seed every local target uses: one member per role, ids `conformance-<role>`. */
+export const SEED_MEMBERS: Member[] = RoleSchema.options.map((role) => ({
+  user: { id: `conformance-${role}`, name: `Conformance ${role}` },
+  role,
+}));
+const userId = (role: Role) => `conformance-${role}`;
+
+function local(name: string, provider: LocalProvider): ConformanceTarget {
+  return {
+    name,
+    siteId: blank.site.id,
+    as: (role) => provider.as(role ? { id: userId(role), name: `Conformance ${role}` } : null),
+    userId,
+    reset: () => provider.reset(),
+  };
+}
+
+export const memoryTarget = () =>
+  local("memory", createMemoryProvider([blank], { members: SEED_MEMBERS }));
+
+export async function jsonFileTarget() {
+  const dir = await mkdtemp(join(tmpdir(), "conformance-"));
+  const uploads = { dir: join(dir, "uploads"), url: "/uploads" };
+  return local(
+    "json-file",
+    createJsonFileProvider({ dir, documents: [blank], uploads, members: SEED_MEMBERS }),
+  );
+}
+
+/** Test sign-in for the dev middleware: `Authorization: Bearer <user id>`. Never in a real server. */
+const bearerUser = (req: IncomingMessage) => {
+  const id = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1];
+  return SEED_MEMBERS.find((m) => m.user.id === id)?.user ?? null;
+};
+
+/**
+ * Any REST backend at `baseUrl`, signed in with a bearer token per role (`tokens`), reset with
+ * `POST /__test/reset`. The seed's member ids come from `userIds`.
+ */
+export function restTarget(options: {
+  name?: string;
+  baseUrl: string;
+  siteId: string;
+  tokens: Record<Role, string>;
+  userIds: Record<Role, string>;
+  formLimit?: number;
+}): ConformanceTarget {
+  return {
+    name: options.name ?? `rest ${options.baseUrl}`,
+    siteId: options.siteId,
+    as: (role) =>
+      createRestProvider({
+        baseUrl: options.baseUrl,
+        auth: role ? { mode: "bearer", token: () => options.tokens[role] } : { mode: "none" },
+      }),
+    userId: (role) => options.userIds[role],
+    async reset() {
+      const res = await fetch(`${options.baseUrl}/__test/reset`, { method: "POST" });
+      if (!res.ok) throw new Error(`Reset failed with ${res.status}; is the test hook on?`);
+    },
+    formLimit: options.formLimit,
+  };
+}
+
+/** The rest adapter against the dev middleware over a json-file provider, on a free port. */
+export async function devServerTarget() {
+  const dir = await mkdtemp(join(tmpdir(), "conformance-rest-"));
+  const provider = createJsonFileProvider({
+    dir,
+    documents: [blank],
+    uploads: { dir: join(dir, "uploads"), url: "/uploads" },
+    members: SEED_MEMBERS,
+  });
+  const formLimit = 3;
+  const middleware = createSiteDataMiddleware(provider, {
+    authenticate: bearerUser,
+    testReset: true,
+    formLimit: { max: formLimit, windowMs: 60_000 },
+  });
+  const server = createServer(
+    (req, res) => void middleware(req, res, () => res.writeHead(404).end()),
+  );
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  server.unref();
+  const baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}/api`;
+  const byRole = Object.fromEntries(RoleSchema.options.map((r) => [r, userId(r)])) as Record<
+    Role,
+    string
+  >;
+  return restTarget({
+    name: "rest (dev middleware)",
+    baseUrl,
+    siteId: blank.site.id,
+    tokens: byRole,
+    userIds: byRole,
+    formLimit,
+  });
+}

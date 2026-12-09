@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "packages/contract/conformance"
   ],
   "packageManager": "npm@11.20.0",
   "engines": {
@@ -25,7 +26,8 @@
     "e2e": "npm run build && playwright test -c e2e",
     "e2e:site": "npm run build && playwright test -c e2e --project=desktop --project=phone",
     "e2e:studio": "npm run build && playwright test -c e2e --project=studio --project=studio-phone --project=gate",
-    "contract:build": "npm run build:openapi -w packages/contract"
+    "contract:build": "npm run build:openapi -w packages/contract",
+    "conformance": "node packages/contract/conformance/run.ts"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
