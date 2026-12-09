@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SiteDocument } from "@site-builder/schema";
+import type { Role } from "../provider";
 import { uploadFile } from "../upload";
 import { useSiteDataProvider } from "./context";
-import { draftOptions, meOptions, siteKeys } from "./queries";
+import { draftOptions, membersOptions, meOptions, siteKeys } from "./queries";
 
 export const useDraft = (siteId: string) => useQuery(draftOptions(useSiteDataProvider(), siteId));
 
@@ -43,4 +44,23 @@ export function useRefreshDraft(siteId: string) {
 export function useUploadAsset(siteId: string) {
   const provider = useSiteDataProvider();
   return useMutation({ mutationFn: (file: File) => uploadFile(provider, siteId, file) });
+}
+
+/** The site's members. Owners and admins only: anyone else gets `ForbiddenError`. */
+export const useMembers = (siteId: string, enabled = true) =>
+  useQuery({ ...membersOptions(useSiteDataProvider(), siteId), enabled });
+
+/** Changes a member's role, then refetches the members and `me` (the caller may have changed their own). */
+export function useSetRole(siteId: string) {
+  const provider = useSiteDataProvider();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { userId: string; role: Role }) =>
+      provider.setRole(siteId, input.userId, input.role),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: siteKeys.members(siteId) }),
+        client.invalidateQueries({ queryKey: siteKeys.me() }),
+      ]),
+  });
 }

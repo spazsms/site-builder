@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { ON_SUPABASE, rpcAsOwner } from "./supabase.ts";
 
 export const SHOTS = "e2e/screenshots";
 export const DRAFT = "/api/sites/site_blank/draft";
@@ -15,6 +16,11 @@ export const demo = { ...template("demo"), site: { ...template("demo").site, id:
 
 /** Puts a document in the draft, so each test starts from a known state whatever ran before. */
 export async function resetDraft(request: APIRequestContext, doc: object) {
+  if (ON_SUPABASE) {
+    const { etag } = (await rpcAsOwner("get_draft", { site_id: "site_blank" })) as { etag: string };
+    await rpcAsOwner("save_draft", { site_id: "site_blank", doc, etag });
+    return;
+  }
   const current = await request.get(DRAFT);
   expect(current.ok()).toBe(true);
   const saved = await request.put(DRAFT, {
@@ -22,6 +28,14 @@ export async function resetDraft(request: APIRequestContext, doc: object) {
     data: doc,
   });
   expect(saved.ok(), await saved.text()).toBe(true);
+}
+
+/** The saved draft, read from the backend. */
+export async function readDraft(request: APIRequestContext) {
+  if (ON_SUPABASE) {
+    return ((await rpcAsOwner("get_draft", { site_id: "site_blank" })) as { doc: unknown }).doc;
+  }
+  return (await request.get(DRAFT)).json() as Promise<unknown>;
 }
 
 export const preview = (page: Page) => page.frameLocator('iframe[title="Site preview"]');

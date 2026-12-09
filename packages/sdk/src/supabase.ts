@@ -2,10 +2,11 @@
 import type { Member, SignedUpload, StoredAsset, Version } from "@site-builder/contract";
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
+import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ValidationError } from "./errors";
+import { ApiError, UnauthorizedError, ValidationError } from "./errors";
 import { parseDraft } from "./parse-draft";
-import type { SiteDataProvider } from "./provider";
+import type { SessionAuth, SiteDataProvider } from "./provider";
 import { errorFrom } from "./rest";
 
 // For the edge functions in backends/supabase.
@@ -132,4 +133,33 @@ export function createSupabaseProvider(client: SupabaseClient): SiteDataProvider
       await call("set_role", { site_id: siteId, user_id: userId, role });
     },
   };
+}
+
+/** Email and password sign-in on `client`; the provider made from the same client acts as that user. */
+export function supabaseAuth(client: SupabaseClient): SessionAuth {
+  return {
+    async signIn(email, password) {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (!error) return;
+      // Auth answers 400 for a wrong email or password; say no more than that.
+      if (error.status === 400) {
+        throw new UnauthorizedError({ title: "Wrong email or password" });
+      }
+      throw new ApiError(error.status ?? 500, { title: error.message });
+    },
+    async signOut() {
+      // Signs out this browser only (`local`): other devices keep their sessions.
+      const { error } = await client.auth.signOut({ scope: "local" });
+      if (error) throw new ApiError(error.status ?? 500, { title: error.message });
+    },
+  };
+}
+
+/**
+ * A browser client for the project at `url` (its publishable or anon key, public by design) and
+ * the provider and auth on it. The session is kept in local storage and refreshed by supabase-js.
+ */
+export function connectSupabase(url: string, key: string) {
+  const client = createClient(url, key);
+  return { provider: createSupabaseProvider(client), auth: supabaseAuth(client) };
 }

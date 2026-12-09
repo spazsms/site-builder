@@ -1,3 +1,11 @@
 export { SiteDataRoot, useSiteDataProvider } from "./context";
-export { useDraft, useMe, useRefreshDraft, useSaveDraft, useUploadAsset } from "./hooks";
-export { createQueryClient, draftOptions, meOptions, siteKeys } from "./queries";
+export {
+  useDraft,
+  useMe,
+  useMembers,
+  useRefreshDraft,
+  useSaveDraft,
+  useSetRole,
+  useUploadAsset,
+} from "./hooks";
+export { createQueryClient, draftOptions, membersOptions, meOptions, siteKeys } from "./queries";

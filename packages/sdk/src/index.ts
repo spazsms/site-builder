@@ -1,4 +1,4 @@
-export type { Role, SiteDataProvider, User } from "./provider";
+export type { Role, SessionAuth, SiteDataProvider, User } from "./provider";
 export {
   ApiError,
   ConflictError,
@@ -9,6 +9,7 @@ export {
   UploadError,
   ValidationError,
 } from "./errors";
+export { allows, mayAssignRole, RoleSchema } from "@site-builder/contract";
 export { createMemoryProvider } from "./memory";
 export { createRestProvider, errorFrom } from "./rest";
 export type { RestAuth } from "./rest";

@@ -10,6 +10,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 import { provider, queryClient } from "./lib/data";
+import { useSignInWhenSessionEnds } from "./lib/session";
 import "./app.css";
 import type { Route } from "./+types/root";
 
@@ -38,6 +39,7 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  useSignInWhenSessionEnds();
   return (
     <SiteDataRoot provider={provider} client={queryClient}>
       <TooltipProvider>

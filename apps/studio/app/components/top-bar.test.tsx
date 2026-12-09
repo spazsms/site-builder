@@ -11,6 +11,7 @@ const show = (
     onUndo?: () => void;
     onRedo?: () => void;
     onOpenMedia?: () => void;
+    onOpenMembers?: () => void;
   } = {},
 ) =>
   render(
@@ -26,6 +27,7 @@ const show = (
         onUndo={history.onUndo ?? (() => {})}
         onRedo={history.onRedo ?? (() => {})}
         onOpenMedia={history.onOpenMedia ?? (() => {})}
+        onOpenMembers={history.onOpenMembers ?? (() => {})}
       />
     </TooltipProvider>,
   );
@@ -89,5 +91,17 @@ describe("TopBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect([onUndo.mock.calls.length, onRedo.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it("shows Members to owners and admins only", () => {
+    for (const role of ["owner", "admin", "editor", "viewer"] as const) {
+      const onOpenMembers = vi.fn();
+      show({ user: { id: "u1", name: "Maya Reed" }, role }, { onOpenMembers });
+      const button = screen.queryByRole("button", { name: "Members" });
+      expect(!!button, role).toBe(role === "owner" || role === "admin");
+      if (button) fireEvent.click(button);
+      expect(onOpenMembers).toHaveBeenCalledTimes(button ? 1 : 0);
+      cleanup();
+    }
   });
 });

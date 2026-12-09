@@ -5,7 +5,16 @@ import { PageSchema, ThemeSchema } from "../packages/schema/src/index.ts";
 import { seoHints, siteHints, siteSchema, themeHints } from "../apps/studio/app/lib/site-hints.ts";
 import { describeSchema } from "../packages/editor-kit/src/fields/describe.ts";
 import { blockSchema, describeBlock, describeEntry, setNode, type Assets } from "./gate.ts";
-import { addSection, blank, demo, DRAFT, preview, resetDraft, saveBadge, SHOTS } from "./studio.ts";
+import {
+  addSection,
+  blank,
+  demo,
+  preview,
+  readDraft,
+  resetDraft,
+  saveBadge,
+  SHOTS,
+} from "./studio.ts";
 
 /**
  * The Phase 2 exit gate: starting from templates/blank.json, rebuild templates/demo.json in the
@@ -205,7 +214,7 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
   }
 
   await expect(saveBadge(page)).toHaveText("Draft saved", { timeout: 20_000 });
-  const saved = (await (await request.get(DRAFT)).json()) as Doc;
+  const saved = (await readDraft(request)) as Doc;
   expect(await comparable(saved)).toEqual(await comparable(rebuilt));
 
   // Renders: the preview shows the same words, section by section, as the demo does. Reduced

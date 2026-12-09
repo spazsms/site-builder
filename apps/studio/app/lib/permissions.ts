@@ -13,9 +13,11 @@ export type Permission =
   | "media"
   /** Change theme, fonts, global settings and SEO. */
   | "site"
-  | "publish";
+  | "publish"
+  /** See members and change their roles (within `mayAssignRole`). */
+  | "members";
 
-const ALL: readonly Permission[] = ["edit", "structure", "media", "site", "publish"];
+const ALL: readonly Permission[] = ["edit", "structure", "media", "site", "publish", "members"];
 const CONTENT: readonly Permission[] = ["edit", "structure", "media"];
 
 const MATRIX: Record<Role, readonly Permission[]> = {

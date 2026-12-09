@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { redirect, useNavigate } from "react-router";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
 import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
+import { MembersPanel } from "../components/members-panel";
 import { PreviewPane, type PreviewHandle } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
-import { provider, queryClient, SITE_ID } from "../lib/data";
+import { auth, provider, queryClient, SITE_ID } from "../lib/data";
 import { useCanRedo, useCanUndo, useEditor } from "../lib/editor-store";
 import { addPage, newPageId, removePage, updatePage } from "../lib/pages";
 import { can } from "../lib/permissions";
@@ -33,24 +35,27 @@ import {
   removeStation,
   setStation,
 } from "../lib/stations";
+import { openFor, signOut } from "../lib/session";
 import { useAutosave } from "../lib/use-autosave";
 import { useEditorShortcuts } from "../lib/use-editor-shortcuts";
 
 // Warm the cache and open the document before the screen renders, so nothing flashes empty.
 export async function clientLoader() {
-  const [draft] = await Promise.all([
-    queryClient.ensureQueryData(draftOptions(provider, SITE_ID)),
-    queryClient.ensureQueryData(meOptions(provider)),
-  ]);
+  // Signed out (or not a member): the draft would only answer 401 or 403.
+  const me = await queryClient.ensureQueryData(meOptions(provider));
+  if (!me) return redirect("/sign-in");
+  const draft = await queryClient.ensureQueryData(draftOptions(provider, SITE_ID));
   // Only when nothing is open: a re-run of this loader must not throw away unsaved edits.
-  if (!useEditor.getState().doc) useEditor.getState().open(draft.doc);
+  openFor(me.user.id, draft.doc);
   return null;
 }
 
 export default function Editor() {
   useEditorShortcuts();
+  const navigate = useNavigate();
   const autosave = useAutosave(SITE_ID);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
   const preview = useRef<PreviewHandle>(null);
   // Why the last Add did nothing; cleared by the next one.
   const [notice, setNotice] = useState<string | null>(null);
@@ -96,6 +101,19 @@ export default function Editor() {
             onUndo={undo}
             onRedo={redo}
             onOpenMedia={() => setMediaOpen(true)}
+            onOpenMembers={() => setMembersOpen(true)}
+            onSignOut={
+              auth
+                ? async () => {
+                    const lose = autosave.status !== "saved";
+                    if (lose && !window.confirm("Sign out and lose your unsaved changes?")) return;
+                    // Leave first: signed out, the editor's queries would refetch, see no user and
+                    // report the session as ended.
+                    await navigate("/sign-in");
+                    await signOut();
+                  }
+                : undefined
+            }
           />
         }
         left={
@@ -268,6 +286,9 @@ export default function Editor() {
         }
       />
       <MediaLibrary open={mediaOpen} onOpenChange={setMediaOpen} />
+      {me && can(role, "members") && (
+        <MembersPanel open={membersOpen} onOpenChange={setMembersOpen} siteId={SITE_ID} me={me} />
+      )}
       <ConflictDialog
         open={autosave.status === "conflict"}
         busy={autosave.resolving}
