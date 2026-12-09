@@ -67,5 +67,16 @@ if (status === 0) {
     E2E_SITE_DIR: OUT,
   });
 }
-if (adapter === "supabase") await resetSupabase();
+if (adapter === "supabase") {
+  // The tests took minutes, so the first request's pooled connection may have been closed by the
+  // server ("other side closed"): a new attempt opens a new one. Cleanup must not fail the run.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await resetSupabase();
+      break;
+    } catch (error) {
+      if (attempt === 3) console.error("Could not reset local Supabase afterwards:", error);
+    }
+  }
+}
 process.exit(status);
