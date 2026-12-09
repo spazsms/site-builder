@@ -39,6 +39,7 @@ serve(async (body, req) => {
     path,
     url,
     bytes: file.bytes.length,
+    original_bytes: file.bytes.length,
     content_type: file.contentType,
   });
   await service.storage.from("uploads").remove([upload.path]);

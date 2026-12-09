@@ -136,9 +136,10 @@ export function MediaLibrary({
               const file = event.target.files?.[0];
               event.target.value = "";
               if (!file) return;
-              void send(file, ({ kind: uploadedKind, url, bytes }) =>
+              void send(file, ({ kind: uploadedKind, url, bytes, originalBytes }) =>
                 edit(
-                  (doc) => addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes }),
+                  (doc) =>
+                    addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes, originalBytes }),
                   undefined,
                   "media",
                 ),

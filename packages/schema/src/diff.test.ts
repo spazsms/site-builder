@@ -112,7 +112,7 @@ describe("diffSites", () => {
     expect(secondId).toBeDefined();
     delete draft.assets[firstId!];
     draft.assets[secondId!] = { ...draft.assets[secondId!]!, bytes: 1 };
-    draft.assets.asset_new = { kind: "image", url: "/new.png", bytes: 10 };
+    draft.assets.asset_new = { kind: "image", url: "/new.png", bytes: 10, originalBytes: 10 };
 
     expect(diffSites(demo, draft).assets).toEqual({
       added: ["asset_new"],

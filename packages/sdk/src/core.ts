@@ -226,6 +226,7 @@ export function createProvider(store: SiteStore, options: ProviderOptions = {}):
             kind: file.kind,
             url: await store.saveFile!(siteId, file.key, file.bytes),
             bytes: file.bytes.length,
+            originalBytes: file.bytes.length,
             contentType: file.contentType,
             createdAt: now(),
           };

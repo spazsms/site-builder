@@ -89,7 +89,12 @@ export function createJsonFileProvider(
     async addVersion(siteId, version) {
       await writeJson(file(siteId, "versions.json"), [...(await versions(siteId)), version]);
     },
-    assets: async (siteId) => (await readJson<StoredAsset[]>(file(siteId, "assets.json"))) ?? [],
+    assets: async (siteId) =>
+      // Records written before `originalBytes` existed were stored as sent.
+      ((await readJson<StoredAsset[]>(file(siteId, "assets.json"))) ?? []).map((asset) => ({
+        ...asset,
+        originalBytes: asset.originalBytes ?? asset.bytes,
+      })),
     async addAsset(siteId, asset) {
       await writeJson(file(siteId, "assets.json"), [...(await store.assets(siteId)), asset]);
     },

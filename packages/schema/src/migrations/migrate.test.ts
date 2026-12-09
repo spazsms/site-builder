@@ -28,4 +28,20 @@ describe("migrate", () => {
     expect(() => migrate({ ...demo, assets: undefined })).toThrow();
   });
   // Each migration added to MIGRATIONS gets its own test here: old fixture in, current doc out.
+
+  it("1 to 2: an asset's original size is its size", () => {
+    const v1 = structuredClone(demo) as { schemaVersion: number; assets: Record<string, object> };
+    v1.schemaVersion = 1;
+    for (const [id, asset] of Object.entries(v1.assets)) {
+      v1.assets[id] = Object.fromEntries(
+        Object.entries(asset).filter(([key]) => key !== "originalBytes"),
+      );
+    }
+    v1.assets.ast_kestrel = { ...v1.assets.ast_kestrel, bytes: 175432 };
+
+    const doc = migrate(v1);
+    expect(doc.schemaVersion).toBe(2);
+    expect(doc.assets.ast_kestrel).toMatchObject({ bytes: 175432, originalBytes: 175432 });
+    expect(Object.values(doc.assets).every((a) => a.originalBytes === a.bytes)).toBe(true);
+  });
 });

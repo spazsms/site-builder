@@ -60,11 +60,13 @@ describe("schemas", () => {
       kind: "model",
       url: "/uploads/a.glb",
       bytes: 3,
+      originalBytes: 9,
       contentType: "model/gltf-binary",
       createdAt: at,
     };
     expect(ok(StoredAssetSchema, asset)).toBe(true);
     expect(ok(StoredAssetSchema, { ...asset, kind: "video" })).toBe(false);
+    expect(ok(StoredAssetSchema, { ...asset, originalBytes: undefined })).toBe(false);
   });
 
   it("keeps form submissions flat and small", () => {

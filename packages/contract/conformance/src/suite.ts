@@ -113,7 +113,12 @@ export function describeConformance(target: ConformanceTarget) {
     describe("uploads", () => {
       it("uploads an image, then lists it", async () => {
         const asset = await uploadFile(target.as("editor"), id, file(PNG, "Hero Image.png"));
-        expect(asset).toMatchObject({ kind: "image", bytes: PNG.length, contentType: "image/png" });
+        expect(asset).toMatchObject({
+          kind: "image",
+          bytes: PNG.length,
+          originalBytes: PNG.length,
+          contentType: "image/png",
+        });
         expect(await target.as("viewer").listAssets(id)).toContainEqual(asset);
       });
 

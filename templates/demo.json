@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "site": { "id": "site_kestrel", "workspaceId": "ws_1", "name": "Kestrel", "locale": "en" },
   "theme": {
     "colors": { "bg": "#131415", "ink": "#f1efea", "accent": "#ff4a3d" },
@@ -430,14 +430,30 @@
     }
   ],
   "assets": {
-    "ast_sky": { "kind": "image", "url": "/assets/parallax-far.svg", "bytes": 489 },
-    "ast_hills": { "kind": "image", "url": "/assets/parallax-mid.svg", "bytes": 235 },
-    "ast_ground": { "kind": "image", "url": "/assets/parallax-near.svg", "bytes": 225 },
+    "ast_sky": {
+      "kind": "image",
+      "url": "/assets/parallax-far.svg",
+      "bytes": 489,
+      "originalBytes": 489
+    },
+    "ast_hills": {
+      "kind": "image",
+      "url": "/assets/parallax-mid.svg",
+      "bytes": 235,
+      "originalBytes": 235
+    },
+    "ast_ground": {
+      "kind": "image",
+      "url": "/assets/parallax-near.svg",
+      "bytes": 225,
+      "originalBytes": 225
+    },
     "ast_kestrel": {
       "kind": "model",
       "url": "/assets/kestrel.glb",
       "poster": "/assets/kestrel-poster.jpg",
-      "bytes": 175432,
+      "bytes": 42236,
+      "originalBytes": 175432,
       "license": "CC0"
     }
   }

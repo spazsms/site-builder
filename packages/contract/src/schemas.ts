@@ -49,12 +49,17 @@ export const SignedUploadSchema = z.object({
   expiresAt: z.iso.datetime({ offset: true }),
 });
 
-/** A stored file of a site. The studio copies `kind`, `url` and `bytes` into the document's asset record. */
+/**
+ * A stored file of a site. The studio copies `kind`, `url`, `bytes` and `originalBytes` into the
+ * document's asset record. `originalBytes` is the size as uploaded: it equals `bytes` unless the
+ * asset pipeline compressed the file.
+ */
 export const StoredAssetSchema = z.object({
   id: IdSchema,
   kind: z.enum(["model", "image"]),
   url: z.string().min(1),
   bytes: z.number().int().nonnegative(),
+  originalBytes: z.number().int().nonnegative(),
   contentType: z.string().max(100),
   createdAt: z.iso.datetime({ offset: true }),
 });

@@ -10,6 +10,7 @@ describe("bundleAssets", () => {
       kind: "image",
       url: "https://abc.supabase.co/storage/v1/object/public/assets/site/x.PNG?v=2",
       bytes: 10,
+      originalBytes: 10,
     };
 
     const bundled = bundleAssets(doc);
