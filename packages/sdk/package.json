@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@site-builder/contract": "0.0.0",
     "@site-builder/schema": "0.0.0",
     "@tanstack/react-query": "5.108.5",
     "zod": "4.6.7"

@@ -1,6 +1,6 @@
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
-import { ConflictError, NotFoundError } from "./provider";
+import { ConflictError, NotFoundError, notYet } from "./errors";
 import { parseDraft } from "./parse-draft";
 import type { SiteDataProvider } from "./provider";
 import { prepareUpload } from "./upload";
@@ -17,7 +17,7 @@ export function createMemoryProvider(documents: readonly unknown[]): SiteDataPro
 
   const find = (siteId: string) => {
     const doc = sites.get(siteId);
-    if (!doc) throw new NotFoundError(siteId);
+    if (!doc) throw new NotFoundError(`Site ${siteId}`);
     return doc;
   };
   const draftOf = (siteId: string) =>
@@ -52,5 +52,14 @@ export function createMemoryProvider(documents: readonly unknown[]): SiteDataPro
     },
     me: () =>
       Promise.resolve({ user: { id: "local", name: "Local owner" }, role: "owner" as const }),
+    publish: notYet("publish"),
+    listVersions: notYet("listVersions"),
+    rollback: notYet("rollback"),
+    createUpload: notYet("createUpload"),
+    completeUpload: notYet("completeUpload"),
+    listAssets: notYet("listAssets"),
+    submitForm: notYet("submitForm"),
+    listMembers: notYet("listMembers"),
+    setRole: notYet("setRole"),
   };
 }

@@ -1,9 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { SiteDocument } from "@site-builder/schema";
-import { ZodError } from "zod";
-import { ConflictError, NotFoundError } from "./provider";
+import { ApiError } from "./errors";
 import type { SiteDataProvider } from "./provider";
-import { MAX_UPLOAD_BYTES, UploadError } from "./upload";
+import { MAX_UPLOAD_BYTES } from "./upload";
 
 type Next = () => void;
 
@@ -110,17 +109,9 @@ export function createSiteDataMiddleware(
     try {
       await handle(req, res, path.slice(base.length));
     } catch (error) {
-      if (error instanceof NotFoundError) problem(res, 404, "Site not found");
-      else if (error instanceof ConflictError) {
-        problem(res, 412, "Draft changed", { detail: "Reload the draft and try again." });
-      } else if (error instanceof ZodError) {
-        const errors = error.issues.map((issue) => ({
-          pointer: `/${issue.path.join("/")}`,
-          detail: issue.message,
-        }));
-        problem(res, 422, "Invalid site document", { errors });
-      } else if (error instanceof UploadError) {
-        problem(res, error.status, error.message);
+      if (error instanceof ApiError) {
+        const { title, ...extra } = error.problem ?? {};
+        problem(res, error.status, title ?? error.message, extra);
       } else if (error instanceof PayloadTooLarge) {
         // The rest of the body is never read, so the connection must not be reused.
         res.setHeader("Connection", "close");

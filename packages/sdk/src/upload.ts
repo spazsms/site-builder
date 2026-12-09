@@ -1,18 +1,8 @@
+import { MAX_UPLOAD_BYTES } from "@site-builder/contract";
+import { UploadError } from "./errors";
 import { looksLikeSvg, sanitizeSvg } from "./svg";
 
-/** The most one upload may weigh. The 5 MB model budget is a warning in the studio, not a limit. */
-export const MAX_UPLOAD_BYTES = 50_000_000;
-
-/** Thrown by `uploadAsset` for a file that is not accepted. `status` is the HTTP status to answer with. */
-export class UploadError extends Error {
-  constructor(
-    readonly status: 413 | 415 | 501,
-    message: string,
-  ) {
-    super(message);
-    this.name = "UploadError";
-  }
-}
+export { MAX_UPLOAD_BYTES, UploadError };
 
 export interface UploadedAsset {
   kind: "model" | "image";

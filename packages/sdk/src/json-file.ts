@@ -5,8 +5,9 @@ import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
 import { createMemoryProvider } from "./memory";
 import { parseDraft } from "./parse-draft";
-import { prepareUpload, UploadError } from "./upload";
-import { ConflictError, NotFoundError } from "./provider";
+import { UploadError } from "./errors";
+import { prepareUpload } from "./upload";
+import { ConflictError, NotFoundError } from "./errors";
 import type { SiteDataProvider } from "./provider";
 
 const etagOf = (doc: SiteDocument) =>
@@ -34,7 +35,7 @@ export function createJsonFileProvider(options: {
   async function read(siteId: string) {
     // Resolves only for a known site, which also keeps `siteId` out of the file path otherwise.
     const published = await base.getPublishedSite(siteId);
-    if (!/^[A-Za-z0-9_-]+$/.test(siteId)) throw new NotFoundError(siteId);
+    if (!/^[A-Za-z0-9_-]+$/.test(siteId)) throw new NotFoundError(`Site ${siteId}`);
     const file = join(options.dir, `${siteId}.draft.json`);
     let doc = published;
     try {

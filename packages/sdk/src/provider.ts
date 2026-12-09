@@ -1,43 +1,51 @@
+import type {
+  FormSubmission,
+  Member,
+  Role,
+  SignedUpload,
+  StoredAsset,
+  UploadIntent,
+  User,
+  Version,
+} from "@site-builder/contract";
 import type { SiteDocument } from "@site-builder/schema";
 import type { UploadedAsset } from "./upload";
 
-export type Role = "owner" | "admin" | "editor" | "viewer";
+export type { Role, User };
 
-export interface User {
-  id: string;
-  name: string;
-}
-
-/** Thrown when a site id is unknown. */
-export class NotFoundError extends Error {
-  constructor(siteId: string) {
-    super(`Site ${siteId} not found`);
-    this.name = "NotFoundError";
-  }
-}
-
-/** Thrown by `saveDraft` when the etag is not the current one: someone else saved first. */
-export class ConflictError extends Error {
-  constructor(siteId: string) {
-    super(`Draft of ${siteId} changed since it was loaded`);
-    this.name = "ConflictError";
-  }
-}
-
-/** The only way apps read or write site data. docs/PLAN.md lists the methods later phases add. */
+/**
+ * The only way apps read or write site data (docs/PLAN.md). Failures reject with the classes in
+ * `./errors`: `UnauthorizedError`, `ForbiddenError` (the role in `ACCESS` from the contract),
+ * `NotFoundError`, `ConflictError`, `ValidationError`, `RateLimitError`, `UploadError`, else `ApiError`.
+ */
 export interface SiteDataProvider {
-  /** Resolves with the published document at the current schema version. Rejects if unknown. */
+  /** Resolves with the published document at the current schema version. */
   getPublishedSite(siteId: string): Promise<SiteDocument>;
   /** The working copy and its etag. A site that was never edited starts as a copy of the published one. */
   getDraft(siteId: string): Promise<{ doc: SiteDocument; etag: string }>;
-  /** Replaces the draft. Rejects with `ConflictError` if `etag` is stale, and with a Zod error if `doc` is invalid. */
+  /** Replaces the draft. `ConflictError` if `etag` is stale, `ValidationError` if `doc` is invalid. */
   saveDraft(siteId: string, doc: SiteDocument, etag: string): Promise<{ etag: string }>;
+  /** Makes the current draft the published site and records it as a new version. */
+  publish(siteId: string, note?: string): Promise<Version>;
+  /** Newest first. */
+  listVersions(siteId: string): Promise<Version[]>;
+  /** Publishes the document of an earlier version again (and makes it the draft): a new version. */
+  rollback(siteId: string, versionId: string): Promise<Version>;
+  /** Asks where to send a file; send it with the answer, then call `completeUpload`. */
+  createUpload(siteId: string, intent: UploadIntent): Promise<SignedUpload>;
+  /** Checks the sent file (type from its bytes, size) and records it. `UploadError` if refused. */
+  completeUpload(siteId: string, uploadId: string): Promise<StoredAsset>;
+  listAssets(siteId: string): Promise<StoredAsset[]>;
+  /** Public and rate-limited (`RateLimitError`). */
+  submitForm(siteId: string, formId: string, data: FormSubmission): Promise<void>;
+  /** The signed-in user and their role on the site, or null when signed out. */
+  me(): Promise<Member | null>;
+  listMembers(siteId: string): Promise<Member[]>;
+  /** Owners and admins only; an admin cannot change an owner or make one (`mayAssignRole`). */
+  setRole(siteId: string, userId: string, role: Role): Promise<void>;
   /**
-   * Stores a model (GLB) or image (PNG, JPEG, WebP) as sent and answers where the site serves it.
-   * Rejects with `UploadError` for another type or a file over `MAX_UPLOAD_BYTES`. The caller adds
-   * the asset record to the document; Phase 4's pipeline will replace the file with an optimised one.
+   * Stores a model (GLB) or image (PNG, JPEG, WebP, SVG) as sent and answers where the site serves it.
+   * @deprecated Replaced by `createUpload` and `completeUpload` in phase 3, step 3.
    */
   uploadAsset(siteId: string, file: File): Promise<UploadedAsset>;
-  /** The signed-in user and their role, or null when signed out. */
-  me(): Promise<{ user: User; role: Role } | null>;
 }

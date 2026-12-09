@@ -1,5 +1,5 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
-import { NotFoundError } from "../provider";
+import { NotFoundError } from "../errors";
 import type { SiteDataProvider } from "../provider";
 
 /** Hierarchical keys: invalidate `siteKeys.all`, one site, or one query. */
