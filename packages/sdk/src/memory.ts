@@ -6,22 +6,30 @@ import type { LocalProvider, ProviderOptions, SiteStore, StoredVersion } from ".
 
 /** A memory store over `documents`. Every read and write is a copy, so callers cannot reach the stored state. */
 export function createMemoryStore(documents: readonly unknown[]) {
-  const published = new Map(
-    documents.map((input) => {
-      const doc = migrate(input);
-      return [doc.site.id, doc];
-    }),
-  );
+  const seeds = documents.map((input) => migrate(input));
+  const published = new Map<string, SiteDocument>();
   const drafts = new Map<string, { doc: SiteDocument; version: number }>();
   const versions = new Map<string, StoredVersion[]>();
   const assets = new Map<string, StoredAsset[]>();
   /** Kept for tests; Phase 4 adds a way to list them. */
   const submissions: { siteId: string; formId: string; data: FormSubmission; at: string }[] = [];
 
+  const reset = () => {
+    published.clear();
+    for (const doc of seeds) published.set(doc.site.id, structuredClone(doc));
+    drafts.clear();
+    versions.clear();
+    assets.clear();
+    submissions.length = 0;
+    return Promise.resolve();
+  };
+  void reset();
+
   const draftOf = (siteId: string) =>
     drafts.get(siteId) ?? { doc: published.get(siteId)!, version: 1 };
 
   const store: SiteStore = {
+    reset,
     has: (siteId) => published.has(siteId),
     published: (siteId) => Promise.resolve(structuredClone(published.get(siteId)!)),
     setPublished: (siteId, doc) => {

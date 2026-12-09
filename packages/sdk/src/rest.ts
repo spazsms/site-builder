@@ -68,7 +68,11 @@ export function createRestProvider(options: {
     },
     async completeUpload(siteId, uploadId) {
       const url = `${site(siteId)}/uploads/${encodeURIComponent(uploadId)}/complete`;
-      const res = await request(siteId, url, { method: "POST" });
+      const res = await request(siteId, url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
       return StoredAssetSchema.parse(await res.json());
     },
     async listAssets(siteId) {
