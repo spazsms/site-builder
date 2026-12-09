@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback } from "@site-builder/ui/components/avatar";
 import { Badge } from "@site-builder/ui/components/badge";
 import { Button } from "@site-builder/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@site-builder/ui/components/tooltip";
-import { Box, Eye, Images, LogOut, Redo2, Undo2, Users } from "lucide-react";
+import { Box, Eye, History, Images, LogOut, Redo2, Undo2, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { can } from "../lib/permissions";
 import { SaveBadge, type BadgeStatus } from "./save-badge";
@@ -40,6 +40,7 @@ export function TopBar({
   onRedo,
   onOpenMedia,
   onOpenMembers,
+  onOpenHistory,
   onPublish,
   onSignOut,
 }: {
@@ -56,6 +57,8 @@ export function TopBar({
   onOpenMedia: () => void;
   /** Shown to owners and admins. */
   onOpenMembers?: () => void;
+  /** Shown to every role. */
+  onOpenHistory?: () => void;
   /** Shown to owners and admins. */
   onPublish?: () => void;
   /** Absent when the backend has no sessions. */
@@ -117,6 +120,11 @@ export function TopBar({
         {onOpenMembers && can(me?.role, "members") && (
           <Button variant="outline" onClick={onOpenMembers}>
             <Users /> Members
+          </Button>
+        )}
+        {onOpenHistory && me && (
+          <Button variant="outline" onClick={onOpenHistory}>
+            <History /> History
           </Button>
         )}
         <Button variant="outline" disabled>

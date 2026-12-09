@@ -6,6 +6,7 @@ import {
   blank,
   demo,
   preview,
+  readDraft,
   resetDraft,
   saveBadge,
   SHOTS,
@@ -144,7 +145,10 @@ test("screenshot of the editor", async ({ page, request }, info) => {
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-editor.png`, fullPage: true });
 });
 
-test("saves pending edits, shows the diff and publishes", async ({ page, request }) => {
+test("publishes with a diff summary, then rolls back to the first version", async ({
+  page,
+  request,
+}) => {
   desktopOnly();
   await resetDraft(request, blank);
   await page.goto("/");
@@ -165,4 +169,32 @@ test("saves pending edits, shows the diff and publishes", async ({ page, request
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(dialog.getByText(/Nothing to publish/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Publish" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  // A second version, then back to the first.
+  await page.getByLabel("Heading", { exact: true }).fill("Second version");
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(dialog.getByText(/^Changed: .*Hero/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Publish" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(preview(page).getByRole("heading", { name: "Second version" })).toBeVisible();
+
+  await page.getByRole("button", { name: "History" }).click();
+  const history = page.getByRole("dialog", { name: "History" });
+  const first = history.getByRole("listitem").filter({ hasText: "First hero" }).first();
+  await first.getByRole("button", { name: /Roll back/ }).click();
+  const confirm = page.getByRole("dialog", { name: "Roll back?" });
+  await page.screenshot({ path: `${SHOTS}/studio-rollback-confirm.png` });
+  await confirm.getByRole("button", { name: "Roll back" }).click();
+  await expect(history).toBeHidden();
+
+  await expect(
+    preview(page).getByRole("heading", { name: "Published from the studio" }),
+  ).toBeVisible();
+  await expect(saveBadge(page)).toHaveText("Published");
+  // The backend's draft is the old version, and it stays so: no autosave writes over it.
+  await page.waitForTimeout(4000);
+  expect(JSON.stringify(await readDraft(request))).toContain("Published from the studio");
+  await page.getByRole("button", { name: "History" }).click();
+  await expect(history.getByRole("listitem").first()).toContainText("Rollback to");
 });

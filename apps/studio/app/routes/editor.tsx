@@ -3,6 +3,7 @@ import { redirect, useNavigate } from "react-router";
 import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
+import { HistoryPanel } from "../components/history-panel";
 import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
 import { MembersPanel } from "../components/members-panel";
@@ -58,6 +59,7 @@ export default function Editor() {
   const [mediaOpen, setMediaOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   // The document as last published from here: while it is still open unedited, the badge says so.
   const [publishedDoc, setPublishedDoc] = useState<unknown>(null);
   const preview = useRef<PreviewHandle>(null);
@@ -108,6 +110,7 @@ export default function Editor() {
             onRedo={redo}
             onOpenMedia={() => setMediaOpen(true)}
             onOpenMembers={() => setMembersOpen(true)}
+            onOpenHistory={() => setHistoryOpen(true)}
             onPublish={() => setPublishOpen(true)}
             onSignOut={
               auth
@@ -305,6 +308,19 @@ export default function Editor() {
           onPublished={() => setPublishedDoc(useEditor.getState().doc)}
         />
       )}
+      <HistoryPanel
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        siteId={SITE_ID}
+        canRollback={can(role, "publish")}
+        unsaved={autosave.status !== "saved"}
+        onRolledBack={(rolledBack) => {
+          // Open the new draft at once: autosave would otherwise save the old edits over it.
+          useEditor.getState().open(rolledBack);
+          setPublishedDoc(rolledBack);
+          setHistoryOpen(false);
+        }}
+      />
       <ConflictDialog
         open={autosave.status === "conflict"}
         busy={autosave.resolving}
