@@ -7,6 +7,8 @@ import { RoleSchema } from "@site-builder/contract";
 import type { Member, Role } from "@site-builder/contract";
 import { createMemoryProvider, createRestProvider } from "@site-builder/sdk";
 import { createJsonFileProvider, createSiteDataMiddleware } from "@site-builder/sdk/node";
+import { createSupabaseProvider, rpc } from "@site-builder/sdk/supabase";
+import { createClient } from "@supabase/supabase-js";
 import type { LocalProvider } from "@site-builder/sdk/node";
 import blank from "../../../../templates/blank.json" with { type: "json" };
 import type { ConformanceTarget } from "./suite";
@@ -108,4 +110,46 @@ export async function devServerTarget() {
     userIds: byRole,
     formLimit,
   });
+}
+
+/**
+ * The Supabase backend (backends/supabase) at `url`, with the local seed: one user per role,
+ * `<role>@site-builder.test` with password `local-only-password`, reset by `public.test_reset()`.
+ */
+export async function supabaseTarget(options: {
+  url: string;
+  anonKey: string;
+  siteId?: string;
+  formLimit?: number;
+}): Promise<ConformanceTarget> {
+  const client = () =>
+    createClient(options.url, options.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  const anonymous = client();
+  const signedIn = await Promise.all(
+    RoleSchema.options.map(async (role) => {
+      const user = client();
+      const { data, error } = await user.auth.signInWithPassword({
+        email: `${role}@site-builder.test`,
+        password: "local-only-password",
+      });
+      if (error)
+        throw new Error(`Sign-in as ${role} failed: ${error.message}; is the seed loaded?`);
+      return [role, { provider: createSupabaseProvider(user), id: data.user.id }] as const;
+    }),
+  );
+  const byRole = Object.fromEntries(signedIn) as Record<
+    Role,
+    { provider: ReturnType<typeof createSupabaseProvider>; id: string }
+  >;
+  const anonymousProvider = createSupabaseProvider(anonymous);
+  return {
+    name: `supabase ${options.url}`,
+    siteId: options.siteId ?? blank.site.id,
+    as: (role) => (role ? byRole[role].provider : anonymousProvider),
+    userId: (role) => byRole[role].id,
+    reset: () => rpc(anonymous, "test_reset"),
+    formLimit: options.formLimit,
+  };
 }

@@ -1,7 +1,13 @@
 import { RoleSchema } from "@site-builder/contract";
 import type { Role } from "@site-builder/contract";
 import { describeConformance } from "./suite";
-import { devServerTarget, jsonFileTarget, memoryTarget, restTarget } from "./targets";
+import {
+  devServerTarget,
+  jsonFileTarget,
+  memoryTarget,
+  restTarget,
+  supabaseTarget,
+} from "./targets";
 
 /**
  * `npm run conformance` sets CONFORMANCE_ADAPTER (and CONFORMANCE_BASE_URL); `npm test` runs the
@@ -22,16 +28,30 @@ function perRole(prefix: string) {
   ) as Record<Role, string>;
 }
 
-if (adapter === "rest" && baseUrl) {
+const formLimit = process.env.CONFORMANCE_FORM_LIMIT
+  ? Number(process.env.CONFORMANCE_FORM_LIMIT)
+  : undefined;
+
+if (adapter === "supabase") {
+  const anonKey = process.env.CONFORMANCE_SUPABASE_KEY;
+  if (!baseUrl || !anonKey)
+    throw new Error("Set CONFORMANCE_BASE_URL and CONFORMANCE_SUPABASE_KEY");
+  describeConformance(
+    await supabaseTarget({
+      url: baseUrl,
+      anonKey,
+      siteId: process.env.CONFORMANCE_SITE_ID,
+      formLimit: formLimit ?? 10,
+    }),
+  );
+} else if (adapter === "rest" && baseUrl) {
   describeConformance(
     restTarget({
       baseUrl,
       siteId: process.env.CONFORMANCE_SITE_ID ?? "site_blank",
       tokens: perRole("CONFORMANCE_TOKEN"),
       userIds: perRole("CONFORMANCE_USER"),
-      formLimit: process.env.CONFORMANCE_FORM_LIMIT
-        ? Number(process.env.CONFORMANCE_FORM_LIMIT)
-        : undefined,
+      formLimit,
     }),
   );
 } else {

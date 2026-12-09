@@ -5,7 +5,8 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "packages/contract/conformance"
+    "packages/contract/conformance",
+    "backends/*"
   ],
   "packageManager": "npm@11.20.0",
   "engines": {
