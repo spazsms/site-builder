@@ -1,9 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import type { SiteDocument } from "@site-builder/schema";
-import type { Role } from "../provider";
+import type { Role, SiteDataProvider } from "../provider";
 import { uploadFile } from "../upload";
 import { useSiteDataProvider } from "./context";
-import { draftOptions, membersOptions, meOptions, siteKeys } from "./queries";
+import {
+  draftOptions,
+  membersOptions,
+  meOptions,
+  publishedOptions,
+  siteKeys,
+  versionsOptions,
+} from "./queries";
 
 export const useDraft = (siteId: string) => useQuery(draftOptions(useSiteDataProvider(), siteId));
 
@@ -62,5 +70,51 @@ export function useSetRole(siteId: string) {
         client.invalidateQueries({ queryKey: siteKeys.members(siteId) }),
         client.invalidateQueries({ queryKey: siteKeys.me() }),
       ]),
+  });
+}
+
+export const usePublished = (siteId: string, enabled = true) =>
+  useQuery({ ...publishedOptions(useSiteDataProvider(), siteId), enabled });
+
+export const useVersions = (siteId: string, enabled = true) =>
+  useQuery({ ...versionsOptions(useSiteDataProvider(), siteId), enabled });
+
+/**
+ * After publish or rollback: refetch the published document and versions, and the draft. The
+ * cached draft is replaced only when its etag changed (a rollback), because the studio reads a new
+ * `doc` object as unsaved edits.
+ */
+async function afterRelease(client: QueryClient, provider: SiteDataProvider, siteId: string) {
+  // Typed key, so the cache entry reads as the draft.
+  const key = draftOptions(provider, siteId).queryKey;
+  await Promise.all([
+    client.invalidateQueries({ queryKey: siteKeys.published(siteId) }),
+    client.invalidateQueries({ queryKey: siteKeys.versions(siteId) }),
+    provider.getDraft(siteId).then((latest) => {
+      if (client.getQueryData(key)?.etag !== latest.etag) client.setQueryData(key, latest);
+    }),
+  ]);
+}
+
+/** Publishes the saved draft (save pending edits first) and resolves with the new version. */
+export function usePublish(siteId: string) {
+  const provider = useSiteDataProvider();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (note?: string) => provider.publish(siteId, note),
+    onSuccess: () => afterRelease(client, provider, siteId),
+  });
+}
+
+/**
+ * Restores a version to the published site and the draft. Afterwards the cache holds the new
+ * draft and etag: the caller opens it, or its next save would write the old edits over the rollback.
+ */
+export function useRollback(siteId: string) {
+  const provider = useSiteDataProvider();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (versionId: string) => provider.rollback(siteId, versionId),
+    onSuccess: () => afterRelease(client, provider, siteId),
   });
 }

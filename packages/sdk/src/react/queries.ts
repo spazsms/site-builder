@@ -8,6 +8,8 @@ export const siteKeys = {
   draft: (siteId: string) => [...siteKeys.all, siteId, "draft"] as const,
   me: () => ["me"] as const,
   members: (siteId: string) => [...siteKeys.all, siteId, "members"] as const,
+  published: (siteId: string) => [...siteKeys.all, siteId, "published"] as const,
+  versions: (siteId: string) => [...siteKeys.all, siteId, "versions"] as const,
 };
 
 /** Shared by the hooks and by route `clientLoader`s (`queryClient.ensureQueryData(draftOptions(...))`). */
@@ -34,6 +36,20 @@ export const membersOptions = (provider: SiteDataProvider, siteId: string) =>
   queryOptions({
     queryKey: siteKeys.members(siteId),
     queryFn: () => provider.listMembers(siteId),
+  });
+
+/** The live document; compare it with the draft (`diffSites`) before publishing. */
+export const publishedOptions = (provider: SiteDataProvider, siteId: string) =>
+  queryOptions({
+    queryKey: siteKeys.published(siteId),
+    queryFn: () => provider.getPublishedSite(siteId),
+  });
+
+/** Newest first, without documents. */
+export const versionsOptions = (provider: SiteDataProvider, siteId: string) =>
+  queryOptions({
+    queryKey: siteKeys.versions(siteId),
+    queryFn: () => provider.listVersions(siteId),
   });
 
 export function createQueryClient() {
