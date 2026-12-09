@@ -23,6 +23,8 @@ export const HostMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("orbit"), sectionId: sectionId.nullable() }),
   /** Ask for the camera of a scene section; the preview answers with `camera`. */
   z.object({ type: z.literal("capture"), sectionId }),
+  /** Ask for a picture of a scene section as it is drawn now; the preview answers with `poster`. */
+  z.object({ type: z.literal("capturePoster"), sectionId }),
 ]);
 
 const coordinate = z.number().min(-100).max(100);
@@ -51,6 +53,8 @@ export const PreviewMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("scroll"), sectionId, progress: z.number().min(0).max(1) }),
   /** The answer to `capture`: where the section's camera is, rounded to what a person would type. */
   z.object({ type: z.literal("camera"), sectionId, camera: CameraSchema }),
+  /** The answer to `capturePoster`: a WebP of the section's 3D view, or null if nothing is drawn to read. */
+  z.object({ type: z.literal("poster"), sectionId, image: z.instanceof(Blob).nullable() }),
 ]);
 
 export const HostEnvelopeSchema = envelope(HostMessageSchema);

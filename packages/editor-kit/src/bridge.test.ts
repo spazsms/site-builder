@@ -70,6 +70,7 @@ describe("bridge", () => {
       { type: "flags", reducedMotion: true, noWebgl: false },
       { type: "orbit", sectionId: null },
       { type: "capture", sectionId: "orbit" },
+      { type: "capturePoster", sectionId: "orbit" },
     ];
     for (const message of sent) t.host.send(message);
     expect(t.atPreview.mock.calls.map(([m]) => m)).toEqual(sent);
@@ -86,11 +87,16 @@ describe("bridge", () => {
       u: 0.5,
     };
     t.guest.send({ type: "camera", sectionId: "orbit", camera });
+    const image = new Blob(["x"], { type: "image/webp" });
+    t.guest.send({ type: "poster", sectionId: "orbit", image });
+    t.guest.send({ type: "poster", sectionId: "orbit", image: null });
     expect(t.atStudio.mock.calls.map(([m]) => m)).toEqual([
       { type: "ready" },
       { type: "select", sectionId: "nav" },
       { type: "scroll", sectionId: "orbit", progress: 0.25 },
       { type: "camera", sectionId: "orbit", camera },
+      { type: "poster", sectionId: "orbit", image },
+      { type: "poster", sectionId: "orbit", image: null },
     ]);
   });
 
@@ -144,6 +150,16 @@ describe("bridge", () => {
     const t = pair();
     t.studio.receive({
       data: envelope({ type: "scroll", sectionId: "orbit", progress: 1.5 }),
+      origin: PREVIEW,
+      source: t.previewHandle,
+    });
+    expect(t.atStudio).not.toHaveBeenCalled();
+  });
+
+  it("drops a poster whose image is not a Blob", () => {
+    const t = pair();
+    t.studio.receive({
+      data: envelope({ type: "poster", sectionId: "orbit", image: "data:image/webp;base64,AAAA" }),
       origin: PREVIEW,
       source: t.previewHandle,
     });

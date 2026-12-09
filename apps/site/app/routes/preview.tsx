@@ -5,6 +5,7 @@ import type { Page, SiteDocument } from "@site-builder/schema";
 import { useEffect, useRef, useState } from "react";
 import { OrbitOverlay } from "../components/orbit-overlay";
 import { SelectionOverlay } from "../components/selection-overlay";
+import { capturePoster } from "../lib/poster";
 import { STUDIO_ORIGIN } from "../lib/preview-config";
 import { registry } from "../lib/registry";
 
@@ -57,6 +58,11 @@ export default function PreviewPage() {
               camera: { ...pose, ...details },
             });
           }
+        } else if (message.type === "capturePoster") {
+          const area = sectionElement(message.sectionId)?.querySelector("[data-scene-view]");
+          void capturePoster(area ?? null).then((image) =>
+            host.send({ type: "poster", sectionId: message.sectionId, image }),
+          );
         } else if (message.type === "flags") {
           setFlags({ reducedMotion: message.reducedMotion, noWebgl: message.noWebgl });
         }
