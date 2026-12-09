@@ -61,7 +61,9 @@ export class ValidationError extends ApiError {
     super(422, { title, errors });
     this.name = "ValidationError";
     this.errors = errors;
-    this.message = `${title}: ${errors.map((e) => `${e.pointer} ${e.detail}`).join("; ")}`;
+    if (errors.length > 0) {
+      this.message = `${title}: ${errors.map((e) => `${e.pointer} ${e.detail}`).join("; ")}`;
+    }
   }
 }
 
@@ -84,7 +86,3 @@ export class UploadError extends ApiError {
     this.name = "UploadError";
   }
 }
-
-// shortcut: a 501 for the methods phase 3 adds, until steps 2, 3 and 6 build them in each adapter; delete then.
-export const notYet = (method: string) => () =>
-  Promise.reject(new ApiError(501, { title: `${method} is not implemented yet` }));
