@@ -90,3 +90,19 @@ jobs:
             e2e/screenshots
             e2e/results
           if-no-files-found: ignore
+
+  asset-pipeline-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t asset-pipeline packages/asset-pipeline
+      - name: The image starts and answers /healthz
+        run: |
+          docker run -d --name pipeline -p 8080:8080 \
+            -e PIPELINE_TOKEN=ci -e ALLOWED_HOSTS=storage.example asset-pipeline
+          for i in $(seq 1 20); do
+            curl -sf http://127.0.0.1:8080/healthz && exit 0
+            sleep 1
+          done
+          docker logs pipeline
+          exit 1
