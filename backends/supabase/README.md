@@ -9,15 +9,18 @@ The backend contract (`packages/contract`) on Supabase: Postgres, Auth and Stora
 - `supabase/migrations/*_site_document_schema.sql`: the site document's JSON Schema. `save_draft` checks every draft against it with `pg_jsonschema`. It is generated from `SiteDocumentSchema`: after a schema change, run `npm run schema:migration -w backends/supabase` (a test fails until you do).
 - Storage: `uploads` (private) holds files between `create_upload` and completion. A client may write only its own pending upload's path. `assets` (public) holds checked files; only the service role writes it.
 - One workspace per install: a user's role is their membership in it.
+- Edge functions (`src/functions/`): `complete-upload` checks a sent file with the SDK's `prepareUpload` (type from its bytes, SVG rebuilt) and moves it to `assets`; `submit-form` validates a submission, drops a filled honeypot and rate-limits each client per site (`FORM_LIMIT_MAX`, default 10, per `FORM_LIMIT_WINDOW_SECONDS`, default 60). Role checks stay in the database functions they call. `npm run build:functions` bundles them into `supabase/functions/` (git-ignored); the edge runtime loads them at `supabase start`.
+- Asset URLs start with `PUBLIC_SUPABASE_URL` (set locally in `config.jsonc`), else `SUPABASE_URL`.
 
 ## Local development
 
 You need Docker (for example Colima) and the Supabase CLI.
 
 ```sh
-npm run start -w backends/supabase     # supabase start, without the services we do not use
+npm run start -w backends/supabase     # build the edge functions, then supabase start without the services we do not use
 npm run reset -w backends/supabase     # re-apply migrations and supabase/seed.sql
 npm run test:db -w backends/supabase   # pgTAP tests in supabase/tests/database
+npm run conformance -- --adapter=supabase   # from the repo root: the conformance suite against the local stack
 npm run stop -w backends/supabase
 ```
 

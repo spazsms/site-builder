@@ -463,6 +463,20 @@
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
     // },
+    "secrets": {
+      // Asset URLs point here; inside the stack SUPABASE_URL is the internal gateway.
+      "PUBLIC_SUPABASE_URL": "http://127.0.0.1:54321",
+    },
+  },
+
+  // Bundled by `npm run build:functions` (rolldown.config.ts). The database functions check roles, so
+  // the gateway's JWT check is off: anonymous callers must reach them (forms, and 401 answers).
+  "functions": {
+    "complete-upload": {
+      "verify_jwt": false,
+      "entrypoint": "./functions/complete-upload/index.js",
+    },
+    "submit-form": { "verify_jwt": false, "entrypoint": "./functions/submit-form/index.js" },
   },
 
   "analytics": {

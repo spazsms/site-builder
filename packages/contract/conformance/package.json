@@ -13,6 +13,7 @@
   "dependencies": {
     "@site-builder/contract": "0.0.0",
     "@site-builder/sdk": "0.0.0",
+    "@supabase/supabase-js": "2.120.0",
     "vitest": "5.1.2"
   },
   "devDependencies": {
