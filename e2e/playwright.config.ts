@@ -28,11 +28,6 @@ const studioEnv = ON_SUPABASE
 const supabaseProjects: PlaywrightTestConfig["projects"] = ON_SUPABASE
   ? [
       {
-        name: "warm-up",
-        testMatch: "warm-up.setup.ts",
-        use: { baseURL: studio.baseURL },
-      },
-      {
         // Sign-in, sessions and members: each test resets the database, so they come first.
         name: "sessions",
         testMatch: "studio-supabase.spec.ts",
@@ -75,12 +70,18 @@ export default defineConfig({
       testIgnore: ["studio.spec.ts", "gate.spec.ts", "studio-supabase.spec.ts"],
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
+    {
+      // Loads the studio once: a cold dev server's first page can outlast a test's waits.
+      name: "warm-up",
+      testMatch: "warm-up.setup.ts",
+      use: { baseURL: studio.baseURL },
+    },
     ...supabaseProjects,
     {
       // The studio specs share one draft on one server, so they run one project at a time.
       name: "studio",
       testMatch: "studio.spec.ts",
-      dependencies: ON_SUPABASE ? ["supabase-setup"] : [],
+      dependencies: [ON_SUPABASE ? "supabase-setup" : "warm-up"],
       use: { ...studio, viewport: { width: 1440, height: 900 } },
     },
     {

@@ -26,7 +26,7 @@
     "thumbnails": "node e2e/thumbnails.ts",
     "e2e": "npm run build && playwright test -c e2e",
     "e2e:site": "npm run build && playwright test -c e2e --project=desktop --project=phone",
-    "e2e:studio": "npm run build && playwright test -c e2e --project=studio --project=studio-phone --project=gate",
+    "e2e:studio": "npm run build && playwright test -c e2e --project=warm-up --project=studio --project=studio-phone --project=gate",
     "contract:build": "npm run build:openapi -w packages/contract",
     "conformance": "node packages/contract/conformance/run.ts",
     "e2e:supabase": "npm run build && E2E_BACKEND=supabase playwright test -c e2e --project=warm-up --project=sessions --project=supabase-setup --project=studio --project=studio-phone --project=gate"
