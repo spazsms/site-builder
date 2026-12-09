@@ -2,12 +2,12 @@
 
 Backend contract, split into small steps. Scope and exit gate come from [PLAN.md](PLAN.md) ("Backend-ready contract", "Roadmap", "Security"). Read [phase-2.md](phase-2.md) "Notes" for steps 1 to 5, 19 and 23 before section A: they describe the SDK, the dev middleware, uploads and role gating that this phase grows.
 
-Exit gate: all three backends (Supabase, Hono + Postgres, Laravel) pass the conformance suite.
+Exit gate: the Supabase backend passes the conformance suite, and the studio signs in and edits against it.
 
 ## How to run a step
 
 1. Start a fresh session (`/clear`) and say: "Read docs/phase-3.md and do step N."
-2. Do that step only. Use plan mode first for steps 1, 5, 7, 9, 12, 14 and 16.
+2. Do that step only. Use plan mode first for steps 1, 5, 7, 9 and 11.
 3. The step is done when its check passes and `npm run check` is green.
 4. Tick the box and add one line under "Notes" if a later step needs to know something.
 5. After a successful step, run `/graphify . --update` if the code structure changed (files, exports or package dependencies added, removed, moved or renamed). Skip it for docs, copy, styling and small fixes.
@@ -35,48 +35,34 @@ Each group is one local branch and one pull request. Branch names: `feat/phase-3
 | [ ]  | 7    | `packages/contract/conformance`: one Vitest suite run against an adapter or a base URL (`npm run conformance -- --adapter=memory\|json-file\|rest --base-url=...`): draft round trip, stale etag 412, 422 field errors, the role matrix, publish, versions and rollback, upload and list assets, form submit with honeypot and 429, members | Green on memory, json-file and rest against the dev middleware                                  | testing                         |
 | [ ]  | 8    | `backend-adapter` skill in `.claude/skills/backend-adapter/`: implement an adapter or a REST backend from `openapi.yaml`, run conformance until green; README regenerated with `update_readme.py`                                                                                                                                           | Skill follows the template of the other skills; README lists it                                 | api-design                      |
 
-### C. Hono + Postgres
+### C. Supabase
 
-| Done | Step | Build                                                                                                                                                                                                                                                      | Check                                                                           | Skill                                  |
-| ---- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------- |
-| [ ]  | 9    | `backends/hono-postgres`: Hono app, Drizzle schema (workspaces, users, members, sites with `draft` and `published` JSON and etag, versions, assets, form submissions; `workspaceId` on every record), migrations, Dockerfile, docker-compose with Postgres | `docker compose up` migrates and serves; draft round trip with the rest adapter | project-structure, query-handling      |
-| [ ]  | 10   | Sign-in: session cookie with CSRF token and bearer API tokens, Argon2id passwords, role middleware, a seed command creating one user per role                                                                                                              | Conformance role-matrix cases pass                                              | auth, hashing, backend-security        |
-| [ ]  | 11   | Uploads to S3-compatible storage (MinIO in docker-compose) with presigned PUT and validation on complete; form rate limit; CI job with Postgres and MinIO services                                                                                         | Full conformance green against `backends/hono-postgres` in CI                   | file-upload-security, ci-cd-deployment |
+| Done | Step | Build                                                                                                                                                                                                                                                                                                                                                                         | Check                                               | Skill                               |
+| ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------- |
+| [ ]  | 9    | `backends/supabase`: SQL migrations (workspaces, sites with `draft` and `published` JSON and etag, versions, members, assets, form submissions; `workspaceId` on every record), row-level security for the role matrix, storage bucket and its policies, Postgres functions for etag save, publish, rollback and set role (each atomic), seed users per role in Supabase Auth | SQL tests per role against `supabase start` (pgTAP) | auth, backend-security              |
+| [ ]  | 10   | `supabase` adapter in `packages/sdk` (supabase-js, Storage signed upload URLs), errors mapped to the SDK classes; edge functions for upload completion (validation with `prepareUpload`) and rate-limited form submissions; `__test/reset` only in the local test setup; CI job on local Supabase                                                                             | Full conformance green against local Supabase in CI | file-upload-security, rate-limiting |
 
-### D. Supabase
+### D. Studio sign-in, members and gate
 
-| Done | Step | Build                                                                                                                                                                                                      | Check                                                                        | Skill                               |
-| ---- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------- |
-| [ ]  | 12   | `backends/supabase`: SQL migrations, row-level security for the role matrix, storage bucket and its policies, Postgres functions for etag save, publish and rollback (each atomic), seed users per role    | SQL tests per role against `supabase start` (pgTAP or the conformance cases) | auth, backend-security              |
-| [ ]  | 13   | `supabase` adapter in `packages/sdk` (supabase-js, signed upload URLs), errors mapped to the SDK classes; edge functions for upload completion and rate-limited form submissions; CI job on local Supabase | Full conformance green against local Supabase in CI                          | file-upload-security, rate-limiting |
-
-### E. Laravel
-
-| Done | Step | Build                                                                                                                                                                                                                                            | Check                                                                                  | Skill                                  |
-| ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------- |
-| [ ]  | 14   | `backends/laravel` from an OpenAPI Generator stub: migrations, models, policies and gates for every action, Sanctum SPA cookie auth, `ETag` and `If-Match` (412), Problem Details renderer, documents validated against the exported JSON Schema | PHPUnit feature tests per route and role                                               | api-design, auth                       |
-| [ ]  | 15   | S3 disk (MinIO) presigned uploads, throttled forms with honeypot, `__test/reset` in the testing environment only, Dockerfile; CI job                                                                                                             | Full conformance green against `backends/laravel` with the rest adapter in cookie mode | file-upload-security, ci-cd-deployment |
-
-### F. Studio sign-in, members and gate
-
-| Done | Step | Build                                                                                                                                                                                                 | Check                                                                      | Skill                     |
-| ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------- |
-| [ ]  | 16   | Studio picks its adapter from env (`json-file`, `rest`, `supabase`); sign-in and sign-out screens; route guard when `me()` is null; a 401 mid-session returns to sign-in without losing unsaved edits | Playwright against `backends/hono-postgres`: sign in, edit, save, sign out | auth, frontend-security   |
-| [ ]  | 17   | Members panel for owners and admins: list members, change a role (owners locked for admins), server errors shown inline; step 23's gating now reads the server's role                                 | Tests per role; an editor sees no members panel; a forced call gets 403    | auth, accessibility       |
-| [ ]  | 18   | Phase gate: CI matrix runs conformance against memory, json-file, hono-postgres, supabase and laravel; the studio e2e specs run against one real backend                                              | Every matrix job green                                                     | testing, ci-cd-deployment |
+| Done | Step | Build                                                                                                                                                                                                                                        | Check                                                                   | Skill                     |
+| ---- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------- |
+| [ ]  | 11   | Studio picks its adapter from env (`json-file` in dev, `supabase`); sign-in and sign-out screens with Supabase Auth (email and password); route guard when `me()` is null; a 401 mid-session returns to sign-in without losing unsaved edits | Playwright against local Supabase: sign in, edit, save, sign out        | auth, frontend-security   |
+| [ ]  | 12   | Members panel for owners and admins: list members, change a role (owners locked for admins), server errors shown inline; phase 2 step 23's gating now reads the server's role                                                                | Tests per role; an editor sees no members panel; a forced call gets 403 | auth, accessibility       |
+| [ ]  | 13   | Phase gate: CI runs conformance against memory, json-file (through the rest adapter and the dev middleware) and local Supabase; the studio e2e specs run against local Supabase                                                              | Every job green                                                         | testing, ci-cd-deployment |
 
 ## Decisions
 
+- Backends (decided 2026-12-09): Supabase only. The Hono + Postgres and Laravel reference backends in PLAN.md are dropped. The contract stays backend-agnostic: `openapi.yaml`, the `rest` adapter and the conformance suite remain, so another backend can still be added and proved later.
 - Phase 3 builds the whole contract at the data level, because the conformance cases in PLAN.md need it ("block an editor from publishing", "roll back"). Publish copies the draft to published and stores a version; rollback restores a version to both. Phase 4 adds the studio side: Publish with a diff summary, version history, static export.
 - Uploads (to confirm): `uploadAsset` is replaced by `createUpload` and `completeUpload` from PLAN.md, because Supabase and S3 storage take the file directly. `completeUpload` validates (type by magic bytes, size, SVG sanitising) and records the asset as sent. Optimisation and generated posters stay in Phase 4's asset pipeline; conformance checks "optimise" from Phase 4.
-- Forms (to confirm): PLAN.md's block table puts `form.*` in Phase 3, its roadmap puts forms in Phase 4. Here the contract and every backend accept `submitForm` (rate-limited, honeypot), so conformance covers it. The `form.contact` block, its inspector and the submissions view in the studio wait for Phase 4. The submissions list endpoint is added then.
-- Members (to confirm): `listMembers` and `setRole` only. Inviting a new user is not in the PLAN.md interface; backends create users with a seed command. Add invites as a later step if you want them in v1.
+- Forms (to confirm): PLAN.md's block table puts `form.*` in Phase 3, its roadmap puts forms in Phase 4. Here the contract and the backends accept `submitForm` (rate-limited, honeypot), so conformance covers it. The `form.contact` block, its inspector and the submissions view in the studio wait for Phase 4. The submissions list endpoint is added then.
+- Members (to confirm): `listMembers` and `setRole` only. Inviting a new user is not in the PLAN.md interface; users are created in Supabase Auth (seeded locally). Add invites as a later step if you want them in v1.
 - Sign-in and members screens have no design in `docs/design/` (to confirm): design them on the canvas first, or build them plainly with shadcn/ui.
 - `packages/contract` owns the request and response schemas; `packages/sdk` depends on it, as PLAN.md's "apps → sdk → contract".
 - The rest of the tenant-ready model: every backend table carries `workspaceId`, with one workspace per install. No workspace UI.
 - No `schemaVersion` bump expected: the site document does not change. If a step needs one, add a migration and a test (CLAUDE.md).
-- New libraries (Hono, Drizzle, supabase-js, the S3 client, the Argon2 package, Laravel and its packages) are pinned to the latest stable when first installed. Record the versions here.
-- Docker is needed for steps 9 to 15 (Postgres, MinIO, local Supabase). PHP and Composer are needed for steps 14 and 15.
+- New libraries (supabase-js, the Supabase CLI) are pinned to the latest stable when first installed. Record the versions here.
+- Docker and the Supabase CLI are needed from step 9 (local Supabase).
 - New libraries pinned so far: @apidevtools/swagger-parser 13.1.0 and yaml 2.9.1 (contract dev dependencies, step 4).
 - No GSAP.
 
