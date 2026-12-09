@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { EXPORT_DIR } from "./serve.ts";
+
+// Runs only on an export (`npm run e2e:export`); the other site specs check its viewpoints.
+test.skip(!EXPORT_DIR, "needs E2E_SITE_DIR, set by npm run e2e:export");
+
+const demo = JSON.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../templates/demo.json"), "utf8"),
+) as { pages: { path: string }[] };
+
+test("the export has no studio preview", () => {
+  test.skip(test.info().project.name !== "desktop", "the same files for every project");
+  expect(existsSync(path.join(EXPORT_DIR!, "preview"))).toBe(false);
+  expect(existsSync(path.join(EXPORT_DIR!, "assets", "ast_kestrel.glb"))).toBe(true);
+});
+
+for (const { path: pagePath } of demo.pages) {
+  test(`${pagePath} loads every file from the export itself`, async ({ page, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    const elsewhere: string[] = [];
+    const failed: string[] = [];
+    page.on("request", (request) => {
+      if (!request.url().startsWith(origin) && !request.url().startsWith("data:")) {
+        elsewhere.push(request.url());
+      }
+    });
+    page.on("response", (response) => {
+      if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`);
+    });
+    await page.goto(pagePath);
+    // A page may have no sections (the demo's /specs), so check the document, not what it shows.
+    await expect(page).toHaveTitle(/\S/);
+    // Scroll through, so lazy scenes and their models load too.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight) {
+        window.scrollTo(0, y);
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+    });
+    await page.waitForLoadState("networkidle");
+    expect(elsewhere).toEqual([]);
+    expect(failed).toEqual([]);
+  });
+}

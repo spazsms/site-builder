@@ -4,7 +4,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"],
-      "env": ["SITE_DOCUMENT", "SITE_EXPORT"]
+      "env": ["SITE_BUILD_DIR", "SITE_DOCUMENT", "SITE_EXPORT"]
     },
     "typegen": { "outputs": [".react-router/**"] },
     "typecheck": { "dependsOn": ["^typecheck"] },

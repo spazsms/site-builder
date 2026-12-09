@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+build-export/
 coverage/
 .turbo/
 .react-router/
@@ -16,6 +17,7 @@ coverage/
 .claude/settings.local.json
 graphify-out/
 e2e/results/
+e2e/export/
 e2e/screenshots/
 playwright-report/
 

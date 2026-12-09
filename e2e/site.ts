@@ -1,4 +1,8 @@
 import type { Page } from "@playwright/test";
+import { EXPORT_DIR } from "./serve.ts";
+
+/** The demo model's poster: an export renames its files after their asset ids. */
+export const POSTER = EXPORT_DIR ? "/assets/ast_kestrel.poster.jpg" : "/assets/kestrel-poster.jpg";
 
 // Software WebGL, so 3D renders on machines and CI runners with no graphics card.
 export const WEBGL_ARGS = [

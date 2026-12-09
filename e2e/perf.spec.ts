@@ -2,11 +2,12 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
+import { SITE_ROOT } from "./serve.ts";
 
 const JS_BUDGET = 200 * 1024;
 const LCP_BUDGET = 2500;
 const CLS_BUDGET = 0.1;
-const client = path.resolve(import.meta.dirname, "../apps/site/build/client");
+const client = SITE_ROOT;
 
 test("the scripts the page loads first stay under 200 KB gzip", () => {
   test.skip(test.info().project.name !== "desktop", "the same files for every project");

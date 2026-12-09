@@ -11,6 +11,8 @@ export default tseslint.config(
     ignores: [
       "**/dist/**",
       "**/build/**",
+      "**/build-export/**",
+      "e2e/export/**",
       "**/coverage/**",
       "**/.react-router/**",
       "backends/supabase/supabase/functions/**",

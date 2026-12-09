@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { drawnPixels, scrollToStation, showStation, waitForModel, watchErrors } from "./site.ts";
+import {
+  drawnPixels,
+  POSTER,
+  scrollToStation,
+  showStation,
+  waitForModel,
+  watchErrors,
+} from "./site.ts";
 
 const SECTIONS = 3;
 const SHOTS = "e2e/screenshots";
@@ -41,7 +48,7 @@ test("without WebGL the poster and every headline stay readable", async ({ page 
   });
   await page.goto("/");
   const section = page.locator("#reveal");
-  await expect(section.locator("img")).toHaveAttribute("src", "/assets/kestrel-poster.jpg");
+  await expect(section.locator("img")).toHaveAttribute("src", POSTER);
   await expect(section.locator("h2")).toHaveCount(SECTIONS);
   await expect(section.locator("h2").first()).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);

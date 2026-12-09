@@ -32,6 +32,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run e2e:site
+      # Publishes the demo on json-file, exports it and runs the site specs on the export.
+      - run: npm run e2e:export
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -79,6 +81,7 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       # The sign-in specs, then every studio spec and the phase 2 gate, on Supabase.
       - run: npm run e2e:supabase
+      - run: npm run e2e:export -- --adapter=supabase
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
