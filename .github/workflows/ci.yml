@@ -76,3 +76,14 @@ jobs:
       - run: npm run start -w backends/supabase
       - run: npm run test:db -w backends/supabase
       - run: npm run conformance -- --adapter=supabase
+      - run: npx playwright install --with-deps --only-shell chromium
+      # The sign-in specs, then every studio spec and the phase 2 gate, on Supabase.
+      - run: npm run e2e:supabase
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-supabase-screenshots
+          path: |
+            e2e/screenshots
+            e2e/results
+          if-no-files-found: ignore

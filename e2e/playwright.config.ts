@@ -1,6 +1,7 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, type PlaywrightTestConfig } from "@playwright/test";
 import path from "node:path";
 import { WEBGL_ARGS } from "./site.ts";
+import { localSupabase, ON_SUPABASE, OWNER_STATE } from "./supabase.ts";
 
 const port = 3100;
 // The studio's dev server needs the built site as its preview, and a data folder of its own so the
@@ -10,6 +11,37 @@ const studioPort = 3001;
 const actionTimeout = 15_000;
 const studioData = path.resolve(import.meta.dirname, "results/studio-data");
 
+// E2E_BACKEND=supabase (`npm run e2e:supabase`): the studio runs on the local Supabase stack, signed
+// in as the seed owner, and the sign-in specs run too. Otherwise it runs on json-file data.
+const studio = {
+  baseURL: `http://localhost:${studioPort}`,
+  actionTimeout,
+  ...(ON_SUPABASE && { storageState: OWNER_STATE }),
+};
+const studioEnv = ON_SUPABASE
+  ? (() => {
+      const { url, key } = localSupabase();
+      return { VITE_DATA_ADAPTER: "supabase", VITE_SUPABASE_URL: url, VITE_SUPABASE_KEY: key };
+    })()
+  : { STUDIO_DATA_DIR: studioData };
+
+const supabaseProjects: PlaywrightTestConfig["projects"] = ON_SUPABASE
+  ? [
+      {
+        // Sign-in, sessions and members: each test resets the database, so they come first.
+        name: "sessions",
+        testMatch: "studio-supabase.spec.ts",
+        use: { baseURL: studio.baseURL, actionTimeout, viewport: { width: 1440, height: 900 } },
+      },
+      {
+        name: "supabase-setup",
+        testMatch: "supabase.setup.ts",
+        dependencies: ["sessions"],
+        use: { baseURL: studio.baseURL, actionTimeout },
+      },
+    ]
+  : [];
+
 // Tests run against the built site (`npm run build` first; `npm run e2e` does both).
 export default defineConfig({
   testDir: ".",
@@ -17,6 +49,8 @@ export default defineConfig({
   outputDir: "results",
   // Software WebGL is slow, so each test gets room to load the model and scroll.
   timeout: 60_000,
+  // The first page of a cold dev server can take longer than the default 5 seconds.
+  expect: { timeout: 15_000 },
   workers: process.env.CI ? 1 : 2,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
@@ -35,26 +69,23 @@ export default defineConfig({
       testIgnore: ["studio.spec.ts", "gate.spec.ts", "studio-supabase.spec.ts"],
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
+    ...supabaseProjects,
     {
       // The studio specs share one draft on one server, so they run one project at a time.
       name: "studio",
       testMatch: "studio.spec.ts",
-      use: {
-        baseURL: `http://localhost:${studioPort}`,
-        viewport: { width: 1440, height: 900 },
-        actionTimeout,
-      },
+      dependencies: ON_SUPABASE ? ["supabase-setup"] : [],
+      use: { ...studio, viewport: { width: 1440, height: 900 } },
     },
     {
       name: "studio-phone",
       testMatch: "studio.spec.ts",
       dependencies: ["studio"],
       use: {
-        baseURL: `http://localhost:${studioPort}`,
+        ...studio,
         viewport: { width: 390, height: 844 },
         isMobile: true,
         hasTouch: true,
-        actionTimeout,
       },
     },
     {
@@ -62,11 +93,7 @@ export default defineConfig({
       name: "gate",
       testMatch: "gate.spec.ts",
       dependencies: ["studio-phone"],
-      use: {
-        baseURL: `http://localhost:${studioPort}`,
-        viewport: { width: 1440, height: 900 },
-        actionTimeout,
-      },
+      use: { ...studio, viewport: { width: 1440, height: 900 } },
     },
   ],
   webServer: [
@@ -79,10 +106,7 @@ export default defineConfig({
     {
       command: "npm run dev -w apps/studio",
       cwd: "..",
-      env: {
-        VITE_PREVIEW_ORIGIN: `http://127.0.0.1:${port}`,
-        STUDIO_DATA_DIR: studioData,
-      },
+      env: { VITE_PREVIEW_ORIGIN: `http://127.0.0.1:${port}`, ...studioEnv },
       url: `http://localhost:${studioPort}`,
       // Never reuse one: a studio you started would write the tests' drafts into your data.
       reuseExistingServer: false,
