@@ -3,9 +3,21 @@ export {
   useDraft,
   useMe,
   useMembers,
+  usePublish,
+  usePublished,
   useRefreshDraft,
+  useRollback,
   useSaveDraft,
   useSetRole,
   useUploadAsset,
+  useVersions,
 } from "./hooks";
-export { createQueryClient, draftOptions, membersOptions, meOptions, siteKeys } from "./queries";
+export {
+  createQueryClient,
+  draftOptions,
+  membersOptions,
+  meOptions,
+  publishedOptions,
+  siteKeys,
+  versionsOptions,
+} from "./queries";

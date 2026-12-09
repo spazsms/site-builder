@@ -1,4 +1,4 @@
-import { ApiError, mayAssignRole, RoleSchema, ValidationError } from "@site-builder/sdk";
+import { mayAssignRole, RoleSchema } from "@site-builder/sdk";
 import type { Member, Role } from "@site-builder/sdk";
 import { useMembers, useSetRole } from "@site-builder/sdk/react";
 import {
@@ -10,17 +10,10 @@ import {
 } from "@site-builder/ui/components/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@site-builder/ui/components/toggle-group";
 import { useState } from "react";
+import { describeError } from "../lib/errors";
 
 // Lowest first, as a scale.
 const ROLES = [...RoleSchema.options].reverse();
-
-function describe(error: unknown) {
-  if (error instanceof ValidationError && error.errors.length > 0) {
-    return error.errors.map((e) => e.detail).join(" ");
-  }
-  if (error instanceof ApiError) return error.message;
-  return "Something went wrong. Try again.";
-}
 
 /**
  * The site's members and their roles, for owners and admins. The choices follow `mayAssignRole`;
@@ -45,7 +38,7 @@ export function MembersPanel({
     setFailure(null);
     setRole.mutate(
       { userId: member.user.id, role },
-      { onError: (error) => setFailure({ userId: member.user.id, message: describe(error) }) },
+      { onError: (error) => setFailure({ userId: member.user.id, message: describeError(error) }) },
     );
   }
 
@@ -62,7 +55,7 @@ export function MembersPanel({
         {members.isPending && <p className="text-muted-foreground">Loading members…</p>}
         {members.error && (
           <p role="alert" className="text-destructive">
-            {describe(members.error)}
+            {describeError(members.error)}
           </p>
         )}
         <ul className="grid gap-2">

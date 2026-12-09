@@ -4,13 +4,26 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import demo from "../../../../templates/demo.json";
-import { ConflictError, createMemoryProvider } from "../index";
-import { SiteDataRoot, siteKeys, useDraft, useMe, useRefreshDraft, useSaveDraft } from "./index";
+import type { SiteDocument } from "@site-builder/schema";
+import { ConflictError, createMemoryProvider, ForbiddenError } from "../index";
+import type { ProviderOptions } from "../node";
+import {
+  SiteDataRoot,
+  siteKeys,
+  useDraft,
+  useMe,
+  usePublish,
+  usePublished,
+  useRefreshDraft,
+  useRollback,
+  useSaveDraft,
+  useVersions,
+} from "./index";
 
 const id = demo.site.id;
 
-function setup() {
-  const provider = createMemoryProvider([demo]);
+function setup(options?: ProviderOptions) {
+  const provider = createMemoryProvider([demo], options);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <SiteDataRoot provider={provider} client={client}>
@@ -92,5 +105,72 @@ describe("sdk/react hooks", () => {
 
   it("throws a clear error outside <SiteDataRoot>", () => {
     expect(() => renderHook(() => useMe())).toThrow(/SiteDataRoot/);
+  });
+});
+
+describe("sdk/react publish and history", () => {
+  const renamed = (name: string) => ({ ...demo, site: { ...demo.site, name } }) as SiteDocument;
+  const renderAll = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
+    renderHook(
+      () => ({
+        draft: useDraft(id),
+        published: usePublished(id),
+        versions: useVersions(id),
+        publish: usePublish(id),
+        rollback: useRollback(id),
+      }),
+      { wrapper },
+    );
+
+  it("usePublish publishes the saved draft, refetches published and versions, keeps the open draft", async () => {
+    const { provider, wrapper } = setup();
+    await provider.saveDraft(id, renamed("Saved"), "1");
+    const { result } = renderAll(wrapper);
+    await waitFor(() => expect(result.current.versions.isSuccess).toBe(true));
+    expect(result.current.published.data?.site.name).toBe(demo.site.name);
+    expect(result.current.versions.data).toEqual([]);
+    const open = result.current.draft.data;
+
+    const version = await act(() => result.current.publish.mutateAsync("First"));
+
+    await waitFor(() => expect(result.current.published.data?.site.name).toBe("Saved"));
+    await waitFor(() => expect(result.current.versions.data).toEqual([version]));
+    expect(version.note).toBe("First");
+    // Same etag: the cached draft object stays, so the studio sees no unsaved edits.
+    expect(result.current.draft.data).toBe(open);
+  });
+
+  it("useRollback restores a version and puts the new draft and etag in the cache", async () => {
+    const { provider, client, wrapper } = setup();
+    await provider.saveDraft(id, renamed("One"), "1");
+    const first = await provider.publish(id);
+    await provider.saveDraft(id, renamed("Two"), "2");
+    await provider.publish(id);
+    const { result } = renderAll(wrapper);
+    await waitFor(() => expect(result.current.versions.data).toHaveLength(2));
+
+    await act(() => result.current.rollback.mutateAsync(first.id));
+
+    const server = await provider.getDraft(id);
+    expect(server.doc.site.name).toBe("One");
+    expect(client.getQueryData(siteKeys.draft(id))).toEqual(server);
+    await waitFor(() => expect(result.current.published.data?.site.name).toBe("One"));
+    await waitFor(() => expect(result.current.versions.data).toHaveLength(3));
+    expect(result.current.versions.data?.[0]?.note).toBe(`Rollback to ${first.id}`);
+  });
+
+  it("refuses publish and rollback to an editor", async () => {
+    const editor = { id: "ed", name: "Ed" };
+    const { wrapper } = setup({ user: editor, members: [{ user: editor, role: "editor" }] });
+    const { result } = renderAll(wrapper);
+    await waitFor(() => expect(result.current.versions.isSuccess).toBe(true));
+    await act(async () => {
+      await expect(result.current.publish.mutateAsync(undefined)).rejects.toBeInstanceOf(
+        ForbiddenError,
+      );
+      await expect(result.current.rollback.mutateAsync("v1")).rejects.toBeInstanceOf(
+        ForbiddenError,
+      );
+    });
   });
 });

@@ -3,11 +3,10 @@ import { Avatar, AvatarFallback } from "@site-builder/ui/components/avatar";
 import { Badge } from "@site-builder/ui/components/badge";
 import { Button } from "@site-builder/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@site-builder/ui/components/tooltip";
-import { Box, Eye, Images, LogOut, Redo2, Undo2, Users } from "lucide-react";
+import { Box, Eye, History, Images, LogOut, Redo2, Undo2, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import type { SaveStatus } from "../lib/use-autosave";
 import { can } from "../lib/permissions";
-import { SaveBadge } from "./save-badge";
+import { SaveBadge, type BadgeStatus } from "./save-badge";
 
 const initials = (name: string) =>
   name
@@ -41,13 +40,15 @@ export function TopBar({
   onRedo,
   onOpenMedia,
   onOpenMembers,
+  onOpenHistory,
+  onPublish,
   onSignOut,
 }: {
   siteName: string;
   pageName: string;
   /** The site theme's accent colour, shown as a swatch in the site badge. */
   accent: string;
-  saveStatus: SaveStatus;
+  saveStatus: BadgeStatus;
   me: { user: User; role: Role } | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -56,6 +57,10 @@ export function TopBar({
   onOpenMedia: () => void;
   /** Shown to owners and admins. */
   onOpenMembers?: () => void;
+  /** Shown to every role. */
+  onOpenHistory?: () => void;
+  /** Shown to owners and admins. */
+  onPublish?: () => void;
   /** Absent when the backend has no sessions. */
   onSignOut?: () => void | Promise<void>;
 }) {
@@ -117,14 +122,15 @@ export function TopBar({
             <Users /> Members
           </Button>
         )}
+        {onOpenHistory && me && (
+          <Button variant="outline" onClick={onOpenHistory}>
+            <History /> History
+          </Button>
+        )}
         <Button variant="outline" disabled>
           <Eye /> Preview
         </Button>
-        {can(me?.role, "publish") && (
-          <Hint label="Publishing is not available yet">
-            <Button disabled>Publish</Button>
-          </Hint>
-        )}
+        {onPublish && can(me?.role, "publish") && <Button onClick={onPublish}>Publish</Button>}
         {me && (
           <div className="ml-2 flex items-center gap-2 border-l pl-3">
             <Avatar>
