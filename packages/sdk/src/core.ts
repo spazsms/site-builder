@@ -6,8 +6,18 @@ import {
   mayAssignRole,
   PublishSchema,
   RoleSchema,
+  UploadIntentSchema,
 } from "@site-builder/contract";
-import type { FormSubmission, Member, Operation, User, Version } from "@site-builder/contract";
+import type {
+  FormSubmission,
+  Member,
+  Operation,
+  SignedUpload,
+  StoredAsset,
+  UploadIntent,
+  User,
+  Version,
+} from "@site-builder/contract";
 import type { SiteDocument } from "@site-builder/schema";
 import type { z } from "zod";
 import {
@@ -15,9 +25,11 @@ import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
+  UploadError,
   ValidationError,
 } from "./errors";
 import { parseDraft } from "./parse-draft";
+import { prepareUpload } from "./upload";
 import type { SiteDataProvider } from "./provider";
 
 /** A version with the document it published. */
@@ -39,6 +51,11 @@ export interface SiteStore {
   versions(siteId: string): Promise<StoredVersion[]>;
   addVersion(siteId: string, version: StoredVersion): Promise<void>;
   addSubmission(siteId: string, formId: string, data: FormSubmission, at: string): Promise<void>;
+  /** Oldest first. */
+  assets(siteId: string): Promise<StoredAsset[]>;
+  addAsset(siteId: string, asset: StoredAsset): Promise<void>;
+  /** Stores a checked file under a generated `key` and resolves with the url the site serves it at. Absent: uploads answer 501. */
+  saveFile?(siteId: string, key: string, bytes: Uint8Array): Promise<string>;
 }
 
 export const LOCAL_OWNER: User = { id: "local", name: "Local owner" };
@@ -48,12 +65,19 @@ export interface ProviderOptions {
   user?: User | null;
   /** The install's members (one site per install, so they hold for every site). Default: `LOCAL_OWNER` as owner. */
   members?: readonly Member[];
+  /** Where `createUpload` sends files: `<uploadTarget>/<uploadId>?token=...`. Default `/api/uploads`, the middleware's route. */
+  uploadTarget?: string;
 }
 
-type Core = Omit<
-  SiteDataProvider,
-  "createUpload" | "completeUpload" | "listAssets" | "uploadAsset"
->;
+/** A local provider: also takes the bytes of a signed upload, which the middleware's `PUT` route hands over. */
+export type LocalProvider = SiteDataProvider & {
+  receiveUpload(uploadId: string, token: string, bytes: Uint8Array): Promise<void>;
+};
+
+const UPLOAD_TTL_MS = 15 * 60_000;
+// shortcut: pending uploads (and their bytes, up to 50 MB each) live in memory, at most this many; a
+// real backend keeps them in storage.
+const MAX_PENDING_UPLOADS = 20;
 
 const fieldErrors = (error: z.ZodError, base = "") =>
   error.issues.map((issue) => ({
@@ -62,7 +86,7 @@ const fieldErrors = (error: z.ZodError, base = "") =>
   }));
 
 /** The provider logic shared by the memory and json-file adapters. */
-export function createProvider(store: SiteStore, options: ProviderOptions = {}): Core {
+export function createProvider(store: SiteStore, options: ProviderOptions = {}): LocalProvider {
   const user = options.user === undefined ? LOCAL_OWNER : options.user;
   const members = new Map(
     (options.members ?? [{ user: LOCAL_OWNER, role: "owner" as const }]).map((m) => [
@@ -71,6 +95,31 @@ export function createProvider(store: SiteStore, options: ProviderOptions = {}):
     ]),
   );
   const self = () => (user ? members.get(user.id) : undefined);
+  const pending = new Map<
+    string,
+    { siteId: string; intent: UploadIntent; token: string; expires: number; bytes?: Uint8Array }
+  >();
+  const target = options.uploadTarget ?? "/api/uploads";
+  const randomHex = (bytes: number) =>
+    [...crypto.getRandomValues(new Uint8Array(bytes))]
+      .map((n) => n.toString(16).padStart(2, "0"))
+      .join("");
+  function received(uploadId: string, token: string) {
+    const upload = pending.get(uploadId);
+    if (!upload || upload.token !== token || upload.expires < Date.now()) {
+      throw new NotFoundError("Upload");
+    }
+    return upload;
+  }
+  function receiveUpload(uploadId: string, token: string, bytes: Uint8Array) {
+    return run(() => {
+      const upload = received(uploadId, token);
+      if (bytes.length > upload.intent.bytes) {
+        throw new UploadError(413, "The file is larger than announced.");
+      }
+      upload.bytes = bytes;
+    });
+  }
 
   // Writes run one at a time, so two of them cannot both pass a check on the same state.
   let queue: Promise<unknown> = Promise.resolve();
@@ -113,6 +162,59 @@ export function createProvider(store: SiteStore, options: ProviderOptions = {}):
   const run = <T>(task: () => T | Promise<T>) => Promise.resolve().then(task);
 
   return {
+    createUpload: (siteId, intent) =>
+      run((): SignedUpload => {
+        guard("createUpload", siteId);
+        if (!store.saveFile) throw new UploadError(501, "Uploads are not configured.");
+        const body = UploadIntentSchema.safeParse(intent);
+        if (!body.success) throw new ValidationError(fieldErrors(body.error));
+        for (const [id, upload] of pending) if (upload.expires < Date.now()) pending.delete(id);
+        if (pending.size >= MAX_PENDING_UPLOADS) {
+          throw new UploadError(413, "Too many uploads at once. Try again in a few minutes.");
+        }
+        const uploadId = crypto.randomUUID();
+        const token = randomHex(16);
+        const expires = Date.now() + UPLOAD_TTL_MS;
+        pending.set(uploadId, { siteId, intent: body.data, token, expires });
+        return {
+          uploadId,
+          url: `${target}/${uploadId}?token=${token}`,
+          method: "PUT",
+          headers: { "Content-Type": body.data.contentType || "application/octet-stream" },
+          expiresAt: new Date(expires).toISOString(),
+        };
+      }),
+    receiveUpload,
+    sendUpload: async (signed, file) => {
+      const token = new URL(signed.url, "http://local").searchParams.get("token") ?? "";
+      await receiveUpload(signed.uploadId, token, new Uint8Array(await file.arrayBuffer()));
+    },
+    completeUpload: (siteId, uploadId) =>
+      run(() => guard("completeUpload", siteId)).then(async () => {
+        const upload = pending.get(uploadId);
+        if (!upload || upload.siteId !== siteId) throw new NotFoundError("Upload");
+        if (!upload.bytes) {
+          throw new ValidationError([{ pointer: "/", detail: "The file has not been sent yet." }]);
+        }
+        pending.delete(uploadId);
+        const { name, contentType } = upload.intent;
+        const file = prepareUpload(name, contentType, upload.bytes);
+        const asset: StoredAsset = {
+          id: uploadId,
+          kind: file.kind,
+          url: await store.saveFile!(siteId, file.key, file.bytes),
+          bytes: file.bytes.length,
+          contentType: file.contentType,
+          createdAt: now(),
+        };
+        await store.addAsset(siteId, asset);
+        return asset;
+      }),
+    listAssets: (siteId) =>
+      run(() => {
+        guard("listAssets", siteId);
+        return store.assets(siteId);
+      }),
     getPublishedSite: (siteId) =>
       run(() => {
         guard("getPublishedSite", siteId);

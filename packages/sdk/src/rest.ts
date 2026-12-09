@@ -1,14 +1,8 @@
-import { MemberSchema } from "@site-builder/contract";
+import { MemberSchema, SignedUploadSchema, StoredAssetSchema } from "@site-builder/contract";
 import { migrate } from "@site-builder/schema";
 import { z } from "zod";
 import { ApiError, ConflictError, NotFoundError, notYet } from "./errors";
 import type { SiteDataProvider } from "./provider";
-
-const UploadedSchema = z.object({
-  kind: z.enum(["model", "image"]),
-  url: z.string(),
-  bytes: z.number(),
-});
 
 /**
  * Adapter for any backend that speaks the REST contract in docs/PLAN.md (the dev-server routes in
@@ -54,14 +48,32 @@ export function createRestProvider(options: {
       if (!next) throw new ApiError(res.status, { title: "Response has no ETag" });
       return { etag: next };
     },
-    async uploadAsset(siteId, file) {
-      const res = await request(siteId, `${site(siteId)}/assets`, {
+    async createUpload(siteId, intent) {
+      const res = await request(siteId, `${site(siteId)}/uploads`, {
         method: "POST",
-        // The custom header makes this a preflighted request (see the middleware).
-        headers: { "Content-Type": file.type, "X-Filename": encodeURIComponent(file.name) },
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(intent),
+      });
+      const signed = SignedUploadSchema.parse(await res.json());
+      // A backend may answer a path on itself; resolve it against the base url.
+      const base = new URL(options.baseUrl, globalThis.location?.href);
+      return { ...signed, url: new URL(signed.url, base).href };
+    },
+    async sendUpload(signed, file) {
+      await request(null, signed.url, {
+        method: signed.method,
+        headers: signed.headers,
         body: file,
       });
-      return UploadedSchema.parse(await res.json());
+    },
+    async completeUpload(siteId, uploadId) {
+      const url = `${site(siteId)}/uploads/${encodeURIComponent(uploadId)}/complete`;
+      const res = await request(siteId, url, { method: "POST" });
+      return StoredAssetSchema.parse(await res.json());
+    },
+    async listAssets(siteId) {
+      const res = await request(siteId, `${site(siteId)}/assets`);
+      return z.array(StoredAssetSchema).parse(await res.json());
     },
     async me() {
       const res = await send(`${options.baseUrl}/me`);
@@ -72,9 +84,6 @@ export function createRestProvider(options: {
     publish: notYet("publish"),
     listVersions: notYet("listVersions"),
     rollback: notYet("rollback"),
-    createUpload: notYet("createUpload"),
-    completeUpload: notYet("completeUpload"),
-    listAssets: notYet("listAssets"),
     submitForm: notYet("submitForm"),
     listMembers: notYet("listMembers"),
     setRole: notYet("setRole"),

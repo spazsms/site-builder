@@ -1,14 +1,22 @@
 import { MAX_UPLOAD_BYTES } from "@site-builder/contract";
 import { UploadError } from "./errors";
+import type { SiteDataProvider } from "./provider";
 import { looksLikeSvg, sanitizeSvg } from "./svg";
 
 export { MAX_UPLOAD_BYTES, UploadError };
 
-export interface UploadedAsset {
-  kind: "model" | "image";
-  /** Where the site serves the file, for the document's asset record. */
-  url: string;
-  bytes: number;
+/**
+ * Uploads a file in the contract's three steps: `createUpload`, `sendUpload`, `completeUpload`.
+ * Resolves with the stored asset; rejects with `UploadError` when the backend refuses the file.
+ */
+export async function uploadFile(provider: SiteDataProvider, siteId: string, file: File) {
+  const signed = await provider.createUpload(siteId, {
+    name: file.name || "file",
+    contentType: file.type,
+    bytes: file.size,
+  });
+  await provider.sendUpload(signed, file);
+  return provider.completeUpload(siteId, signed.uploadId);
 }
 
 const ascii = (b: Uint8Array, at: number, text: string) =>

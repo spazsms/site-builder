@@ -1,11 +1,8 @@
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
-import type { FormSubmission } from "@site-builder/contract";
+import type { FormSubmission, StoredAsset } from "@site-builder/contract";
 import { createProvider } from "./core";
-import type { ProviderOptions, SiteStore, StoredVersion } from "./core";
-import { NotFoundError, notYet } from "./errors";
-import type { SiteDataProvider } from "./provider";
-import { prepareUpload } from "./upload";
+import type { LocalProvider, ProviderOptions, SiteStore, StoredVersion } from "./core";
 
 /** A memory store over `documents`. Every read and write is a copy, so callers cannot reach the stored state. */
 export function createMemoryStore(documents: readonly unknown[]) {
@@ -17,6 +14,7 @@ export function createMemoryStore(documents: readonly unknown[]) {
   );
   const drafts = new Map<string, { doc: SiteDocument; version: number }>();
   const versions = new Map<string, StoredVersion[]>();
+  const assets = new Map<string, StoredAsset[]>();
   /** Kept for tests; Phase 4 adds a way to list them. */
   const submissions: { siteId: string; formId: string; data: FormSubmission; at: string }[] = [];
 
@@ -48,6 +46,14 @@ export function createMemoryStore(documents: readonly unknown[]) {
       submissions.push(structuredClone({ siteId, formId, data, at }));
       return Promise.resolve();
     },
+    assets: (siteId) => Promise.resolve(structuredClone(assets.get(siteId) ?? [])),
+    addAsset: (siteId, asset) => {
+      assets.set(siteId, [...(assets.get(siteId) ?? []), structuredClone(asset)]);
+      return Promise.resolve();
+    },
+    // shortcut: keeps no bytes, so the url resolves nowhere; use the json-file adapter (or a backend)
+    // to serve uploads.
+    saveFile: (_siteId, key) => Promise.resolve(`/uploads/${key}`),
   };
   return { store, submissions };
 }
@@ -56,23 +62,9 @@ export function createMemoryStore(documents: readonly unknown[]) {
 export function createMemoryProvider(
   documents: readonly unknown[],
   options: ProviderOptions = {},
-): SiteDataProvider {
-  const { store } = createMemoryStore(documents);
-  return {
-    ...createProvider(store, options),
-    // shortcut: checks the file and names it but keeps no bytes, so the url resolves nowhere; use the
-    // json-file adapter (or a backend) to serve uploads.
-    uploadAsset: async (siteId, file) => {
-      if (!store.has(siteId)) throw new NotFoundError(`Site ${siteId}`);
-      const { key, kind, bytes } = prepareUpload(
-        file.name,
-        file.type,
-        new Uint8Array(await file.arrayBuffer()),
-      );
-      return { kind, url: `/uploads/${key}`, bytes: bytes.length };
-    },
-    createUpload: notYet("createUpload"),
-    completeUpload: notYet("completeUpload"),
-    listAssets: notYet("listAssets"),
-  };
+): LocalProvider {
+  return createProvider(createMemoryStore(documents).store, {
+    uploadTarget: "memory:uploads",
+    ...options,
+  });
 }

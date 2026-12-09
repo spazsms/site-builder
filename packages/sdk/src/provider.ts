@@ -9,7 +9,6 @@ import type {
   Version,
 } from "@site-builder/contract";
 import type { SiteDocument } from "@site-builder/schema";
-import type { UploadedAsset } from "./upload";
 
 export type { Role, User };
 
@@ -31,8 +30,13 @@ export interface SiteDataProvider {
   listVersions(siteId: string): Promise<Version[]>;
   /** Publishes the document of an earlier version again (and makes it the draft): a new version. */
   rollback(siteId: string, versionId: string): Promise<Version>;
-  /** Asks where to send a file; send it with the answer, then call `completeUpload`. */
+  /** Asks where to send a file; `sendUpload` it, then call `completeUpload`. `uploadFile` does all three. */
   createUpload(siteId: string, intent: UploadIntent): Promise<SignedUpload>;
+  /**
+   * Sends the file as `signed` says (an SDK step, not a contract route: the target is storage, or the
+   * backend's own upload route). Remote adapters `PUT` with fetch; local ones take the bytes directly.
+   */
+  sendUpload(signed: SignedUpload, file: Blob): Promise<void>;
   /** Checks the sent file (type from its bytes, size) and records it. `UploadError` if refused. */
   completeUpload(siteId: string, uploadId: string): Promise<StoredAsset>;
   listAssets(siteId: string): Promise<StoredAsset[]>;
@@ -43,9 +47,4 @@ export interface SiteDataProvider {
   listMembers(siteId: string): Promise<Member[]>;
   /** Owners and admins only; an admin cannot change an owner or make one (`mayAssignRole`). */
   setRole(siteId: string, userId: string, role: Role): Promise<void>;
-  /**
-   * Stores a model (GLB) or image (PNG, JPEG, WebP, SVG) as sent and answers where the site serves it.
-   * @deprecated Replaced by `createUpload` and `completeUpload` in phase 3, step 3.
-   */
-  uploadAsset(siteId: string, file: File): Promise<UploadedAsset>;
 }

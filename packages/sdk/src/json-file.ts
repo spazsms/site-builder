@@ -4,11 +4,9 @@ import { join } from "node:path";
 import { IdSchema } from "@site-builder/contract";
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
+import type { StoredAsset } from "@site-builder/contract";
 import { createProvider } from "./core";
-import type { ProviderOptions, SiteStore, StoredVersion } from "./core";
-import { NotFoundError, UploadError, notYet } from "./errors";
-import type { SiteDataProvider } from "./provider";
-import { prepareUpload } from "./upload";
+import type { LocalProvider, ProviderOptions, SiteStore, StoredVersion } from "./core";
 
 const etagOf = (doc: SiteDocument) =>
   createHash("sha256").update(JSON.stringify(doc)).digest("hex").slice(0, 32);
@@ -16,7 +14,7 @@ const etagOf = (doc: SiteDocument) =>
 /**
  * Node adapter for local development. Sites come from `documents`; in `dir` each site keeps
  * `<siteId>.draft.json`, `<siteId>.published.json` (after a publish), `<siteId>.versions.json` and
- * `<siteId>.submissions.jsonl`. The etag is a hash of the draft, so it survives a restart.
+ * `<siteId>.submissions.jsonl` and `<siteId>.assets.json`; uploaded files go to `uploads.dir`. The etag is a hash of the draft, so it survives a restart.
  */
 export function createJsonFileProvider(
   options: {
@@ -25,7 +23,7 @@ export function createJsonFileProvider(
     /** Where uploads are written (`dir`) and the url prefix the site serves them under (`url`). */
     uploads?: { dir: string; url: string };
   } & ProviderOptions,
-): SiteDataProvider {
+): LocalProvider {
   const sites = new Map(
     options.documents.map((input) => {
       const doc = migrate(input);
@@ -76,6 +74,10 @@ export function createJsonFileProvider(
     async addVersion(siteId, version) {
       await writeJson(file(siteId, "versions.json"), [...(await versions(siteId)), version]);
     },
+    assets: async (siteId) => (await readJson<StoredAsset[]>(file(siteId, "assets.json"))) ?? [],
+    async addAsset(siteId, asset) {
+      await writeJson(file(siteId, "assets.json"), [...(await store.assets(siteId)), asset]);
+    },
     async addSubmission(siteId, formId, data, at) {
       await mkdir(options.dir, { recursive: true });
       await appendFile(
@@ -85,22 +87,14 @@ export function createJsonFileProvider(
     },
   };
 
-  return {
-    ...createProvider(store, options),
-    async uploadAsset(siteId, upload) {
-      if (!store.has(siteId)) throw new NotFoundError(`Site ${siteId}`);
-      const { uploads } = options;
-      if (!uploads) throw new UploadError(501, "Uploads are not configured.");
-      const bytes = new Uint8Array(await upload.arrayBuffer());
-      const prepared = prepareUpload(upload.name, upload.type, bytes);
-      const { key, kind } = prepared;
+  const { uploads } = options;
+  if (uploads) {
+    store.saveFile = async (_siteId, key, bytes) => {
       await mkdir(uploads.dir, { recursive: true });
       // `key` is generated, never the client's name, so it cannot point outside `dir`.
-      await writeFile(join(uploads.dir, key), prepared.bytes);
-      return { kind, url: `${uploads.url}/${key}`, bytes: prepared.bytes.length };
-    },
-    createUpload: notYet("createUpload"),
-    completeUpload: notYet("completeUpload"),
-    listAssets: notYet("listAssets"),
-  };
+      await writeFile(join(uploads.dir, key), bytes);
+      return `${uploads.url}/${key}`;
+    };
+  }
+  return createProvider(store, options);
 }
