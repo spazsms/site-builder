@@ -36,4 +36,6 @@ export default defineConfig({
     },
   ],
   server: { port: 3001, strictPort: true },
+  // Imported lazily (app/lib/data.ts), so the dev server would find it only on first use and reload.
+  optimizeDeps: { include: ["@supabase/supabase-js"] },
 });

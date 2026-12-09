@@ -27,12 +27,12 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: ["studio.spec.ts", "gate.spec.ts"],
+      testIgnore: ["studio.spec.ts", "gate.spec.ts", "studio-supabase.spec.ts"],
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: "phone",
-      testIgnore: ["studio.spec.ts", "gate.spec.ts"],
+      testIgnore: ["studio.spec.ts", "gate.spec.ts", "studio-supabase.spec.ts"],
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
     {

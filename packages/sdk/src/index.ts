@@ -1,4 +1,4 @@
-export type { Role, SiteDataProvider, User } from "./provider";
+export type { Role, SessionAuth, SiteDataProvider, User } from "./provider";
 export {
   ApiError,
   ConflictError,

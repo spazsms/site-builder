@@ -28,7 +28,8 @@
     "e2e:site": "npm run build && playwright test -c e2e --project=desktop --project=phone",
     "e2e:studio": "npm run build && playwright test -c e2e --project=studio --project=studio-phone --project=gate",
     "contract:build": "npm run build:openapi -w packages/contract",
-    "conformance": "node packages/contract/conformance/run.ts"
+    "conformance": "node packages/contract/conformance/run.ts",
+    "e2e:supabase": "npm run build && playwright test -c e2e/playwright.supabase.config.ts"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [

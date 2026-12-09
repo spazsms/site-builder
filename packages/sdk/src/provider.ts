@@ -48,3 +48,12 @@ export interface SiteDataProvider {
   /** Owners and admins only; an admin cannot change an owner or make one (`mayAssignRole`). */
   setRole(siteId: string, userId: string, role: Role): Promise<void>;
 }
+
+/**
+ * Email and password sessions, for backends that have them (Supabase). Local adapters have none:
+ * every call is the local owner. `signIn` rejects with `UnauthorizedError` for a wrong email or password.
+ */
+export interface SessionAuth {
+  signIn(email: string, password: string): Promise<void>;
+  signOut(): Promise<void>;
+}
