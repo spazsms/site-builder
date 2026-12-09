@@ -9,6 +9,7 @@ export {
   UploadError,
   ValidationError,
 } from "./errors";
+export { allows, mayAssignRole, RoleSchema } from "@site-builder/contract";
 export { createMemoryProvider } from "./memory";
 export { createRestProvider, errorFrom } from "./rest";
 export type { RestAuth } from "./rest";

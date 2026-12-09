@@ -5,6 +5,7 @@ import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
 import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
+import { MembersPanel } from "../components/members-panel";
 import { PreviewPane, type PreviewHandle } from "../components/preview-pane";
 import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
@@ -54,6 +55,7 @@ export default function Editor() {
   const navigate = useNavigate();
   const autosave = useAutosave(SITE_ID);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
   const preview = useRef<PreviewHandle>(null);
   // Why the last Add did nothing; cleared by the next one.
   const [notice, setNotice] = useState<string | null>(null);
@@ -99,6 +101,7 @@ export default function Editor() {
             onUndo={undo}
             onRedo={redo}
             onOpenMedia={() => setMediaOpen(true)}
+            onOpenMembers={() => setMembersOpen(true)}
             onSignOut={
               auth
                 ? async () => {
@@ -281,6 +284,9 @@ export default function Editor() {
         }
       />
       <MediaLibrary open={mediaOpen} onOpenChange={setMediaOpen} />
+      {me && can(role, "members") && (
+        <MembersPanel open={membersOpen} onOpenChange={setMembersOpen} siteId={SITE_ID} me={me} />
+      )}
       <ConflictDialog
         open={autosave.status === "conflict"}
         busy={autosave.resolving}
