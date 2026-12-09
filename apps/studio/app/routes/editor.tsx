@@ -107,8 +107,10 @@ export default function Editor() {
                 ? async () => {
                     const lose = autosave.status !== "saved";
                     if (lose && !window.confirm("Sign out and lose your unsaved changes?")) return;
-                    await signOut();
+                    // Leave first: signed out, the editor's queries would refetch, see no user and
+                    // report the session as ended.
                     await navigate("/sign-in");
+                    await signOut();
                   }
                 : undefined
             }

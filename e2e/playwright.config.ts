@@ -28,9 +28,15 @@ const studioEnv = ON_SUPABASE
 const supabaseProjects: PlaywrightTestConfig["projects"] = ON_SUPABASE
   ? [
       {
+        name: "warm-up",
+        testMatch: "warm-up.setup.ts",
+        use: { baseURL: studio.baseURL },
+      },
+      {
         // Sign-in, sessions and members: each test resets the database, so they come first.
         name: "sessions",
         testMatch: "studio-supabase.spec.ts",
+        dependencies: ["warm-up"],
         use: { baseURL: studio.baseURL, actionTimeout, viewport: { width: 1440, height: 900 } },
       },
       {
