@@ -59,6 +59,12 @@ export const StoredAssetSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
 });
 
+/**
+ * The hidden field every form renders and people leave empty. A submission that fills it is
+ * accepted (so a bot sees success) and thrown away; the field is never stored.
+ */
+export const HONEYPOT_FIELD = "website";
+
 /** Body of `POST /sites/{id}/forms/{formId}/submissions`: flat fields only, size-capped. */
 export const FormSubmissionSchema = z
   .record(z.string().min(1).max(64), z.union([z.string().max(5000), z.number(), z.boolean()]))
