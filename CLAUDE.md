@@ -35,7 +35,7 @@ Follow the git-workflow skill (Conventional Commits and branch names). A section
 
 npm workspaces + Turborepo · React Router v8 (framework mode; studio in SPA mode, site prerendered) · React · TypeScript strict
 · TanStack Query · shadcn/ui + Tailwind v4 · three.js / React Three Fiber / drei · Lenis + Motion · Zod 4 · Zustand + Immer + zundo · dnd-kit
-· Vitest + Playwright + Lighthouse CI · backends: Supabase, Hono + Postgres (Drizzle), Laravel
+· Vitest + Playwright + Lighthouse CI · backend: Supabase (the Hono and Laravel reference backends in docs/PLAN.md are dropped)
 
 ## Commands
 

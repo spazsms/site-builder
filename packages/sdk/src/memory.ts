@@ -1,56 +1,70 @@
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
-import { ConflictError, NotFoundError } from "./provider";
-import { parseDraft } from "./parse-draft";
-import type { SiteDataProvider } from "./provider";
-import { prepareUpload } from "./upload";
+import type { FormSubmission, StoredAsset } from "@site-builder/contract";
+import { createProvider } from "./core";
+import type { LocalProvider, ProviderOptions, SiteStore, StoredVersion } from "./core";
 
-/** In-memory adapter for local development and tests. Throws if any document fails `migrate()`. */
-export function createMemoryProvider(documents: readonly unknown[]): SiteDataProvider {
-  const sites = new Map(
+/** A memory store over `documents`. Every read and write is a copy, so callers cannot reach the stored state. */
+export function createMemoryStore(documents: readonly unknown[]) {
+  const published = new Map(
     documents.map((input) => {
       const doc = migrate(input);
       return [doc.site.id, doc];
     }),
   );
   const drafts = new Map<string, { doc: SiteDocument; version: number }>();
+  const versions = new Map<string, StoredVersion[]>();
+  const assets = new Map<string, StoredAsset[]>();
+  /** Kept for tests; Phase 4 adds a way to list them. */
+  const submissions: { siteId: string; formId: string; data: FormSubmission; at: string }[] = [];
 
-  const find = (siteId: string) => {
-    const doc = sites.get(siteId);
-    if (!doc) throw new NotFoundError(siteId);
-    return doc;
-  };
   const draftOf = (siteId: string) =>
-    drafts.get(siteId) ?? { doc: structuredClone(find(siteId)), version: 1 };
+    drafts.get(siteId) ?? { doc: published.get(siteId)!, version: 1 };
 
-  // Every result is a copy, so a caller that edits it cannot change what the next read returns.
-  return {
-    getPublishedSite: (siteId) => Promise.resolve().then(() => structuredClone(find(siteId))),
-    getDraft: (siteId) =>
-      Promise.resolve().then(() => {
-        const { doc, version } = draftOf(siteId);
-        return { doc: structuredClone(doc), etag: String(version) };
-      }),
-    saveDraft: (siteId, doc, etag) =>
-      Promise.resolve().then(() => {
-        const current = draftOf(siteId);
-        if (etag !== String(current.version)) throw new ConflictError(siteId);
-        const next = { doc: parseDraft(siteId, doc), version: current.version + 1 };
-        drafts.set(siteId, next);
-        return { etag: String(next.version) };
-      }),
-    // shortcut: checks the file and names it but keeps no bytes, so the url resolves nowhere; use the
-    // json-file adapter (or a backend) to serve uploads.
-    uploadAsset: async (siteId, file) => {
-      find(siteId);
-      const { key, kind, bytes } = prepareUpload(
-        file.name,
-        file.type,
-        new Uint8Array(await file.arrayBuffer()),
-      );
-      return { kind, url: `/uploads/${key}`, bytes: bytes.length };
+  const store: SiteStore = {
+    has: (siteId) => published.has(siteId),
+    published: (siteId) => Promise.resolve(structuredClone(published.get(siteId)!)),
+    setPublished: (siteId, doc) => {
+      published.set(siteId, structuredClone(doc));
+      return Promise.resolve();
     },
-    me: () =>
-      Promise.resolve({ user: { id: "local", name: "Local owner" }, role: "owner" as const }),
+    draft: (siteId) => {
+      const { doc, version } = draftOf(siteId);
+      return Promise.resolve({ doc: structuredClone(doc), etag: String(version) });
+    },
+    setDraft: (siteId, doc) => {
+      const version = draftOf(siteId).version + 1;
+      drafts.set(siteId, { doc: structuredClone(doc), version });
+      return Promise.resolve(String(version));
+    },
+    versions: (siteId) => Promise.resolve(structuredClone(versions.get(siteId) ?? [])),
+    addVersion: (siteId, version) => {
+      versions.set(siteId, [...(versions.get(siteId) ?? []), structuredClone(version)]);
+      return Promise.resolve();
+    },
+    addSubmission: (siteId, formId, data, at) => {
+      submissions.push(structuredClone({ siteId, formId, data, at }));
+      return Promise.resolve();
+    },
+    assets: (siteId) => Promise.resolve(structuredClone(assets.get(siteId) ?? [])),
+    addAsset: (siteId, asset) => {
+      assets.set(siteId, [...(assets.get(siteId) ?? []), structuredClone(asset)]);
+      return Promise.resolve();
+    },
+    // shortcut: keeps no bytes, so the url resolves nowhere; use the json-file adapter (or a backend)
+    // to serve uploads.
+    saveFile: (_siteId, key) => Promise.resolve(`/uploads/${key}`),
   };
+  return { store, submissions };
+}
+
+/** In-memory adapter for local development and tests. Throws if any document fails `migrate()`. */
+export function createMemoryProvider(
+  documents: readonly unknown[],
+  options: ProviderOptions = {},
+): LocalProvider {
+  return createProvider(createMemoryStore(documents).store, {
+    uploadTarget: "memory:uploads",
+    ...options,
+  });
 }

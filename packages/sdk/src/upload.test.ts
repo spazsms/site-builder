@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import blank from "../../../templates/blank.json";
 import { createMemoryProvider } from "./memory";
 import { createJsonFileProvider, createSiteDataMiddleware } from "./node";
-import { createRestProvider } from "./rest";
-import { prepareUpload, UploadError } from "./upload";
+import { ApiError, createRestProvider } from "./index";
+import { NotFoundError, ValidationError } from "./errors";
+import { prepareUpload, UploadError, uploadFile } from "./upload";
 
 const id = blank.site.id;
 const glb = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 12, 0, 0, 0]);
@@ -73,10 +74,11 @@ describe("SVG uploads", () => {
   });
 });
 
-describe("uploadAsset", () => {
+describe("uploads through the REST routes", () => {
   let dir: string;
   let server: Server;
   let url: string;
+  let rest: ReturnType<typeof createRestProvider>;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "sdk-upload-"));
     const provider = createJsonFileProvider({
@@ -88,51 +90,106 @@ describe("uploadAsset", () => {
     server = createServer((req, res) => void middleware(req, res, () => res.writeHead(404).end()));
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    rest = createRestProvider({ baseUrl: `${url}/api` });
   });
   afterEach(async () => {
     await new Promise((resolve) => server.close(resolve));
     await rm(dir, { recursive: true, force: true });
   });
 
-  const post = (body: BodyInit, headers: Record<string, string>) =>
-    fetch(`${url}/api/sites/${id}/assets`, { method: "POST", headers, body });
-
-  it("stores the file as sent through the REST client and answers its url and size", async () => {
-    const rest = createRestProvider({ baseUrl: `${url}/api` });
-    const uploaded = await rest.uploadAsset(id, fileOf(glb, "Kestrel Model.glb", ""));
-    expect(uploaded).toMatchObject({ kind: "model", bytes: glb.length });
-    expect(uploaded.url).toMatch(/^\/uploads\/[0-9a-f]{8}-kestrel-model\.glb$/);
+  it("stores the file, answers the asset and lists it", async () => {
+    const asset = await uploadFile(rest, id, fileOf(glb, "Kestrel Model.glb", ""));
+    expect(asset).toMatchObject({
+      kind: "model",
+      bytes: glb.length,
+      contentType: "model/gltf-binary",
+    });
+    expect(asset.url).toMatch(/^\/uploads\/[0-9a-f]{8}-kestrel-model\.glb$/);
     const saved = await readdir(join(dir, "uploads"));
-    expect(saved).toEqual([uploaded.url.replace("/uploads/", "")]);
+    expect(saved).toEqual([asset.url.replace("/uploads/", "")]);
     expect(new Uint8Array(await readFile(join(dir, "uploads", saved[0]!)))).toEqual(glb);
+    await expect(rest.listAssets(id)).resolves.toEqual([asset]);
   });
 
-  it("answers Problem Details for a bad type (415), a missing header (400) and a big file (413)", async () => {
-    const bad = await post(svg, { "Content-Type": "image/svg+xml", "X-Filename": "a.svg" });
-    expect(bad.status).toBe(415);
-    expect(bad.headers.get("content-type")).toContain("application/problem+json");
-    expect(await bad.json()).toMatchObject({ title: expect.stringContaining("SVG") as string });
-    expect((await post(png, { "Content-Type": "image/png" })).status).toBe(400);
+  it("signs a one-time target on this server", async () => {
+    const signed = await rest.createUpload(id, {
+      name: "a.png",
+      contentType: "image/png",
+      bytes: png.length,
+    });
+    expect(signed.url.startsWith(`${url}/api/uploads/${signed.uploadId}?token=`)).toBe(true);
+    const wrong = signed.url.replace(/token=\w+/, "token=nope");
+    expect((await fetch(wrong, { method: "PUT", body: png })).status).toBe(404);
+    await expect(rest.completeUpload(id, signed.uploadId)).rejects.toBeInstanceOf(ApiError);
+    await rest.sendUpload(signed, fileOf(png, "a.png"));
+    await rest.completeUpload(id, signed.uploadId);
+    // Completed uploads are gone: the target and the completion answer 404.
+    expect((await fetch(signed.url, { method: "PUT", body: png })).status).toBe(404);
+    await expect(rest.completeUpload(id, signed.uploadId)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("answers Problem Details: bad type 415, too big 413, bad intent 422, not JSON 415", async () => {
+    const svgFail = await uploadFile(rest, id, fileOf(svg, "a.svg", "image/svg+xml")).catch(
+      (e: unknown) => e,
+    );
+    expect(svgFail).toMatchObject({
+      status: 415,
+      message: expect.stringContaining("SVG") as string,
+    });
     const big = new Uint8Array(2000);
     big.set(png);
-    expect((await post(big, { "Content-Type": "image/png", "X-Filename": "big.png" })).status).toBe(
-      413,
+    const tooBig = await uploadFile(rest, id, fileOf(big, "big.png", "image/png")).catch(
+      (e: unknown) => e,
     );
+    expect(tooBig).toMatchObject({ status: 413 });
+    // Announcing fewer bytes than sent is refused too.
+    const signed = await rest.createUpload(id, { name: "a.png", contentType: "", bytes: 2 });
+    await expect(rest.sendUpload(signed, fileOf(png, "a.png"))).rejects.toMatchObject({
+      status: 413,
+    });
+    await expect(
+      rest.createUpload(id, { name: "", contentType: "", bytes: 0 }),
+    ).rejects.toMatchObject({
+      status: 422,
+    });
+    const plain = await fetch(`${url}/api/sites/${id}/uploads`, { method: "POST", body: "{}" });
+    expect(plain.status).toBe(415);
+    expect(plain.headers.get("content-type")).toContain("application/problem+json");
     await expect(readdir(join(dir, "uploads"))).rejects.toThrow();
   });
 
   it("is refused for an unknown site and when no folder is configured", async () => {
-    const rest = createRestProvider({ baseUrl: `${url}/api` });
-    await expect(rest.uploadAsset("site_missing", fileOf(png, "a.png"))).rejects.toThrow();
+    await expect(uploadFile(rest, "site_missing", fileOf(png, "a.png"))).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
     const bare = createJsonFileProvider({ dir, documents: [blank] });
-    await expect(bare.uploadAsset(id, fileOf(png, "a.png"))).rejects.toMatchObject({ status: 501 });
+    await expect(uploadFile(bare, id, fileOf(png, "a.png"))).rejects.toMatchObject({ status: 501 });
+  });
+});
+
+describe("uploads on the memory adapter", () => {
+  it("checks the file and names it, keeping no bytes", async () => {
+    const memory = createMemoryProvider([blank]);
+    const asset = await uploadFile(memory, id, fileOf(png, "a.png"));
+    expect(asset).toMatchObject({
+      kind: "image",
+      url: expect.stringMatching(/^\/uploads\//) as string,
+    });
+    await expect(memory.listAssets(id)).resolves.toEqual([asset]);
+    await expect(uploadFile(memory, id, fileOf(svg, "a.svg"))).rejects.toBeInstanceOf(UploadError);
   });
 
-  it("the memory adapter checks the file and names it, keeping no bytes", async () => {
+  it("refuses completing before the file is sent, and a viewer", async () => {
     const memory = createMemoryProvider([blank]);
-    await expect(memory.uploadAsset(id, fileOf(png, "a.png"))).resolves.toMatchObject({
-      kind: "image",
+    const signed = await memory.createUpload(id, { name: "a.png", contentType: "", bytes: 10 });
+    await expect(memory.completeUpload(id, signed.uploadId)).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    const viewer = createMemoryProvider([blank], {
+      members: [{ user: { id: "local", name: "Local" }, role: "viewer" }],
     });
-    await expect(memory.uploadAsset(id, fileOf(svg, "a.svg"))).rejects.toBeInstanceOf(UploadError);
+    await expect(uploadFile(viewer, id, fileOf(png, "a.png"))).rejects.toMatchObject({
+      status: 403,
+    });
   });
 });

@@ -1,24 +1,22 @@
+import { MAX_UPLOAD_BYTES } from "@site-builder/contract";
+import { UploadError } from "./errors";
+import type { SiteDataProvider } from "./provider";
 import { looksLikeSvg, sanitizeSvg } from "./svg";
 
-/** The most one upload may weigh. The 5 MB model budget is a warning in the studio, not a limit. */
-export const MAX_UPLOAD_BYTES = 50_000_000;
+export { MAX_UPLOAD_BYTES, UploadError };
 
-/** Thrown by `uploadAsset` for a file that is not accepted. `status` is the HTTP status to answer with. */
-export class UploadError extends Error {
-  constructor(
-    readonly status: 413 | 415 | 501,
-    message: string,
-  ) {
-    super(message);
-    this.name = "UploadError";
-  }
-}
-
-export interface UploadedAsset {
-  kind: "model" | "image";
-  /** Where the site serves the file, for the document's asset record. */
-  url: string;
-  bytes: number;
+/**
+ * Uploads a file in the contract's three steps: `createUpload`, `sendUpload`, `completeUpload`.
+ * Resolves with the stored asset; rejects with `UploadError` when the backend refuses the file.
+ */
+export async function uploadFile(provider: SiteDataProvider, siteId: string, file: File) {
+  const signed = await provider.createUpload(siteId, {
+    name: file.name || "file",
+    contentType: file.type,
+    bytes: file.size,
+  });
+  await provider.sendUpload(signed, file);
+  return provider.completeUpload(siteId, signed.uploadId);
 }
 
 const ascii = (b: Uint8Array, at: number, text: string) =>

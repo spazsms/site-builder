@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SiteDocument } from "@site-builder/schema";
+import { uploadFile } from "../upload";
 import { useSiteDataProvider } from "./context";
 import { draftOptions, meOptions, siteKeys } from "./queries";
 
@@ -38,8 +39,8 @@ export function useRefreshDraft(siteId: string) {
   });
 }
 
-/** Uploads a model or image and resolves with where the site serves it; the caller records it. */
+/** Uploads a model or image (`uploadFile`) and resolves with the stored asset; the caller records it in the document. */
 export function useUploadAsset(siteId: string) {
   const provider = useSiteDataProvider();
-  return useMutation({ mutationFn: (file: File) => provider.uploadAsset(siteId, file) });
+  return useMutation({ mutationFn: (file: File) => uploadFile(provider, siteId, file) });
 }

@@ -1,4 +1,4 @@
-import { UploadError } from "./upload";
+import { UploadError } from "./errors";
 
 /** Drawing elements only: no script, style, foreignObject, image, use, animate or anything unknown. */
 const ELEMENTS = new Set([

@@ -1,6 +1,22 @@
 export type { Role, SiteDataProvider, User } from "./provider";
-export { ConflictError, NotFoundError } from "./provider";
+export {
+  ApiError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  RateLimitError,
+  UnauthorizedError,
+  UploadError,
+  ValidationError,
+} from "./errors";
 export { createMemoryProvider } from "./memory";
-export { ApiError, createRestProvider } from "./rest";
-export { MAX_UPLOAD_BYTES, UploadError } from "./upload";
-export type { UploadedAsset } from "./upload";
+export { createRestProvider } from "./rest";
+export { MAX_UPLOAD_BYTES, uploadFile } from "./upload";
+export type {
+  FormSubmission,
+  Member,
+  SignedUpload,
+  StoredAsset,
+  UploadIntent,
+  Version,
+} from "@site-builder/contract";

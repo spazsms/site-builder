@@ -1,29 +1,8 @@
+import { MemberSchema, SignedUploadSchema, StoredAssetSchema } from "@site-builder/contract";
 import { migrate } from "@site-builder/schema";
 import { z } from "zod";
-import { ConflictError, NotFoundError } from "./provider";
+import { ApiError, ConflictError, NotFoundError, notYet } from "./errors";
 import type { SiteDataProvider } from "./provider";
-
-/** A response the client has no specific error for. `problem` is the Problem Details body, if any. */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly problem: { title?: string; detail?: string; errors?: unknown } | null,
-  ) {
-    super(problem?.title ?? `Request failed with status ${status}`);
-    this.name = "ApiError";
-  }
-}
-
-const UploadedSchema = z.object({
-  kind: z.enum(["model", "image"]),
-  url: z.string(),
-  bytes: z.number(),
-});
-
-const MeSchema = z.object({
-  user: z.object({ id: z.string(), name: z.string() }),
-  role: z.enum(["owner", "admin", "editor", "viewer"]),
-});
 
 /**
  * Adapter for any backend that speaks the REST contract in docs/PLAN.md (the dev-server routes in
@@ -41,8 +20,8 @@ export function createRestProvider(options: {
     const res = await send(url, init);
     if (res.ok) return res;
     const problem = (await res.json().catch(() => null)) as ApiError["problem"];
-    if (res.status === 412) throw new ConflictError(siteId ?? "");
-    if (res.status === 404 && siteId) throw new NotFoundError(siteId);
+    if (res.status === 412) throw new ConflictError(siteId ?? "", problem);
+    if (res.status === 404 && siteId) throw new NotFoundError(`Site ${siteId}`, problem);
     throw new ApiError(res.status, problem);
   }
 
@@ -69,20 +48,44 @@ export function createRestProvider(options: {
       if (!next) throw new ApiError(res.status, { title: "Response has no ETag" });
       return { etag: next };
     },
-    async uploadAsset(siteId, file) {
-      const res = await request(siteId, `${site(siteId)}/assets`, {
+    async createUpload(siteId, intent) {
+      const res = await request(siteId, `${site(siteId)}/uploads`, {
         method: "POST",
-        // The custom header makes this a preflighted request (see the middleware).
-        headers: { "Content-Type": file.type, "X-Filename": encodeURIComponent(file.name) },
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(intent),
+      });
+      const signed = SignedUploadSchema.parse(await res.json());
+      // A backend may answer a path on itself; resolve it against the base url.
+      const base = new URL(options.baseUrl, globalThis.location?.href);
+      return { ...signed, url: new URL(signed.url, base).href };
+    },
+    async sendUpload(signed, file) {
+      await request(null, signed.url, {
+        method: signed.method,
+        headers: signed.headers,
         body: file,
       });
-      return UploadedSchema.parse(await res.json());
+    },
+    async completeUpload(siteId, uploadId) {
+      const url = `${site(siteId)}/uploads/${encodeURIComponent(uploadId)}/complete`;
+      const res = await request(siteId, url, { method: "POST" });
+      return StoredAssetSchema.parse(await res.json());
+    },
+    async listAssets(siteId) {
+      const res = await request(siteId, `${site(siteId)}/assets`);
+      return z.array(StoredAssetSchema).parse(await res.json());
     },
     async me() {
       const res = await send(`${options.baseUrl}/me`);
       if (res.status === 401) return null;
       if (!res.ok) throw new ApiError(res.status, null);
-      return MeSchema.parse(await res.json());
+      return MemberSchema.parse(await res.json());
     },
+    publish: notYet("publish"),
+    listVersions: notYet("listVersions"),
+    rollback: notYet("rollback"),
+    submitForm: notYet("submitForm"),
+    listMembers: notYet("listMembers"),
+    setRole: notYet("setRole"),
   };
 }
