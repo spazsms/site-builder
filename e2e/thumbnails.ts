@@ -107,7 +107,8 @@ for (const { id, meta } of listTemplates()) {
   const first = readTemplate(id).pages[0]!.sections.find((s) => s.type.startsWith("scene."))!;
   await page.goto("http://127.0.0.1:3103/", { waitUntil: "networkidle" });
   const file = path.join(templatesDir, meta.thumbnail);
-  await writeFile(file, await shoot(page, first.id, isScene(first.type)));
+  // Any scene: the block thumbnails above leave the reveal unwaited, but a template needs its model.
+  await writeFile(file, await shoot(page, first.id, true));
   exported.close();
   process.stdout.write(`${id} -> ${path.relative(process.cwd(), file)}\n`);
 }

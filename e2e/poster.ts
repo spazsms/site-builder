@@ -25,8 +25,12 @@ if (id !== "demo") {
   section = scene.id;
   last = process.argv[3] ? Number(process.argv[3]) - 1 : list.length - 1;
   name = path.basename(model.url, path.extname(model.url));
-  // The chase camera holds the model right of centre in a 1280 x 800 viewport (cards on the left).
-  clip = { x: 600, y: 330, width: 600, height: 300 };
+  // In a 1280 x 800 viewport a journey's chase camera holds the model right of centre (cards on
+  // the left); a reveal's first section settles it in the middle.
+  clip =
+    scene.type === "scene.reveal"
+      ? { x: 290, y: 150, width: 700, height: 500 }
+      : { x: 600, y: 330, width: 600, height: 300 };
   const dir = path.join(import.meta.dirname, "results/poster", id);
   await publishJsonFile(id, path.join(dir, "data"));
   if (exportPublished("json-file", path.join(dir, "site"), path.join(dir, "data")) !== 0) {

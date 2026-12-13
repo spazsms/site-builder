@@ -1,29 +1,42 @@
 import { expect } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { disableWebgl, drawnPixels, showStation, test, waitForModel, watchErrors } from "./site.ts";
+import {
+  disableWebgl,
+  drawnPixels,
+  scrollToStation,
+  showStation,
+  test,
+  waitForModel,
+  watchErrors,
+} from "./site.ts";
 import { readTemplate } from "./templates.ts";
 
-// The viewpoint checks of orbit.spec.ts and journey.spec.ts for any template: every scene section
+// The viewpoint checks of orbit.spec.ts, journey.spec.ts and reveal.spec.ts for any template: every scene section
 // of the template under test (`E2E_TEMPLATE`, default demo; the site must be built or exported from
 // it), on the desktop and phone projects. Screenshots go to e2e/screenshots for a person to look at.
 const TEMPLATE = process.env.E2E_TEMPLATE ?? "demo";
 const SHOTS = "e2e/screenshots";
-const SCENES = ["scene.orbit", "scene.journey"];
+const SCENES = ["scene.orbit", "scene.journey", "scene.reveal"];
 
 const scenes = readTemplate(TEMPLATE).pages.flatMap(({ path, sections }) =>
   sections
     .filter(({ type }) => SCENES.includes(type))
-    .map((section) => ({ path, id: section.id, count: viewpointCount(section.props) })),
+    .map((section) => ({
+      path,
+      id: section.id,
+      type: section.type,
+      count: viewpointCount(section.props),
+    })),
 );
 
 function viewpointCount(props: Record<string, unknown>) {
-  const list = (props.stations ?? props.milestones) as unknown[] | undefined;
+  const list = (props.stations ?? props.milestones ?? props.sections) as unknown[] | undefined;
   return list?.length ?? 0;
 }
 
 test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }));
 
-for (const { path, id, count } of scenes) {
+for (const { path, id, type, count } of scenes) {
   test(`${TEMPLATE} ${id}: every viewpoint shows its card and a drawn scene`, async ({
     page,
   }, info) => {
@@ -39,6 +52,13 @@ for (const { path, id, count } of scenes) {
       await page.screenshot({
         path: `${SHOTS}/${TEMPLATE}-${info.project.name}-${id}-${index + 1}.png`,
       });
+    }
+    if (type === "scene.reveal") {
+      // Halfway between two sections the object swells to cover the screen.
+      const settled = await drawnPixels(page);
+      await scrollToStation(page, id, 0.5);
+      await page.waitForTimeout(1500);
+      expect(await drawnPixels(page)).toBeGreaterThan(settled);
     }
     expect(errors).toEqual([]);
   });
