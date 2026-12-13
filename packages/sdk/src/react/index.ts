@@ -9,6 +9,7 @@ export {
   useRollback,
   useSaveDraft,
   useSetRole,
+  useSubmissions,
   useUploadAsset,
   useVersions,
 } from "./hooks";
@@ -19,5 +20,6 @@ export {
   meOptions,
   publishedOptions,
   siteKeys,
+  submissionsOptions,
   versionsOptions,
 } from "./queries";

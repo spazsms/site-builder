@@ -17,6 +17,7 @@ import {
   useRefreshDraft,
   useRollback,
   useSaveDraft,
+  useSubmissions,
   useVersions,
 } from "./index";
 
@@ -157,6 +158,38 @@ describe("sdk/react publish and history", () => {
     await waitFor(() => expect(result.current.published.data?.site.name).toBe("One"));
     await waitFor(() => expect(result.current.versions.data).toHaveLength(3));
     expect(result.current.versions.data?.[0]?.note).toBe(`Rollback to ${first.id}`);
+  });
+
+  it("useSubmissions pages newest first and filters by form, for admins only", async () => {
+    const admin = { id: "ad", name: "Ad" };
+    const { provider, wrapper } = setup({ user: admin, members: [{ user: admin, role: "admin" }] });
+    const visitor = provider.as(null);
+    for (let n = 1; n <= 60; n++) await visitor.submitForm(id, n % 2 ? "a" : "b", { n });
+
+    const { result } = renderHook(() => ({ all: useSubmissions(id), a: useSubmissions(id, "a") }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.all.isSuccess).toBe(true));
+    expect(result.current.all.data?.pages[0]?.items).toHaveLength(50);
+    expect(result.current.all.hasNextPage).toBe(true);
+    await act(() => result.current.all.fetchNextPage());
+    await waitFor(() => expect(result.current.all.data?.pages).toHaveLength(2));
+    expect(result.current.all.data?.pages[1]?.items.map((s) => s.data.n)).toEqual(
+      Array.from({ length: 10 }, (_, i) => 10 - i),
+    );
+    expect(result.current.all.hasNextPage).toBe(false);
+
+    await waitFor(() => expect(result.current.a.isSuccess).toBe(true));
+    expect(result.current.a.data?.pages[0]?.items.every((s) => s.formId === "a")).toBe(true);
+    expect(result.current.a.hasNextPage).toBe(false);
+  });
+
+  it("useSubmissions fails with ForbiddenError for an editor", async () => {
+    const editor = { id: "ed", name: "Ed" };
+    const { wrapper } = setup({ user: editor, members: [{ user: editor, role: "editor" }] });
+    const { result } = renderHook(() => useSubmissions(id), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeInstanceOf(ForbiddenError);
   });
 
   it("refuses publish and rollback to an editor", async () => {
