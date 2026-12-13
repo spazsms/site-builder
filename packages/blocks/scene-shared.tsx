@@ -5,8 +5,12 @@ import { lazy, useEffect, useState, type ComponentType, type RefObject } from "r
 
 /** Viewport heights of scrolling from one stop to the next. */
 export const STEP = 1.2;
-/** How near a stop, in stops, its card shows while the camera moves. */
-export const NEAR = 0.35;
+/**
+ * How near a stop, in stops, its card shows while the camera moves. The two-sided window
+ * (2 * NEAR * STEP) must be wider than a PageDown or Space press (about 0.875 of a viewport), or a
+ * keyboard user steps over a card.
+ */
+export const NEAR = 0.45;
 
 export interface CardText {
   label: string;

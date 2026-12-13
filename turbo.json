@@ -3,6 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/templates/**"],
       "outputs": ["dist/**", "build/**"],
       "env": ["SITE_BUILD_DIR", "SITE_DOCUMENT", "SITE_EXPORT"]
     },
