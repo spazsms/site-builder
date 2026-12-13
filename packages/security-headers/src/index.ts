@@ -10,7 +10,7 @@ export function inlineScriptHashes(html: string): string[] {
   const hashes = new Set<string>();
   // Scripts with a `src` are files (covered by 'self'); an inline one is allowed by its exact text.
   for (const [, attributes = "", text = ""] of html.matchAll(
-    /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi,
+    /<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi,
   )) {
     if (/\bsrc\s*=/.test(attributes) || text.trim() === "") continue;
     hashes.add(`'sha256-${createHash("sha256").update(text).digest("base64")}'`);

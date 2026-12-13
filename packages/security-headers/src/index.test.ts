@@ -19,7 +19,7 @@ describe("inlineScriptHashes", () => {
   });
 
   it("finds tags in any case and closing tags with spaces", () => {
-    expect(inlineScriptHashes("<SCRIPT>a()</SCRIPT ><Script>b()</script>")).toEqual([
+    expect(inlineScriptHashes("<SCRIPT>a()</SCRIPT ><Script>b()</script\t\n bar>")).toEqual([
       hash("a()"),
       hash("b()"),
     ]);
