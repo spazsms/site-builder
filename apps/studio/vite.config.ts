@@ -1,5 +1,6 @@
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
+import { zodJitless } from "@site-builder/schema/vite";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import blank from "../../templates/blank.json" with { type: "json" };
@@ -8,6 +9,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     reactRouter(),
+    zodJitless(),
     {
       // Dev only: serves /api/sites/:id/draft from files in .data/, starting from templates/blank.json.
       // A build is static; in production /api comes from a backend (Phase 3).

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "react-router dev",
-    "build": "react-router build",
+    "build": "react-router build && node scripts/write-preview-headers.ts",
     "typegen": "react-router typegen",
     "typecheck": "react-router typegen && tsc -p .",
     "export": "node scripts/export.ts",
@@ -17,6 +17,7 @@
     "@site-builder/editor-kit": "0.0.0",
     "@site-builder/renderer": "0.0.0",
     "@site-builder/schema": "0.0.0",
+    "@site-builder/security-headers": "0.0.0",
     "@site-builder/sdk": "0.0.0",
     "@site-builder/ui": "0.0.0",
     "isbot": "5.2.5",

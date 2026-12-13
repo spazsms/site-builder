@@ -1,0 +1,71 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import {
+  commonHeaders,
+  headersFile,
+  inlineScriptHashes,
+  nginxConf,
+  originOf,
+  policy,
+  withMetaCsp,
+} from "./index.ts";
+
+const hash = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
+
+describe("inlineScriptHashes", () => {
+  it("hashes the exact text of each inline script, once, and skips files and empty tags", () => {
+    const html = `<script>a()</script><script src="/x.js"></script><script type="module"> b() </script><script>a()</script><script></script>`;
+    expect(inlineScriptHashes(html)).toEqual([hash("a()"), hash(" b() ")]);
+  });
+});
+
+describe("policy", () => {
+  it("joins directives with their sources", () => {
+    expect(policy({ "default-src": ["'self'"], "object-src": ["'none'"] })).toBe(
+      "default-src 'self'; object-src 'none'",
+    );
+  });
+});
+
+describe("headersFile", () => {
+  it("writes one block per rule, with indented headers", () => {
+    expect(
+      headersFile([
+        { path: "/*", headers: [["X-A", "1"]] },
+        { path: "/assets/*", headers: [["Cache-Control", "immutable"]] },
+      ]),
+    ).toBe("/*\n  X-A: 1\n\n/assets/*\n  Cache-Control: immutable\n");
+  });
+});
+
+describe("nginxConf", () => {
+  const csp = "default-src 'self'";
+
+  it("sets every common header, and repeats them where nginx would drop them", () => {
+    const conf = nginxConf(csp);
+    for (const [name] of commonHeaders(csp)) expect(conf).toContain(`add_header ${name} `);
+    expect(conf).toContain(`add_header Content-Security-Policy "${csp}" always;`);
+    expect(conf).toMatch(
+      /location \/assets\/ \{[\s\S]*immutable[\s\S]*Content-Security-Policy[\s\S]*\}/,
+    );
+  });
+});
+
+describe("withMetaCsp", () => {
+  it("puts the policy first in <head>, with quotes escaped", () => {
+    const html = withMetaCsp('<html><head><meta charSet="utf-8"/></head></html>', "a 'b'; c");
+    expect(html).toBe(
+      '<html><head><meta http-equiv="Content-Security-Policy" content="a \'b\'; c"/><meta charSet="utf-8"/></head></html>',
+    );
+    expect(() => withMetaCsp("<p>no head</p>", "x")).toThrow(/no <head>/);
+  });
+});
+
+describe("originOf", () => {
+  it("keeps the origin of a url and drops anything else", () => {
+    expect(originOf("https://abc.supabase.co/functions/v1")).toBe("https://abc.supabase.co");
+    expect(originOf("http://127.0.0.1:54321")).toBe("http://127.0.0.1:54321");
+    expect(originOf("")).toBeUndefined();
+    expect(originOf("not a url")).toBeUndefined();
+  });
+});

@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { mkdirSync, rmSync } from "node:fs";
+import { test } from "./site.ts";
 import path from "node:path";
 import { PageSchema, ThemeSchema } from "../packages/schema/src/index.ts";
 import { seoHints, siteHints, siteSchema, themeHints } from "../apps/studio/app/lib/site-hints.ts";

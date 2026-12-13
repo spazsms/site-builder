@@ -8,13 +8,12 @@ import path from "node:path";
 import blank from "../../../templates/blank.json";
 import { bundleAssets, EXPORT_ASSETS } from "./bundle-assets";
 import {
-  buildCsp,
-  headersFile,
   inlineScriptHashes,
   nginxConf,
   originOf,
   withMetaCsp,
-} from "./headers";
+} from "@site-builder/security-headers";
+import { buildCsp, headersFile } from "./headers";
 
 export const ADAPTERS = ["json-file", "rest", "supabase"] as const;
 

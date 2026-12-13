@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import type { Server } from "node:http";
 import path from "node:path";
 import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
 import { serve } from "./serve.ts";
-import { watchCsp } from "./site.ts";
+import { test, watchCsp } from "./site.ts";
 import { demo, resetDraft, saveBadge, SHOTS, treeButton } from "./studio.ts";
 import { forcedRpc, resetSupabase, rpcAsOwner, seedUser } from "./supabase.ts";
 

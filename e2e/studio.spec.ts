@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./site.ts";
 import { mkdirSync } from "node:fs";
 import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
 import {

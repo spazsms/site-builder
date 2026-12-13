@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { addSection, saveBadge, treeButton } from "./studio.ts";
+import { test } from "./site.ts";
 import { localSupabase, resetSupabase, seedUser } from "./supabase.ts";
 
 test.beforeEach(() => resetSupabase());

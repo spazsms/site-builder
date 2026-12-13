@@ -70,6 +70,12 @@ export function serve(port: number, root = SITE_ROOT) {
     let file = path.join(root, path.posix.resolve("/", decodeURIComponent(pathname)));
     if (!path.extname(file)) file = path.join(file, "index.html");
     readFile(file)
+      // A single-page app (`E2E_SPA=1`, the built studio) answers every route with its index.html.
+      .catch((error: unknown) =>
+        process.env.E2E_SPA && !path.extname(pathname)
+          ? readFile(path.join(root, "index.html"))
+          : Promise.reject(error instanceof Error ? error : new Error("not found")),
+      )
       // Studio uploads are not part of the build: they sit in the site's public folder. An export
       // holds its own files, so it gets no fallback that could hide a missing one.
       .catch((error: unknown) =>

@@ -6,6 +6,7 @@
   },
   "include": [
     "app",
+    "scripts",
     "react-router.config.ts",
     "vite.config.ts",
     "vitest.config.ts",
