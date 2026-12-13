@@ -8,10 +8,23 @@ import { createHash } from "node:crypto";
 /** `'sha256-...'` source for each inline `<script>` in a page, in order, without duplicates. */
 export function inlineScriptHashes(html: string): string[] {
   const hashes = new Set<string>();
-  // Scripts with a `src` are files (covered by 'self'); an inline one is allowed by its exact text.
-  for (const [, attributes = "", text = ""] of html.matchAll(
-    /<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi,
-  )) {
+  // A scan with indexOf, not one big regex: a regex that spans open tag to close tag backtracks
+  // quadratically on a page with many `<script` or `</script` and no `>` (CodeQL js/polynomial-redos).
+  const open = /<script(?=[\s/>])/gi;
+  const close = /<\/script/gi;
+  while (open.exec(html)) {
+    const tagEnd = html.indexOf(">", open.lastIndex);
+    if (tagEnd < 0) break;
+    close.lastIndex = tagEnd;
+    const end = close.exec(html);
+    if (!end) break;
+    const attributes = html.slice(open.lastIndex, tagEnd);
+    const text = html.slice(tagEnd + 1, end.index);
+    // Resume after the close tag's own `>`; a close tag with no `>` ends the scan.
+    const closeEnd = html.indexOf(">", close.lastIndex);
+    if (closeEnd < 0) break;
+    open.lastIndex = closeEnd + 1;
+    // Scripts with a `src` are files (covered by 'self'); an inline one is allowed by its exact text.
     if (/\bsrc\s*=/.test(attributes) || text.trim() === "") continue;
     hashes.add(`'sha256-${createHash("sha256").update(text).digest("base64")}'`);
   }

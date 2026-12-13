@@ -18,6 +18,14 @@ describe("inlineScriptHashes", () => {
     expect(inlineScriptHashes(html)).toEqual([hash("a()"), hash(" b() ")]);
   });
 
+  it("stays fast on repeated tags with no `>`, and skips <scripts>", () => {
+    const start = performance.now();
+    expect(inlineScriptHashes("<script".repeat(50_000))).toEqual([]);
+    expect(inlineScriptHashes("<script>a".concat("</script".repeat(50_000)))).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(inlineScriptHashes("<scripts>a()</scripts>")).toEqual([]);
+  });
+
   it("finds tags in any case and closing tags with spaces", () => {
     expect(inlineScriptHashes("<SCRIPT>a()</SCRIPT ><Script>b()</script\t\n bar>")).toEqual([
       hash("a()"),
