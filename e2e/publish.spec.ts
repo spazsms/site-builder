@@ -1,0 +1,136 @@
+import { expect, test } from "@playwright/test";
+import { spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
+import type { Server } from "node:http";
+import path from "node:path";
+import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
+import { serve } from "./serve.ts";
+import { demo, resetDraft, saveBadge, SHOTS, treeButton } from "./studio.ts";
+import { forcedRpc, resetSupabase, rpcAsOwner, seedUser } from "./supabase.ts";
+
+/**
+ * The Phase 4 exit gate, on local Supabase and the asset pipeline (`npm run e2e:supabase`): an owner
+ * uploads a model, publishes an edit with a diff summary, exports the site and serves the export,
+ * a visitor sends its contact form, the owner reads it in Submissions and rolls back, and a second
+ * export shows the old heading. An editor can neither see nor call publish.
+ */
+test.describe.configure({ mode: "serial" });
+
+const SITE = "site_blank";
+const OUT = path.resolve(import.meta.dirname, "results/publish-export");
+const PORT = 3200;
+const OLD_HEADING = "Questions about Kestrel?";
+const NEW_HEADING = "Gate heading from the studio";
+
+const servers: Server[] = [];
+test.afterAll(async () => {
+  for (const server of servers) server.close();
+  rmSync(OUT, { recursive: true, force: true });
+  await resetSupabase();
+});
+
+/** `npm run export` against the local stack, then a static server over the result (and nothing else). */
+function exportAndServe() {
+  const run = spawnSync(
+    "npm",
+    ["run", "export", "--", "--adapter=supabase", `--site=${SITE}`, `--out=${OUT}`],
+    { cwd: path.resolve(import.meta.dirname, ".."), encoding: "utf8" },
+  );
+  expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+  const server = serve(PORT, OUT);
+  servers.push(server);
+  return `http://127.0.0.1:${PORT}/`;
+}
+
+test("an owner publishes, exports, collects a form submission and rolls back", async ({
+  page,
+  request,
+  browser,
+}) => {
+  test.setTimeout(480_000);
+  await resetSupabase();
+  await resetDraft(request, demo);
+  // The live site starts as the demo: the version to roll back to.
+  await rpcAsOwner("publish", { site_id: SITE, note: "Baseline" });
+  await page.goto("/");
+
+  // A model goes through the asset pipeline: the row shows both sizes.
+  await page.getByRole("button", { name: "Media" }).click();
+  const library = page.getByRole("dialog", { name: "Media library" });
+  await library.getByLabel("Upload file").setInputFiles({
+    name: "gate-drone.glb",
+    mimeType: "model/gltf-binary",
+    buffer: Buffer.from(await buildDrone()),
+  });
+  await expect(library.getByRole("listitem").filter({ hasText: "gate-drone" })).toContainText(
+    /model · \d+ KB → \d+ KB after optimisation/,
+  );
+  await page.keyboard.press("Escape");
+
+  // One edit, published: the summary names that section.
+  await treeButton(page, "Call to action").click();
+  await page.getByLabel("Heading", { exact: true }).fill(NEW_HEADING);
+  await page.getByRole("button", { name: "Publish" }).click();
+  const dialog = page.getByRole("dialog", { name: "Publish" });
+  await expect(dialog.getByText(/^Changed: .*Call to action/)).toBeVisible();
+  await dialog.getByLabel("Note (optional)").fill("Gate edit");
+  await page.screenshot({ path: `${SHOTS}/publish-gate-diff.png` });
+  await dialog.getByRole("button", { name: "Publish" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(saveBadge(page)).toHaveText("Published");
+
+  // The export is static files: the new heading shows, and the visitor's form reaches the backend.
+  const visitor = await browser.newContext();
+  const site = await visitor.newPage();
+  await site.goto(exportAndServe());
+  await expect(site.getByRole("heading", { name: NEW_HEADING })).toBeVisible();
+  await site.getByLabel(/^Name/).fill("Gate Visitor");
+  await site.getByLabel(/^Email/).fill("gate-visitor@example.com");
+  await site.getByRole("button", { name: "Send message" }).click();
+  await expect(site.getByRole("status")).toContainText("Thanks");
+
+  // The owner reads it in Submissions.
+  await page.getByRole("button", { name: "Submissions" }).click();
+  const submissions = page.getByRole("dialog", { name: "Submissions" });
+  await expect(submissions).toContainText("gate-visitor@example.com");
+  await expect(submissions).toContainText("Gate Visitor");
+  await page.screenshot({ path: `${SHOTS}/publish-gate-submissions.png` });
+  await page.keyboard.press("Escape");
+
+  // Back to the baseline, and the next export has the old heading.
+  await page.getByRole("button", { name: "History" }).click();
+  const history = page.getByRole("dialog", { name: "History" });
+  await history
+    .getByRole("listitem")
+    .filter({ hasText: "Baseline" })
+    .getByRole("button", { name: /Roll back/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Roll back?" })
+    .getByRole("button", { name: "Roll back" })
+    .click();
+  await expect(history).toBeHidden();
+
+  const again = await visitor.newPage();
+  servers.pop()?.close();
+  await again.goto(exportAndServe());
+  await expect(again.getByRole("heading", { name: OLD_HEADING })).toBeVisible();
+  await expect(again.getByRole("heading", { name: NEW_HEADING })).toHaveCount(0);
+});
+
+test("an editor has no Publish button, and publish answers 403", async ({ browser, baseURL }) => {
+  await resetSupabase();
+  // A context of its own: the project's signed-in state is the owner's.
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  await page.goto("/sign-in");
+  const editor = seedUser("editor");
+  await page.getByLabel("Email").fill(editor.email);
+  await page.getByLabel("Password").fill(editor.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("header").getByText("editor", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Submissions" })).toHaveCount(0);
+  expect(await forcedRpc("editor", "publish", { site_id: SITE, note: null })).toBe(403);
+  expect(await forcedRpc("editor", "list_submissions", { site_id: SITE })).toBe(403);
+});
