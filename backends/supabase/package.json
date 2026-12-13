@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "start": "npm run build:functions && supabase start -x realtime,studio,imgproxy,vector,logflare,supavisor,mailpit,postgres-meta && npm run pipeline:start",
+    "start": "npm run build:functions && supabase start -x realtime,imgproxy,vector,logflare,supavisor,mailpit && npm run pipeline:start",
     "stop": "npm run pipeline:stop && supabase stop",
     "reset": "supabase db reset",
     "test:db": "supabase test db",
