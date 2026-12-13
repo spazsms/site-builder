@@ -15,6 +15,7 @@ export const ACCESS = {
   completeUpload: "editor",
   listAssets: "viewer",
   submitForm: "public",
+  listSubmissions: "admin",
   me: "signed-in",
   listMembers: "admin",
   setRole: "admin",

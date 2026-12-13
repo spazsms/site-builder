@@ -25,6 +25,6 @@ npm run conformance -- --adapter=supabase   # from the repo root: the conformanc
 npm run stop -w backends/supabase
 ```
 
-`supabase/seed.sql` runs only locally. It creates `owner@`, `admin@`, `editor@` and `viewer@site-builder.test` (password `local-only-password`) and `public.test_reset()`, which puts `templates/blank.json` back as site `site_blank`. Never add these to a hosted project.
+`supabase/seed.sql` runs only locally. It creates `owner@`, `admin@`, `editor@` and `viewer@site-builder.test` (password `local-only-password`) and `public.test_reset()`, which puts `templates/blank.json` back as site `site_blank`. `public.test_seed_submissions(site, form, amount)` lets the conformance suite page through more submissions than the form rate limit allows. Never add these to a hosted project.
 
 The pgTAP file is generated: change `supabase/tests/generate_contract_test.py`, then run `python3 supabase/tests/generate_contract_test.py` from this folder.

@@ -20,6 +20,8 @@ export type {
   Member,
   SignedUpload,
   StoredAsset,
+  Submission,
+  SubmissionPage,
   UploadIntent,
   Version,
 } from "@site-builder/contract";

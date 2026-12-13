@@ -3,6 +3,7 @@ import {
   ProblemSchema,
   SignedUploadSchema,
   StoredAssetSchema,
+  SubmissionPageSchema,
   VersionSchema,
 } from "@site-builder/contract";
 import type { Problem } from "@site-builder/contract";
@@ -190,6 +191,16 @@ export function createRestProvider(options: {
     async submitForm(siteId, formId, data) {
       const url = `${site(siteId)}/forms/${encodeURIComponent(formId)}/submissions`;
       await request(url, { method: "POST", json: data });
+    },
+    async listSubmissions(siteId, { formId, cursor } = {}) {
+      const query = new URLSearchParams();
+      if (formId !== undefined) query.set("formId", formId);
+      if (cursor !== undefined) query.set("cursor", cursor);
+      const suffix = query.size > 0 ? `?${query}` : "";
+      return read(
+        SubmissionPageSchema,
+        await request(`${site(siteId)}/forms/submissions${suffix}`),
+      );
     },
     async me() {
       try {

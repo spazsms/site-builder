@@ -75,6 +75,26 @@ export const FormSubmissionSchema = z
   .record(z.string().min(1).max(64), z.union([z.string().max(5000), z.number(), z.boolean()]))
   .refine((data) => Object.keys(data).length <= 50, "At most 50 fields");
 
+/** One stored submission, as `listSubmissions` returns it (never the honeypot field). */
+export const SubmissionSchema = z.object({
+  id: z.string().min(1).max(200),
+  formId: IdSchema,
+  data: FormSubmissionSchema,
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+/** Submissions per page of `listSubmissions`. */
+export const SUBMISSIONS_PAGE_SIZE = 50;
+
+/**
+ * A page of submissions, newest first. `nextCursor` is opaque: pass it back as `cursor` for the
+ * next page; null on the last page.
+ */
+export const SubmissionPageSchema = z.object({
+  items: z.array(SubmissionSchema).max(SUBMISSIONS_PAGE_SIZE),
+  nextCursor: z.string().max(500).nullable(),
+});
+
 /** One invalid field of a 422: `pointer` is a JSON Pointer (RFC 6901) into the request body. */
 export const FieldErrorSchema = z.object({ pointer: z.string(), detail: z.string() });
 
@@ -99,5 +119,7 @@ export type UploadIntent = z.infer<typeof UploadIntentSchema>;
 export type SignedUpload = z.infer<typeof SignedUploadSchema>;
 export type StoredAsset = z.infer<typeof StoredAssetSchema>;
 export type FormSubmission = z.infer<typeof FormSubmissionSchema>;
+export type Submission = z.infer<typeof SubmissionSchema>;
+export type SubmissionPage = z.infer<typeof SubmissionPageSchema>;
 export type FieldError = z.infer<typeof FieldErrorSchema>;
 export type Problem = z.infer<typeof ProblemSchema>;

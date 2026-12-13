@@ -50,4 +50,20 @@ end;
 $$;
 grant execute on function public.test_reset() to anon, authenticated, service_role;
 
+-- Lets the conformance suite page through more submissions than the form rate limit allows.
+create or replace function public.test_seed_submissions(site_id text, form_id text, amount integer)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.form_submissions (site_id, workspace_id, form_id, data, client_key)
+  select s.id, s.workspace_id, test_seed_submissions.form_id, jsonb_build_object('n', n), 'seed'
+  from public.sites s, generate_series(1, amount) n
+  where s.id = test_seed_submissions.site_id;
+end;
+$$;
+grant execute on function public.test_seed_submissions(text, text, integer) to anon, authenticated, service_role;
+
 select public.test_reset();

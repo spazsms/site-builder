@@ -229,6 +229,22 @@ export function createSiteDataMiddleware(provider: LocalProvider, options: Middl
       },
     },
     {
+      pattern: /^\/sites\/([^/]+)\/forms\/submissions$/,
+      methods: {
+        GET: async ({ req, res, p, params: [id] }) => {
+          const query = new URL(req.url ?? "/", "http://localhost").searchParams;
+          send(
+            res,
+            200,
+            await p.listSubmissions(id!, {
+              formId: query.get("formId") ?? undefined,
+              cursor: query.get("cursor") ?? undefined,
+            }),
+          );
+        },
+      },
+    },
+    {
       pattern: /^\/sites\/([^/]+)\/members$/,
       methods: {
         GET: async ({ res, p, params: [id] }) => send(res, 200, await p.listMembers(id!)),

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { IdSchema } from "@site-builder/contract";
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
-import type { StoredAsset } from "@site-builder/contract";
+import type { StoredAsset, Submission } from "@site-builder/contract";
 import { createProvider } from "./core";
 import type { LocalProvider, ProviderOptions, SiteStore, StoredVersion } from "./core";
 
@@ -98,12 +98,22 @@ export function createJsonFileProvider(
     async addAsset(siteId, asset) {
       await writeJson(file(siteId, "assets.json"), [...(await store.assets(siteId)), asset]);
     },
-    async addSubmission(siteId, formId, data, at) {
+    async addSubmission(siteId, submission) {
       await mkdir(options.dir, { recursive: true });
-      await appendFile(
-        file(siteId, "submissions.jsonl"),
-        JSON.stringify({ formId, data, at }) + "\n",
-      );
+      await appendFile(file(siteId, "submissions.jsonl"), JSON.stringify(submission) + "\n");
+    },
+    async submissions(siteId) {
+      let text: string;
+      try {
+        text = await readFile(file(siteId, "submissions.jsonl"), "utf8");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw error;
+      }
+      return text
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as Submission);
     },
   };
 

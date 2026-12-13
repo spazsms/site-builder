@@ -87,6 +87,7 @@ const requests: Record<Operation, (api: string) => Promise<Call>> = {
       path: `${site}/forms/contact/submissions`,
       body: { email: "a@b.c" },
     }),
+  listSubmissions: () => Promise.resolve({ method: "GET", path: `${site}/forms/submissions` }),
   me: () => Promise.resolve({ method: "GET", path: "/me" }),
   listMembers: () => Promise.resolve({ method: "GET", path: `${site}/members` }),
   setRole: () =>

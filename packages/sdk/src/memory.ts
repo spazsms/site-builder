@@ -1,6 +1,6 @@
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
-import type { FormSubmission, StoredAsset } from "@site-builder/contract";
+import type { StoredAsset, Submission } from "@site-builder/contract";
 import { createProvider } from "./core";
 import type { LocalProvider, ProviderOptions, SiteStore, StoredVersion } from "./core";
 
@@ -11,8 +11,7 @@ export function createMemoryStore(documents: readonly unknown[]) {
   const drafts = new Map<string, { doc: SiteDocument; version: number }>();
   const versions = new Map<string, StoredVersion[]>();
   const assets = new Map<string, StoredAsset[]>();
-  /** Kept for tests; Phase 4 adds a way to list them. */
-  const submissions: { siteId: string; formId: string; data: FormSubmission; at: string }[] = [];
+  const submissions = new Map<string, Submission[]>();
 
   const reset = () => {
     published.clear();
@@ -20,7 +19,7 @@ export function createMemoryStore(documents: readonly unknown[]) {
     drafts.clear();
     versions.clear();
     assets.clear();
-    submissions.length = 0;
+    submissions.clear();
     return Promise.resolve();
   };
   void reset();
@@ -50,10 +49,11 @@ export function createMemoryStore(documents: readonly unknown[]) {
       versions.set(siteId, [...(versions.get(siteId) ?? []), structuredClone(version)]);
       return Promise.resolve();
     },
-    addSubmission: (siteId, formId, data, at) => {
-      submissions.push(structuredClone({ siteId, formId, data, at }));
+    addSubmission: (siteId, submission) => {
+      submissions.set(siteId, [...(submissions.get(siteId) ?? []), structuredClone(submission)]);
       return Promise.resolve();
     },
+    submissions: (siteId) => Promise.resolve(structuredClone(submissions.get(siteId) ?? [])),
     assets: (siteId) => Promise.resolve(structuredClone(assets.get(siteId) ?? [])),
     addAsset: (siteId, asset) => {
       assets.set(siteId, [...(assets.get(siteId) ?? []), structuredClone(asset)]);

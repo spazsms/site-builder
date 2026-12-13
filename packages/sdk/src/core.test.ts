@@ -6,7 +6,7 @@ import type { Member } from "@site-builder/contract";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import blank from "../../../templates/blank.json";
 import type { ProviderOptions } from "./core";
-import { createProvider } from "./core";
+import { LOCAL_OWNER, createProvider } from "./core";
 import {
   ConflictError,
   ForbiddenError,
@@ -139,16 +139,49 @@ describe.each(adapters)("%s adapter", (_, open) => {
 
 describe("form storage", () => {
   it("stores a submission without the honeypot and drops one that filled it", async () => {
-    const { store, submissions } = createMemoryStore([blank]);
+    const { store } = createMemoryStore([blank]);
     const provider = createProvider(store, { user: null });
     await provider.submitForm(id, "contact", { email: "a@b.c", [HONEYPOT_FIELD]: "" });
     await provider.submitForm(id, "contact", {
       email: "bot@x.y",
       [HONEYPOT_FIELD]: "spam.example",
     });
-    expect(submissions).toEqual([
-      { siteId: id, formId: "contact", data: { email: "a@b.c" }, at: expect.any(String) as string },
+    await expect(store.submissions(id)).resolves.toEqual([
+      {
+        id: expect.any(String) as string,
+        formId: "contact",
+        data: { email: "a@b.c" },
+        createdAt: expect.any(String) as string,
+      },
     ]);
+  });
+
+  it("lists submissions newest first, 50 a page, by form, for admins only", async () => {
+    const { store } = createMemoryStore([blank]);
+    const anonymous = createProvider(store, { user: null });
+    for (let n = 1; n <= 120; n++) await anonymous.submitForm(id, n % 2 ? "a" : "b", { n });
+    const admin = createProvider(store, { members: [{ user: LOCAL_OWNER, role: "admin" }] });
+
+    const first = await admin.listSubmissions(id);
+    expect(first.items.map((s) => s.data.n)).toEqual(Array.from({ length: 50 }, (_, i) => 120 - i));
+    const second = await admin.listSubmissions(id, { cursor: first.nextCursor! });
+    const third = await admin.listSubmissions(id, { cursor: second.nextCursor! });
+    expect([second.items.length, third.items.length, third.nextCursor]).toEqual([50, 20, null]);
+
+    const onlyA = await admin.listSubmissions(id, { formId: "a" });
+    expect(onlyA.items).toHaveLength(50);
+    expect(onlyA.items.every((s) => s.formId === "a")).toBe(true);
+    expect(onlyA.items[0]!.data.n).toBe(119);
+
+    await expect(admin.listSubmissions(id, { cursor: "nope" })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(admin.listSubmissions(id, { formId: "../x" })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    const editor = createProvider(store, { members: [{ user: LOCAL_OWNER, role: "editor" }] });
+    await expect(editor.listSubmissions(id)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(anonymous.listSubmissions(id)).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
   it("appends json-file submissions to <siteId>.submissions.jsonl and keeps versions on disk", async () => {
@@ -159,6 +192,8 @@ describe("form storage", () => {
     expect(lines.map((line) => (JSON.parse(line) as { data: unknown }).data)).toEqual([
       { email: "a@b.c" },
     ]);
+    const page = await open().listSubmissions(id);
+    expect(page.items.map((s) => s.data)).toEqual([{ email: "a@b.c" }]);
 
     const version = await open().publish(id);
     await expect(open().listVersions(id)).resolves.toEqual([version]);

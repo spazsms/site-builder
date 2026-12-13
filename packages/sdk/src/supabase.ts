@@ -1,5 +1,11 @@
 // Supabase entry (`@site-builder/sdk/supabase`): keeps supabase-js out of bundles that do not use it.
-import type { Member, SignedUpload, StoredAsset, Version } from "@site-builder/contract";
+import type {
+  Member,
+  SignedUpload,
+  StoredAsset,
+  SubmissionPage,
+  Version,
+} from "@site-builder/contract";
 import { migrate } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
 import { createClient } from "@supabase/supabase-js";
@@ -127,6 +133,12 @@ export function createSupabaseProvider(client: SupabaseClient): SiteDataProvider
     async submitForm(siteId, formId, data) {
       await invoke("submit-form", { siteId, formId, data });
     },
+    listSubmissions: (siteId, { formId, cursor } = {}) =>
+      call<SubmissionPage>("list_submissions", {
+        site_id: siteId,
+        form_id: formId ?? null,
+        page_cursor: cursor ?? null,
+      }),
     me: () => call<Member | null>("me"),
     listMembers: (siteId) => call<Member[]>("list_members", { site_id: siteId }),
     async setRole(siteId, userId, role) {

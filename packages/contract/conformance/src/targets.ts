@@ -29,7 +29,14 @@ function local(name: string, provider: LocalProvider): ConformanceTarget {
     as: (role) => provider.as(role ? { id: userId(role), name: `Conformance ${role}` } : null),
     userId,
     reset: () => provider.reset(),
+    seedSubmissions: (formId, count) => seed(provider, blank.site.id, formId, count),
   };
+}
+
+/** The providers have no rate limit (only the middleware does), so submitting is the seed. */
+async function seed(provider: LocalProvider, siteId: string, formId: string, count: number) {
+  const anonymous = provider.as(null);
+  for (let n = 1; n <= count; n++) await anonymous.submitForm(siteId, formId, { n });
 }
 
 export const memoryTarget = () =>
@@ -68,6 +75,7 @@ export function restTarget(options: {
   userIds: Record<Role, string>;
   formLimit?: number;
   pipeline?: boolean;
+  seedSubmissions?: ConformanceTarget["seedSubmissions"];
 }): ConformanceTarget {
   return {
     pipeline: options.pipeline,
@@ -84,6 +92,7 @@ export function restTarget(options: {
       if (!res.ok) throw new Error(`Reset failed with ${res.status}; is the test hook on?`);
     },
     formLimit: options.formLimit,
+    seedSubmissions: options.seedSubmissions,
   };
 }
 
@@ -121,6 +130,8 @@ export async function devServerTarget() {
     userIds: byRole,
     formLimit,
     pipeline: true,
+    // The middleware limits forms per client; the provider under it does not.
+    seedSubmissions: (formId, count) => seed(provider, blank.site.id, formId, count),
   });
 }
 
@@ -166,5 +177,12 @@ export async function supabaseTarget(options: {
     reset: () => rpc(anonymous, "test_reset"),
     formLimit: options.formLimit,
     pipeline: options.pipeline,
+    // The local seed's helper (backends/supabase/supabase/seed.sql), past the rate limit.
+    seedSubmissions: (formId, count) =>
+      rpc(anonymous, "test_seed_submissions", {
+        site_id: options.siteId ?? blank.site.id,
+        form_id: formId,
+        amount: count,
+      }),
   };
 }
