@@ -43,6 +43,19 @@ function connect(options: ExportOptions): SiteDataProvider {
   return connectSupabase(options.baseUrl, options.key).provider;
 }
 
+/**
+ * The contact form sends to the backend the site was exported from (see `app/lib/submit-form.ts`).
+ * A json-file export has none: set `VITE_FORM_*` in the shell to point its forms somewhere.
+ */
+function formEnv(options: ExportOptions): Record<string, string> {
+  if (options.adapter === "json-file" || !options.baseUrl) return {};
+  return {
+    VITE_FORM_ADAPTER: options.adapter,
+    VITE_FORM_URL: options.baseUrl,
+    ...(options.key && { VITE_FORM_KEY: options.key }),
+  };
+}
+
 async function download(source: string): Promise<Uint8Array> {
   if (source.startsWith("/")) {
     const { pathname } = new URL(source, "http://site");
@@ -94,6 +107,7 @@ export async function exportSite(
         SITE_DOCUMENT: document,
         SITE_EXPORT: "1",
         SITE_BUILD_DIR: path.join(work, "build"),
+        ...formEnv(options),
       },
     });
     if (build.status !== 0) throw new Error("The site build failed (see above).");

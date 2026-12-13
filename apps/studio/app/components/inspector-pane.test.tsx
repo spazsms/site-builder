@@ -152,8 +152,8 @@ describe("InspectorPane", () => {
   });
 
   it("says so for a type no block is registered for", () => {
-    render(pane({ id: "x", type: "form.contact", props: {} }));
-    expect(screen.getByText(/No block is registered for form.contact/)).toBeTruthy();
+    render(pane({ id: "x", type: "form.unknown", props: {} }));
+    expect(screen.getByText(/No block is registered for form.unknown/)).toBeTruthy();
   });
 
   describe("viewpoint card", () => {

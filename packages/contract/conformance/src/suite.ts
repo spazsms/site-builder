@@ -29,6 +29,11 @@ export interface ConformanceTarget {
   pipeline?: boolean;
   /** Form submissions one client may send before a 429. Omit when the target has no limit (in-process adapters). */
   formLimit?: number;
+  /**
+   * Stores `count` submissions of `formId` at once, past the rate limit (a local seed hook, like
+   * `reset`). Omit when the backend has none: the paging case is then skipped.
+   */
+  seedSubmissions?(formId: string, count: number): Promise<void>;
 }
 
 /** A real 1 x 1 PNG: an asset pipeline refuses bytes that only start like one. */
@@ -225,6 +230,64 @@ export function describeConformance(target: ConformanceTarget) {
       });
     });
 
+    describe("listing submissions", () => {
+      const submit = (formId: string, data: Record<string, string | number>) =>
+        target.as(null).submitForm(id, formId, data);
+
+      it("lists stored submissions newest first, by form, without the honeypot", async () => {
+        await submit("contact", { email: "first@example.com" });
+        await submit("newsletter", { email: "second@example.com" });
+        await submit("contact", { email: "bot@example.com", [HONEYPOT_FIELD]: "spam" });
+
+        const all = await target.as("admin").listSubmissions(id);
+        expect(all.nextCursor).toBeNull();
+        expect(all.items.map((s) => [s.formId, s.data])).toEqual([
+          ["newsletter", { email: "second@example.com" }],
+          ["contact", { email: "first@example.com" }],
+        ]);
+        expect(all.items[0]!.id).not.toBe(all.items[1]!.id);
+        expect(Date.parse(all.items[0]!.createdAt)).toBeGreaterThanOrEqual(
+          Date.parse(all.items[1]!.createdAt),
+        );
+
+        const contact = await target.as("owner").listSubmissions(id, { formId: "contact" });
+        expect(contact.items.map((s) => s.data)).toEqual([{ email: "first@example.com" }]);
+        const none = await owner().listSubmissions(id, { formId: "missing" });
+        expect(none).toEqual({ items: [], nextCursor: null });
+      });
+
+      it("refuses a bad form id or an unknown cursor with 422", async () => {
+        await expect(owner().listSubmissions(id, { formId: "../x" })).rejects.toBeInstanceOf(
+          ValidationError,
+        );
+        await expect(
+          owner().listSubmissions(id, { cursor: "not-a-cursor" }),
+        ).rejects.toBeInstanceOf(ValidationError);
+        await expect(owner().listSubmissions("site_missing")).rejects.toBeInstanceOf(NotFoundError);
+      });
+
+      it.runIf(target.seedSubmissions !== undefined)(
+        "pages 50 at a time with a cursor, no gaps or repeats",
+        async () => {
+          await target.seedSubmissions!("contact", 120);
+          const first = await owner().listSubmissions(id);
+          expect(first.items).toHaveLength(50);
+          expect(first.nextCursor).toEqual(expect.any(String));
+          const second = await owner().listSubmissions(id, { cursor: first.nextCursor! });
+          expect(second.items).toHaveLength(50);
+          // A submission that arrives between two pages must not shift the next one.
+          await submit("contact", { n: 1000 });
+          const third = await owner().listSubmissions(id, { cursor: second.nextCursor! });
+          expect(third.items).toHaveLength(20);
+          expect(third.nextCursor).toBeNull();
+          const ids = [...first.items, ...second.items, ...third.items].map((s) => s.id);
+          expect(new Set(ids).size).toBe(120);
+          const numbers = [...first.items, ...second.items, ...third.items].map((s) => s.data.n);
+          expect(numbers).toEqual(Array.from({ length: 120 }, (_, i) => 120 - i));
+        },
+      );
+    });
+
     describe("members", () => {
       it("lists members and changes roles within the rules", async () => {
         const viewer = target.userId("viewer");
@@ -284,6 +347,7 @@ export function describeConformance(target: ConformanceTarget) {
         },
         listAssets: (p) => p.listAssets(id),
         submitForm: (p) => p.submitForm(id, "contact", { email: "a@example.com" }),
+        listSubmissions: (p) => p.listSubmissions(id),
         me: (p) => p.me(),
         listMembers: (p) => p.listMembers(id),
         setRole: (p) => p.setRole(id, target.userId("viewer"), "editor"),

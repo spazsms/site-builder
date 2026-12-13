@@ -15,9 +15,19 @@ export type Permission =
   | "site"
   | "publish"
   /** See members and change their roles (within `mayAssignRole`). */
-  | "members";
+  | "members"
+  /** Read form submissions: they hold visitors' personal data. */
+  | "submissions";
 
-const ALL: readonly Permission[] = ["edit", "structure", "media", "site", "publish", "members"];
+const ALL: readonly Permission[] = [
+  "edit",
+  "structure",
+  "media",
+  "site",
+  "publish",
+  "members",
+  "submissions",
+];
 const CONTENT: readonly Permission[] = ["edit", "structure", "media"];
 
 const MATRIX: Record<Role, readonly Permission[]> = {

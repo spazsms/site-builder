@@ -363,6 +363,48 @@ paths:
           $ref: "#/components/responses/UnprocessableContent"
         "429":
           $ref: "#/components/responses/TooManyRequests"
+  /sites/{siteId}/forms/submissions:
+    get:
+      operationId: listSubmissions
+      summary: Stored form submissions, newest first
+      description: "Owners and admins only: submissions hold personal data. 50 a page; pass `nextCursor`
+        back as `cursor` for the next page. Submissions that filled the honeypot are never stored."
+      x-required-role: admin
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          description: The site.
+          schema:
+            $ref: "#/components/schemas/Id"
+        - name: formId
+          in: query
+          required: false
+          description: Only this form.
+          schema:
+            $ref: "#/components/schemas/Id"
+        - name: cursor
+          in: query
+          required: false
+          description: The `nextCursor` of the previous page. A cursor the backend does not know is 422.
+          schema:
+            type: string
+            maxLength: 500
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmissionPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
   /me:
     get:
       operationId: me
@@ -800,6 +842,41 @@ components:
             maxLength: 5000
           - type: number
           - type: boolean
+    SubmissionPage:
+      type: object
+      properties:
+        items:
+          maxItems: 50
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                minLength: 1
+                maxLength: 200
+              formId:
+                $ref: "#/components/schemas/Id"
+              data:
+                $ref: "#/components/schemas/FormSubmission"
+              createdAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            required:
+              - id
+              - formId
+              - data
+              - createdAt
+            additionalProperties: false
+        nextCursor:
+          nullable: true
+          type: string
+          maxLength: 500
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
     Problem:
       type: object
       properties:

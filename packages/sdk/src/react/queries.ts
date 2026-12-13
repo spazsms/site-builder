@@ -1,4 +1,4 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, QueryClient, queryOptions } from "@tanstack/react-query";
 import { ApiError } from "../errors";
 import type { SiteDataProvider } from "../provider";
 
@@ -9,6 +9,8 @@ export const siteKeys = {
   me: () => ["me"] as const,
   members: (siteId: string) => [...siteKeys.all, siteId, "members"] as const,
   published: (siteId: string) => [...siteKeys.all, siteId, "published"] as const,
+  submissions: (siteId: string, formId?: string) =>
+    [...siteKeys.all, siteId, "submissions", formId ?? null] as const,
   versions: (siteId: string) => [...siteKeys.all, siteId, "versions"] as const,
 };
 
@@ -50,6 +52,15 @@ export const versionsOptions = (provider: SiteDataProvider, siteId: string) =>
   queryOptions({
     queryKey: siteKeys.versions(siteId),
     queryFn: () => provider.listVersions(siteId),
+  });
+
+/** Form submissions, newest first, one page at a time (`fetchNextPage`). Owners and admins only. */
+export const submissionsOptions = (provider: SiteDataProvider, siteId: string, formId?: string) =>
+  infiniteQueryOptions({
+    queryKey: siteKeys.submissions(siteId, formId),
+    queryFn: ({ pageParam }) => provider.listSubmissions(siteId, { formId, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
 export function createQueryClient() {

@@ -14,6 +14,7 @@ const show = (
     onOpenMembers?: () => void;
     onPublish?: () => void;
     onOpenHistory?: () => void;
+    onOpenSubmissions?: () => void;
   } = {},
 ) =>
   render(
@@ -32,6 +33,7 @@ const show = (
         onOpenMembers={history.onOpenMembers ?? (() => {})}
         onPublish={history.onPublish ?? (() => {})}
         onOpenHistory={history.onOpenHistory ?? (() => {})}
+        onOpenSubmissions={history.onOpenSubmissions ?? (() => {})}
       />
     </TooltipProvider>,
   );
@@ -82,6 +84,20 @@ describe("TopBar", () => {
     show({ user: { id: "u1", name: "Maya Reed" }, role }, { onOpenHistory });
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(onOpenHistory.mock.calls.length).toBe(1);
+  });
+
+  it.each([
+    ["owner", true],
+    ["admin", true],
+    ["editor", false],
+    ["viewer", false],
+  ] as const)("%s sees the Submissions button: %s", (role, shown) => {
+    const onOpenSubmissions = vi.fn();
+    show({ user: { id: "u1", name: "Maya Reed" }, role }, { onOpenSubmissions });
+    const button = screen.queryByRole("button", { name: "Submissions" });
+    expect(button !== null).toBe(shown);
+    if (button) fireEvent.click(button);
+    expect(onOpenSubmissions.mock.calls.length).toBe(shown ? 1 : 0);
   });
 
   it("hides Publish when nobody is signed in", () => {

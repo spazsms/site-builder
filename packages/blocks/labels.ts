@@ -7,6 +7,7 @@ import { inspector as contentHero } from "./content-hero/inspector";
 import { inspector as contentNav } from "./content-nav/inspector";
 import { inspector as contentPricing } from "./content-pricing/inspector";
 import { inspector as contentSpecs } from "./content-specs/inspector";
+import { inspector as formContact } from "./form-contact/inspector";
 import { inspector as heroParallax } from "./hero-parallax/inspector";
 import { inspector as motionCounters } from "./motion-counters/inspector";
 import { inspector as motionMarquee } from "./motion-marquee/inspector";
@@ -25,6 +26,7 @@ export const blockInspectors: Record<string, Inspector<Record<string, unknown>>>
   "content.nav": contentNav,
   "content.pricing": contentPricing,
   "content.specs": contentSpecs,
+  "form.contact": formContact,
   "hero.parallax": heroParallax,
   "motion.counters": motionCounters,
   "motion.marquee": motionMarquee,

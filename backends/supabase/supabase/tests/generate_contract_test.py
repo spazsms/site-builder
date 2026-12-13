@@ -29,6 +29,7 @@ ops = {
  "rollback": ("admin", f"select public.rollback({S}, (select version_id from fixture))"),
  "create_upload": ("editor", f"select public.create_upload({S}, 'a.png', 'image/png', 10)"),
  "list_assets": ("viewer", f"select public.list_assets({S})"),
+ "list_submissions": ("admin", f"select public.list_submissions({S})"),
  "list_members": ("admin", f"select public.list_members({S})"),
  "set_role": ("admin", f"select public.set_role({S}, '{U['viewer']}', 'editor')"),
 }
@@ -102,6 +103,24 @@ t("select is(json_array_length(public.list_members('site_blank')), 4, 'list_memb
 setup(as_("editor"))
 t("select throws_ok('select public.create_upload(''site_blank'', ''a.png'', ''image/png'', 50000001)', 'PT422', null, 'an upload over 50 MB is 422');")
 t("select matches((public.create_upload('site_blank', 'a.png', 'image/png', 10) ->> 'path'), '^site_blank/[0-9a-f-]{36}$', 'create_upload answers a path under the site');")
+
+# Submissions: newest first, by form, paged, never the honeypot (which is not stored)
+setup("reset role;")
+setup("insert into public.form_submissions (site_id, workspace_id, form_id, data, client_key) select 'site_blank', 'ws_1', case when n % 2 = 1 then 'a' else 'b' end, jsonb_build_object('n', n), 'pgtap' from generate_series(1, 120) n;")
+setup(as_("admin"))
+t("select is(json_array_length(public.list_submissions('site_blank') -> 'items'), 50, 'a page holds 50 submissions');")
+t("select is((public.list_submissions('site_blank') -> 'items' -> 0 -> 'data' ->> 'n'), '120', 'newest first');")
+t("select is((public.list_submissions('site_blank', null, (public.list_submissions('site_blank') ->> 'nextCursor')) -> 'items' -> 0 -> 'data' ->> 'n'), '70', 'the cursor continues after the last item');")
+t("select is((public.list_submissions('site_blank', null, (public.list_submissions('site_blank', null, (public.list_submissions('site_blank') ->> 'nextCursor')) ->> 'nextCursor')) ->> 'nextCursor'), null, 'the last page has no cursor');")
+t("select is(json_array_length(public.list_submissions('site_blank', 'a') -> 'items'), 50, 'a form filter keeps only that form');")
+t("select is((public.list_submissions('site_blank', 'a') -> 'items' -> 0 -> 'data' ->> 'n'), '119', 'the filtered page is newest first');")
+t("select throws_ok('select public.list_submissions(''site_blank'', null, ''not-a-cursor'')', 'PT422', null, 'a bad cursor is 422');")
+t("select throws_ok('select public.list_submissions(''site_blank'', ''../x'')', 'PT422', null, 'a bad form id is 422');")
+t("select throws_ok('select public.list_submissions(''site_missing'')', 'PT404', null, 'an unknown site is 404');")
+setup(as_("editor"))
+t("select is((select count(*) from public.form_submissions), 0::bigint, 'an editor reads no submission rows directly');")
+setup("reset role;")
+setup("delete from public.form_submissions where true;")
 
 # Row-level security and grants
 setup("reset role;")

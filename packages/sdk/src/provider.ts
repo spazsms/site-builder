@@ -4,6 +4,7 @@ import type {
   Role,
   SignedUpload,
   StoredAsset,
+  SubmissionPage,
   UploadIntent,
   User,
   Version,
@@ -42,6 +43,14 @@ export interface SiteDataProvider {
   listAssets(siteId: string): Promise<StoredAsset[]>;
   /** Public and rate-limited (`RateLimitError`). */
   submitForm(siteId: string, formId: string, data: FormSubmission): Promise<void>;
+  /**
+   * Stored submissions, newest first, 50 a page. Owners and admins only (they hold personal data).
+   * Pass the previous page's `nextCursor` as `cursor`; `ValidationError` for one the backend does not know.
+   */
+  listSubmissions(
+    siteId: string,
+    options?: { formId?: string; cursor?: string },
+  ): Promise<SubmissionPage>;
   /** The signed-in user and their role on the site, or null when signed out. */
   me(): Promise<Member | null>;
   listMembers(siteId: string): Promise<Member[]>;

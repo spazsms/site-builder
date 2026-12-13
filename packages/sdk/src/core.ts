@@ -6,14 +6,15 @@ import {
   mayAssignRole,
   PublishSchema,
   RoleSchema,
+  SUBMISSIONS_PAGE_SIZE,
   UploadIntentSchema,
 } from "@site-builder/contract";
 import type {
-  FormSubmission,
   Member,
   Operation,
   SignedUpload,
   StoredAsset,
+  Submission,
   UploadIntent,
   User,
   Version,
@@ -50,7 +51,9 @@ export interface SiteStore {
   /** Oldest first. */
   versions(siteId: string): Promise<StoredVersion[]>;
   addVersion(siteId: string, version: StoredVersion): Promise<void>;
-  addSubmission(siteId: string, formId: string, data: FormSubmission, at: string): Promise<void>;
+  addSubmission(siteId: string, submission: Submission): Promise<void>;
+  /** Oldest first. */
+  submissions(siteId: string): Promise<Submission[]>;
   /** Oldest first. */
   assets(siteId: string): Promise<StoredAsset[]>;
   addAsset(siteId: string, asset: StoredAsset): Promise<void>;
@@ -290,7 +293,32 @@ export function createProvider(store: SiteStore, options: ProviderOptions = {}):
           if (!body.success) throw new ValidationError(fieldErrors(body.error));
           const { [HONEYPOT_FIELD]: trap, ...fields } = body.data;
           if (trap !== undefined && trap !== "") return;
-          await store.addSubmission(siteId, formId, fields, now());
+          await store.addSubmission(siteId, {
+            id: crypto.randomUUID(),
+            formId,
+            data: fields,
+            createdAt: now(),
+          });
+        }),
+      listSubmissions: (siteId, { formId, cursor } = {}) =>
+        run(async () => {
+          guard("listSubmissions", siteId);
+          if (formId !== undefined) {
+            const id = IdSchema.safeParse(formId);
+            if (!id.success) throw new ValidationError(fieldErrors(id.error, "/formId"));
+          }
+          // Newest first. A cursor is the id of the last item of the previous page, so a submission
+          // that arrives meanwhile shifts nothing.
+          const all = (await store.submissions(siteId))
+            .filter((s) => formId === undefined || s.formId === formId)
+            .reverse();
+          const start = cursor === undefined ? 0 : all.findIndex((s) => s.id === cursor) + 1;
+          if (start === 0 && cursor !== undefined) {
+            throw new ValidationError([{ pointer: "/cursor", detail: "Unknown cursor" }]);
+          }
+          const items = all.slice(start, start + SUBMISSIONS_PAGE_SIZE);
+          const more = start + items.length < all.length;
+          return structuredClone({ items, nextCursor: more ? items.at(-1)!.id : null });
         }),
       me: () => run(() => structuredClone(self() ?? null)),
       listMembers: (siteId) =>

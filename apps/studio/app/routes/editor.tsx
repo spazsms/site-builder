@@ -4,6 +4,7 @@ import { draftOptions, meOptions, useMe } from "@site-builder/sdk/react";
 import { ConflictDialog } from "../components/conflict-dialog";
 import { EditorLayout } from "../components/editor-layout";
 import { HistoryPanel } from "../components/history-panel";
+import { SubmissionsPanel } from "../components/submissions-panel";
 import { InspectorPane } from "../components/inspector-pane";
 import { MediaLibrary } from "../components/media-library";
 import { MembersPanel } from "../components/members-panel";
@@ -14,6 +15,7 @@ import { StructurePane } from "../components/structure-pane";
 import { TopBar } from "../components/top-bar";
 import { auth, provider, queryClient, SITE_ID } from "../lib/data";
 import { useCanRedo, useCanUndo, useEditor } from "../lib/editor-store";
+import { formIdsOf } from "../lib/forms";
 import { addPage, newPageId, removePage, updatePage } from "../lib/pages";
 import { can } from "../lib/permissions";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
@@ -61,6 +63,7 @@ export default function Editor() {
   const [membersOpen, setMembersOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [submissionsOpen, setSubmissionsOpen] = useState(false);
   // The document as last published from here: while it is still open unedited, the badge says so.
   const [publishedDoc, setPublishedDoc] = useState<unknown>(null);
   const preview = useRef<PreviewHandle>(null);
@@ -116,6 +119,7 @@ export default function Editor() {
             onOpenMedia={() => setMediaOpen(true)}
             onOpenMembers={() => setMembersOpen(true)}
             onOpenHistory={() => setHistoryOpen(true)}
+            onOpenSubmissions={() => setSubmissionsOpen(true)}
             onPublish={() => setPublishOpen(true)}
             onSignOut={
               auth
@@ -303,6 +307,14 @@ export default function Editor() {
       <MediaLibrary open={mediaOpen} onOpenChange={setMediaOpen} />
       {me && can(role, "members") && (
         <MembersPanel open={membersOpen} onOpenChange={setMembersOpen} siteId={SITE_ID} me={me} />
+      )}
+      {can(role, "submissions") && (
+        <SubmissionsPanel
+          open={submissionsOpen}
+          onOpenChange={setSubmissionsOpen}
+          siteId={SITE_ID}
+          forms={doc ? formIdsOf(doc) : []}
+        />
       )}
       {can(role, "publish") && (
         <PublishDialog

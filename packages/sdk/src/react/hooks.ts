@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import type { SiteDocument } from "@site-builder/schema";
 import type { Role, SiteDataProvider } from "../provider";
@@ -10,6 +10,7 @@ import {
   meOptions,
   publishedOptions,
   siteKeys,
+  submissionsOptions,
   versionsOptions,
 } from "./queries";
 
@@ -75,6 +76,10 @@ export function useSetRole(siteId: string) {
 
 export const usePublished = (siteId: string, enabled = true) =>
   useQuery({ ...publishedOptions(useSiteDataProvider(), siteId), enabled });
+
+/** Form submissions, newest first, 50 a page. Owners and admins only: anyone else gets `ForbiddenError`. */
+export const useSubmissions = (siteId: string, formId?: string, enabled = true) =>
+  useInfiniteQuery({ ...submissionsOptions(useSiteDataProvider(), siteId, formId), enabled });
 
 export const useVersions = (siteId: string, enabled = true) =>
   useQuery({ ...versionsOptions(useSiteDataProvider(), siteId), enabled });

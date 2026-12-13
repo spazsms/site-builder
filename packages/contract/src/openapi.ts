@@ -4,6 +4,7 @@ import { ACCESS } from "./access";
 import type { Operation } from "./access";
 import {
   FormSubmissionSchema,
+  SubmissionPageSchema,
   IdSchema,
   MemberSchema,
   ProblemSchema,
@@ -105,6 +106,7 @@ export function buildOpenApi() {
     SignedUpload: SignedUploadSchema,
     StoredAsset: StoredAssetSchema,
     FormSubmission: FormSubmissionSchema,
+    SubmissionPage: SubmissionPageSchema,
     Problem: ProblemSchema,
   };
   for (const [id, schema] of Object.entries(schemas)) registry.add(schema, { id });
@@ -256,6 +258,34 @@ export function buildOpenApi() {
               "UnprocessableContent",
               "TooManyRequests",
             ),
+          },
+        }),
+      },
+      [`${site}/forms/submissions`]: {
+        get: operation("listSubmissions", "Stored form submissions, newest first", {
+          description:
+            "Owners and admins only: submissions hold personal data. 50 a page; pass `nextCursor` back as `cursor` for the next page. Submissions that filled the honeypot are never stored.",
+          parameters: [
+            siteId,
+            {
+              name: "formId",
+              in: "query",
+              required: false,
+              description: "Only this form.",
+              schema: ref("Id"),
+            },
+            {
+              name: "cursor",
+              in: "query",
+              required: false,
+              description:
+                "The `nextCursor` of the previous page. A cursor the backend does not know is 422.",
+              schema: { type: "string", maxLength: 500 },
+            },
+          ],
+          responses: {
+            ...ok(200, "One page.", ref("SubmissionPage")),
+            ...errors("NotFound", "UnprocessableContent"),
           },
         }),
       },

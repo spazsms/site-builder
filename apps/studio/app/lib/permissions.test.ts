@@ -2,15 +2,23 @@ import { describe, expect, it } from "vitest";
 import { can, type Permission } from "./permissions";
 
 const ROWS: [string, Permission[]][] = [
-  ["owner", ["edit", "structure", "media", "site", "publish"]],
-  ["admin", ["edit", "structure", "media", "site", "publish"]],
+  ["owner", ["edit", "structure", "media", "site", "publish", "members", "submissions"]],
+  ["admin", ["edit", "structure", "media", "site", "publish", "members", "submissions"]],
   ["editor", ["edit", "structure", "media"]],
   ["viewer", []],
 ];
 
 describe("can", () => {
   it.each(ROWS)("%s", (role, allowed) => {
-    for (const permission of ["edit", "structure", "media", "site", "publish"] as const) {
+    for (const permission of [
+      "edit",
+      "structure",
+      "media",
+      "site",
+      "publish",
+      "members",
+      "submissions",
+    ] as const) {
       expect(can(role as "owner", permission), `${role} ${permission}`).toBe(
         allowed.includes(permission),
       );

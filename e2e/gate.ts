@@ -109,8 +109,7 @@ export async function setNode(
     }
     case "enum": {
       if (node.control === "toggle") {
-        await scope
-          .getByRole("radiogroup", { name: node.label, exact: true })
+        await control(scope, path)
           .getByRole("radio", { name: capitalise(typed(value)), exact: true })
           .click();
       } else {
