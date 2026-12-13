@@ -1,12 +1,20 @@
 // `npm run e2e:export [-- --adapter=json-file|supabase]` (run `npm run build` first)
 // Publishes the demo on a backend, exports it with `npm run export`, then runs the site specs
 // (every page and scene viewpoint, plus export.spec.ts) against the export on a static server, then
-// the same demo with markup in every text prop (hostile.spec.ts).
+// the same demo with markup in every text prop (hostile.spec.ts), then each other starter template
+// under the specs that work for any template (json-file only).
 // json-file uses a data folder of its own; supabase needs the local stack and resets it after.
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { withHostileText } from "../packages/schema/testing/hostile.ts";
-import { exportPublished, publishJsonFile, readTemplate, run, SITE } from "./templates.ts";
+import {
+  exportPublished,
+  publishJsonFile,
+  readTemplate,
+  run,
+  SITE,
+  templateIds,
+} from "./templates.ts";
 import { resetSupabase, rpcAsOwner } from "./supabase.ts";
 
 const { values } = parseArgs({ options: { adapter: { type: "string", default: "json-file" } } });
@@ -51,6 +59,32 @@ if (status === 0) {
         E2E_SITE_DIR: HOSTILE_OUT,
         E2E_HOSTILE: "1",
       },
+    );
+  }
+}
+// Every other starter template: its export under the specs that work for any template (its pages
+// and scenes come from `E2E_TEMPLATE`): accessibility, viewpoints, and the export's files and policy.
+for (const id of templateIds().filter((template) => template !== "demo")) {
+  if (status !== 0 || adapter !== "json-file") break;
+  const data = path.join(here, "results", `export-data-${id}`);
+  const out = path.join(here, `export-${id}`);
+  await publishJsonFile(id, data);
+  status = exportPublished(adapter, out, data);
+  if (status === 0) {
+    status = run(
+      "npx",
+      [
+        "playwright",
+        "test",
+        "-c",
+        "e2e",
+        "--project=desktop",
+        "--project=phone",
+        "e2e/a11y.spec.ts",
+        "e2e/viewpoints.spec.ts",
+        "e2e/export.spec.ts",
+      ],
+      { E2E_SITE_DIR: out, E2E_TEMPLATE: id },
     );
   }
 }

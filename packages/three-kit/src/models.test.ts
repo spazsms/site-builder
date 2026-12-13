@@ -12,7 +12,7 @@ const MAX_TEXTURE = 2048;
 
 const PARTS: Record<ModelName, string[]> = {
   drone: ["body", "arms", "rotors", "gimbal", "battery"],
-  lantern: ["envelope", "trim", "ropes", "basket", "burner", "lamp"],
+  swift: ["fuselage", "wings", "tail", "canopy", "engine", "cargo", "trim"],
   halo: ["band", "pad", "yokes", "cups", "cushions", "accents"],
 };
 
@@ -47,33 +47,20 @@ describe.each(Object.keys(MODELS) as ModelName[])("code-built model %s", (name) 
   });
 });
 
-describe("lantern", () => {
-  it("has an envelope whose faces point outwards, and its lamp at the front", async () => {
-    const document = await new NodeIO().readBinary(await MODELS.lantern.build());
-    const mesh = document
-      .getRoot()
-      .listMeshes()
-      .find((m) => m.getName() === "envelope")!;
-    const primitive = mesh.listPrimitives()[0]!;
-    const position = primitive.getAttribute("POSITION")!;
-    const normal = primitive.getAttribute("NORMAL")!;
-    let outward = 0;
-    let wide = 0;
-    for (let i = 0; i < position.getCount(); i++) {
-      const [x = 0, , z = 0] = position.getElement(i, []);
-      const [nx = 0, , nz = 0] = normal.getElement(i, []);
-      if (Math.hypot(x, z) < 0.2) continue;
-      wide++;
-      if (x * nx + z * nz > 0) outward++;
-    }
-    expect(wide).toBeGreaterThan(100);
-    expect(outward).toBe(wide);
-
+describe("swift", () => {
+  it("is a flat glider: wider than tall, nose and canopy toward +Z, cargo underneath", async () => {
     const model = await parseModel(
-      (await optimiseModel(await MODELS.lantern.build())).bytes.slice().buffer,
+      (await optimiseModel(await MODELS.swift.build())).bytes.slice().buffer,
     );
     model.updateMatrixWorld(true);
-    expect(centre(model.getObjectByName("lamp")!).z).toBeGreaterThan(0);
+    const size = new Box3().setFromObject(model).getSize(new Vector3());
+    // Flat is the point: the journey scene's floor sits just under the route.
+    expect(size.x).toBeGreaterThan(size.y * 2);
+    expect(centre(model.getObjectByName("canopy")!).z).toBeGreaterThan(0);
+    expect(centre(model.getObjectByName("engine")!).z).toBeLessThan(0);
+    expect(centre(model.getObjectByName("cargo")!).y).toBeLessThan(
+      centre(model.getObjectByName("fuselage")!).y,
+    );
   });
 });
 

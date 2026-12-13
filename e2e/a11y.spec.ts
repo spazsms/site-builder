@@ -1,11 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
-import { test, waitForModel } from "./site.ts";
+import { disableWebgl, test, waitForModel } from "./site.ts";
 import { readTemplate } from "./templates.ts";
 
 // Every page of the template under test, in the modes a visitor can be in. The desktop and phone
 // projects add the viewport, so each page runs in six combinations.
-const paths = readTemplate(process.env.E2E_TEMPLATE ?? "demo").pages.map((page) => page.path);
+const pages = readTemplate(process.env.E2E_TEMPLATE ?? "demo").pages;
 
 // Moderate findings that still fail: contrast, and the structure a screen reader navigates by.
 const MODERATE_RULES = ["color-contrast", "heading-order", "page-has-heading-one", "region"];
@@ -19,27 +19,34 @@ const modes = {
 for (const [mode, { reducedMotion, noWebgl }] of Object.entries(modes)) {
   test.describe(mode, () => {
     test.use({ reducedMotion });
-    for (const path of paths) {
+    for (const { path, sections } of pages) {
       test(`${path} has no accessibility violations`, async ({ page }) => {
-        if (noWebgl) {
-          await page.addInitScript(() => {
-            const original = Object.getOwnPropertyDescriptor(
-              HTMLCanvasElement.prototype,
-              "getContext",
-            )!.value as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
-            HTMLCanvasElement.prototype.getContext = function (
-              this: HTMLCanvasElement,
-              ...args: [string]
-            ) {
-              return args[0].startsWith("webgl") ? null : original.apply(this, args as never);
-            } as HTMLCanvasElement["getContext"];
-          });
-        }
+        if (noWebgl) await disableWebgl(page);
         await page.goto(path);
         // With the scene running, check the page as a visitor sees it once the models are in.
-        if (mode === "default" && (await page.locator("#orbit").count())) {
-          for (const id of ["orbit", "journey", "reveal"]) await waitForModel(page, id);
+        if (mode === "default") {
+          for (const { id, type } of sections) {
+            if (type.startsWith("scene.")) await waitForModel(page, id);
+          }
         }
+        // A word of a split-text heading that is fading in has an opacity between 0 and 1, which
+        // axe reads as low contrast. The animation's code loads after the page (so wait for the
+        // network first), hides the words, then shows them. Wait until every word in view is fully
+        // shown (words below the fold stay hidden until scrolled to). A heading only partly in view
+        // may never start, so give up after a few seconds and let axe judge what is there.
+        await page.waitForLoadState("networkidle");
+        await page
+          .waitForFunction(
+            () =>
+              [...document.querySelectorAll("[data-word]")].every((word) => {
+                const { top, bottom } = word.getBoundingClientRect();
+                const inView = bottom > 0 && top < window.innerHeight;
+                return !inView || getComputedStyle(word).opacity === "1";
+              }),
+            undefined,
+            { timeout: 4000 },
+          )
+          .catch(() => undefined);
         const { violations } = await new AxeBuilder({ page }).analyze();
         const failing = violations.filter(
           ({ id, impact }) =>

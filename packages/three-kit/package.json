@@ -10,7 +10,7 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "build:drone": "node scripts/build-model.ts drone ../../apps/site/public/assets/kestrel.glb",
-    "build:lantern": "node scripts/build-model.ts lantern ../../apps/site/public/assets/lantern.glb",
+    "build:swift": "node scripts/build-model.ts swift ../../apps/site/public/assets/swift.glb",
     "build:halo": "node scripts/build-model.ts halo ../../apps/site/public/assets/halo.glb"
   },
   "dependencies": {

@@ -49,6 +49,17 @@ export async function waitForModel(page: Page, sectionId: string) {
   await page.locator(`#${sectionId} > div > img`).waitFor({ state: "detached" });
 }
 
+/** Makes `getContext("webgl")` fail before the page runs, as on a device with no WebGL. */
+export async function disableWebgl(page: Page) {
+  await page.addInitScript(() => {
+    const original = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext")!
+      .value as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: [string]) {
+      return args[0].startsWith("webgl") ? null : original.apply(this, args as never);
+    } as HTMLCanvasElement["getContext"];
+  });
+}
+
 /** Counts the pixels the shared canvas has drawn, so a blank scene cannot pass as a screenshot. */
 export function drawnPixels(page: Page) {
   return page.evaluate(
