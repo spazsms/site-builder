@@ -1,5 +1,6 @@
-import { ApiError, RateLimitError, ValidationError } from "@site-builder/sdk";
+import { ApiError, RateLimitError } from "@site-builder/sdk";
 import { createClient } from "@supabase/supabase-js";
+import { readJson } from "./body";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -27,16 +28,19 @@ function problem(error: ApiError) {
 
 export const noContent = () => new Response(null, { status: 204, headers: CORS });
 
-/** Serves `handler` for POST with a JSON body; SDK errors become Problem Details answers. */
-export function serve(handler: (body: unknown, req: Request) => Promise<Response>) {
+/**
+ * Serves `handler` for POST with a JSON body of at most `maxBytes`; SDK errors become Problem
+ * Details answers.
+ */
+export function serve(
+  maxBytes: number,
+  handler: (body: unknown, req: Request) => Promise<Response>,
+) {
   Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return noContent();
     try {
       if (req.method !== "POST") throw new ApiError(405, { title: "Method not allowed" });
-      const body: unknown = await req.json().catch(() => {
-        throw new ValidationError([{ pointer: "", detail: "Send a JSON body" }]);
-      });
-      return await handler(body, req);
+      return await handler(await readJson(req, maxBytes), req);
     } catch (error) {
       if (error instanceof ApiError) return problem(error);
       console.error(error);
