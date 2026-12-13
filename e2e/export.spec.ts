@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { EXPORT_DIR } from "./serve.ts";
+import { CSP_EXPECTED, test } from "./site.ts";
 
 // Runs only on an export (`npm run e2e:export`); the other site specs check its viewpoints.
 test.skip(!EXPORT_DIR, "needs E2E_SITE_DIR, set by npm run e2e:export");
@@ -44,3 +45,34 @@ for (const { path: pagePath } of demo.pages) {
     expect(failed).toEqual([]);
   });
 }
+
+test("every page ships a strict policy in its headers and in a meta tag", async ({ request }) => {
+  test.skip(test.info().project.name !== "desktop", "the same files for every project");
+  expect(existsSync(path.join(EXPORT_DIR!, "_headers"))).toBe(true);
+  expect(existsSync(path.join(EXPORT_DIR!, "headers.nginx.conf"))).toBe(true);
+  for (const { path: pagePath } of demo.pages) {
+    const response = await request.get(pagePath);
+    const header = response.headers()["content-security-policy"] ?? "";
+    expect(header, pagePath).toContain("default-src 'self'");
+    expect(header, pagePath).toContain("frame-ancestors 'none'");
+    expect(header, pagePath).not.toMatch(/script-src[^;]*unsafe-inline/);
+    expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers()["cache-control"]).toBe("no-cache");
+    expect(await response.text()).toMatch(/<meta http-equiv="Content-Security-Policy"/);
+  }
+  const model = await request.get("/assets/ast_kestrel.glb");
+  expect(model.headers()["cache-control"]).toContain("immutable");
+});
+
+test("an inline script that is not the page's own is blocked", async ({ page, csp }) => {
+  test.info().annotations.push({ type: CSP_EXPECTED });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const script = document.createElement("script");
+    script.textContent = "window.injected = true";
+    document.body.append(script);
+  });
+  expect(await page.evaluate(() => "injected" in window)).toBe(false);
+  await expect.poll(() => csp.length).toBeGreaterThan(0);
+  expect(csp.every((violation) => violation.startsWith("script-src-elem inline"))).toBe(true);
+});

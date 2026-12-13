@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./site.ts";
 
 const LCP_BUDGET = 2500;
 const CLS_BUDGET = 0.1;

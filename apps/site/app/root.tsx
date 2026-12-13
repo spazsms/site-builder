@@ -1,3 +1,5 @@
+// First: it must run before any schema is built (see the module).
+import "@site-builder/schema/jitless";
 import type { ReactNode } from "react";
 import {
   isRouteErrorResponse,

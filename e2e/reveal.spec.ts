@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import {
   drawnPixels,
@@ -7,6 +7,7 @@ import {
   showStation,
   waitForModel,
   watchErrors,
+  test,
 } from "./site.ts";
 
 const SECTIONS = 3;

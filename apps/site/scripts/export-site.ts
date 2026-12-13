@@ -7,6 +7,14 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import blank from "../../../templates/blank.json";
 import { bundleAssets, EXPORT_ASSETS } from "./bundle-assets";
+import {
+  buildCsp,
+  headersFile,
+  inlineScriptHashes,
+  nginxConf,
+  originOf,
+  withMetaCsp,
+} from "./headers";
 
 export const ADAPTERS = ["json-file", "rest", "supabase"] as const;
 
@@ -68,6 +76,31 @@ async function download(source: string): Promise<Uint8Array> {
 }
 
 /**
+ * Writes the security headers (`_headers`, `headers.nginx.conf`) and a CSP `<meta>` in every page.
+ * The header policy allows the inline scripts of every page by hash; each page's meta only its own.
+ */
+async function secure(out: string, formOrigin: string | undefined) {
+  const pages = (await readdir(out, { recursive: true })).filter((file) => file.endsWith(".html"));
+  const html = await Promise.all(pages.map((page) => readFile(path.join(out, page), "utf8")));
+  const all = [...new Set(html.flatMap(inlineScriptHashes))];
+  await Promise.all(
+    pages.map((page, i) => {
+      const csp = buildCsp({ hashes: inlineScriptHashes(html[i]!), formOrigin, meta: true });
+      return writeFile(path.join(out, page), withMetaCsp(html[i]!, csp));
+    }),
+  );
+  const csp = buildCsp({ hashes: all, formOrigin });
+  // The url paths of the pages and of their route data (`/_.data` for the home page).
+  const urls = pages.flatMap((page) => {
+    const url = `/${page.replace(/(^|\/)index\.html$/, "")}`;
+    if (page.startsWith("__")) return [];
+    return [url === "/" ? "/" : url, url === "/" ? "/_.data" : `${url}.data`];
+  });
+  await writeFile(path.join(out, "_headers"), headersFile(csp, urls));
+  await writeFile(path.join(out, "headers.nginx.conf"), nginxConf(csp));
+}
+
+/**
  * Reads the published document anonymously, copies its assets into the export, builds the site
  * from it with `SITE_EXPORT` and writes the static output to `options.out`.
  */
@@ -117,6 +150,7 @@ export async function exportSite(
     const assets = path.join(out, EXPORT_ASSETS);
     await mkdir(assets, { recursive: true });
     await Promise.all(files.map((file, i) => writeFile(path.join(assets, file.name), bytes[i]!)));
+    await secure(out, originOf(formEnv(options).VITE_FORM_URL ?? process.env.VITE_FORM_URL));
     await writeFile(path.join(out, MARKER), `${options.adapter} ${options.site}\n`);
   } finally {
     await rm(work, { recursive: true, force: true });
