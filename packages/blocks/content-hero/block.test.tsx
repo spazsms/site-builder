@@ -6,8 +6,8 @@ describe("content.hero", () => {
   it("renders the demo section", () => {
     const html = renderDemo("content.hero");
     expect(html).toContain("<h1");
-    expect(html).toContain("Contact Kestrel");
-    expect(html).toContain('href="/specs"');
+    expect(html).toContain("Kestrel specs");
+    expect(html).toContain('href="/contact"');
     expect(html).not.toContain("data-unknown-block");
   });
 

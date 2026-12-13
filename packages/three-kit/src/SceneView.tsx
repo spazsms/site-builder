@@ -1,5 +1,5 @@
 import { View } from "@react-three/drei";
-import { Canvas, type CanvasProps } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type CanvasProps } from "@react-three/fiber";
 import {
   Component,
   useEffect,
@@ -26,6 +26,62 @@ class Boundary extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
+/** Frames averaged before the pixel ratio is judged. */
+const WINDOW = 30;
+/** A window slower than this (under 30 frames a second) costs half a pixel of ratio... */
+const SLOW = 1 / 30;
+/** ...and one under 15 frames a second goes straight to 1. */
+const VERY_SLOW = 1 / 15;
+
+/**
+ * Lowers the shared canvas's pixel ratio, half a step at a time down to 1, while the measured frame
+ * time is slow: a phone that reports plenty of cores but cannot keep up still gets a smooth scene.
+ * It never raises it again (a ratio that bounces looks worse than a steady low one). With `?perf`
+ * in the address, the frame time and ratio show in the corner, for tuning.
+ */
+function Pace({ active }: { active: boolean }) {
+  const setDpr = useThree((state) => state.setDpr);
+  const sampling = useRef({ sum: 0, frames: 0, skip: true });
+  const readout = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    // The first frame after a pause carries the whole pause in its delta.
+    sampling.current = { sum: 0, frames: 0, skip: true };
+  }, [active]);
+
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has("perf")) return;
+    const element = document.createElement("div");
+    element.setAttribute("data-perf", "");
+    element.setAttribute("aria-hidden", "true");
+    element.style.cssText =
+      "position:fixed;right:8px;bottom:8px;z-index:50;padding:4px 8px;font:12px monospace;color:#fff;background:#000a;pointer-events:none";
+    document.body.append(element);
+    readout.current = element;
+    return () => element.remove();
+  }, []);
+
+  useFrame((state, delta) => {
+    const sample = sampling.current;
+    if (sample.skip) {
+      sample.skip = false;
+      return;
+    }
+    sample.sum += delta;
+    if (++sample.frames < WINDOW) return;
+    const average = sample.sum / sample.frames;
+    const dpr = state.viewport.dpr;
+    const next = average > VERY_SLOW ? 1 : average > SLOW ? Math.max(1, dpr - 0.5) : dpr;
+    if (next !== dpr) setDpr(next);
+    if (readout.current) {
+      readout.current.textContent = `${(average * 1000).toFixed(1)} ms · dpr ${next}`;
+    }
+    sample.sum = 0;
+    sample.frames = 0;
+  });
+  return null;
+}
+
 function SharedCanvas({ dpr, active }: { dpr: CanvasProps["dpr"]; active: boolean }) {
   return createPortal(
     <Boundary>
@@ -45,6 +101,7 @@ function SharedCanvas({ dpr, active }: { dpr: CanvasProps["dpr"]; active: boolea
           visibility: active ? "visible" : "hidden",
         }}
       >
+        <Pace active={active} />
         <View.Port />
       </Canvas>
     </Boundary>,

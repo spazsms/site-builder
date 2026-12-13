@@ -433,6 +433,15 @@
           }
         },
         {
+          "id": "specs-hero",
+          "type": "content.hero",
+          "props": {
+            "title": "Kestrel specs",
+            "body": "Sensor, video, flight time and size, in one table.",
+            "actions": [{ "label": "Ask about the kits", "href": "/contact" }]
+          }
+        },
+        {
           "id": "specs-page-table",
           "type": "content.specs",
           "props": {

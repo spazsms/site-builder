@@ -10,10 +10,21 @@ import {
 } from "react-router";
 import { getSite } from "./lib/site-data";
 import "./app.css";
+import interUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import manropeUrl from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
 import type { Route } from "./+types/root";
 
+// The self-hosted fonts (see fonts.css). A preload is fetched whether or not the page uses the
+// font, so only the fonts the theme names are preloaded.
+const FONT_FILES: Record<string, string> = { Inter: interUrl, Manrope: manropeUrl };
+
 export async function loader() {
-  return { locale: (await getSite()).site.locale };
+  const { site, theme } = await getSite();
+  const fonts = new Set([theme.fonts.heading, theme.fonts.body]);
+  return {
+    locale: site.locale,
+    preload: [...fonts].flatMap((name) => FONT_FILES[name] ?? []),
+  };
 }
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -23,6 +34,11 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* shortcut: no favicon in the schema yet; an empty icon stops the 404 on /favicon.ico. */}
+        <link rel="icon" href="data:," />
+        {rootData?.preload.map((href) => (
+          <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
+        ))}
         <Meta />
         <Links />
       </head>

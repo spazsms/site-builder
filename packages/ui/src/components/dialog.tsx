@@ -41,19 +41,35 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
 }) {
+  // A dialog opened from state, with no DialogTrigger, has nothing for Radix to give focus back to.
+  // The element that had focus when the content node mounted is the button that opened it. (This
+  // component is always mounted; the node only exists while the dialog is open.)
+  const opener = React.useRef<Element | null>(null);
+  const remember = React.useCallback((node: HTMLDivElement | null) => {
+    if (node && !node.contains(document.activeElement)) opener.current = document.activeElement;
+  }, []);
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={remember}
         data-slot="dialog-content"
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           className,
         )}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          const target = opener.current;
+          if (target instanceof HTMLElement && target.isConnected) target.focus();
+        }}
         {...props}
       >
         {children}
