@@ -1,0 +1,6 @@
+{
+  "name": "Swift",
+  "description": "A parcel glider flies a route across a city: a journey scene with route cards, plans and a booking form.",
+  "scroll": "journey",
+  "thumbnail": "journey.webp"
+}

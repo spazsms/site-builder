@@ -1,30 +1,75 @@
 // What the gate scripts (`npm run e2e:export`, `lhci`, `size`) need to publish and export a template.
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { runnerImport } from "vite";
+import { z } from "zod";
 
 const root = path.resolve(import.meta.dirname, "..");
 /** The backends hold one site, `site_blank`, so every template is published under that id. */
 export const SITE = "site_blank";
 
+interface TemplateAsset {
+  kind: string;
+  url: string;
+  poster?: string;
+  bytes: number;
+  originalBytes: number;
+  license?: string;
+}
 interface TemplateDocument {
-  site: object;
-  pages: { path: string; sections: { props: Record<string, unknown> }[] }[];
-  assets: Record<string, { license?: string }>;
+  site: { id: string; workspaceId: string; name: string; locale: string };
+  pages: {
+    path: string;
+    sections: { id: string; type: string; props: Record<string, unknown> }[];
+  }[];
+  assets: Record<string, TemplateAsset>;
 }
 
+/** `templates/<id>.meta.json`: what a template picker or the docs show about a starter. */
+export const TemplateMetaSchema = z.object({
+  name: z.string().min(1).max(40),
+  description: z.string().min(1).max(160),
+  /** The scroll mode the template is built on; `none` for the empty starter. */
+  scroll: z.enum(["orbit", "journey", "reveal", "none"]),
+  /** A WebP in `templates/` (written by `npm run thumbnails`), or null while the template has no page to show. */
+  thumbnail: z
+    .string()
+    .regex(/^[\w-]+\.webp$/)
+    .nullable(),
+});
+export type TemplateMeta = z.infer<typeof TemplateMetaSchema>;
+
+const TEMPLATES_DIR = path.join(root, "templates");
+
 /**
- * The starter templates the gates measure: every `templates/<id>.json` except the empty `blank`.
- * Step 12 replaces this with `listTemplates()`, so a template added in section D joins the gates.
+ * Every template: `templates/<id>.json` with its `templates/<id>.meta.json`, sorted by id. Throws
+ * when one half is missing, so a template cannot join the repo without its description.
  */
-export function templateIds(): string[] {
-  return readdirSync(path.join(root, "templates"))
+export function listTemplates(): { id: string; meta: TemplateMeta }[] {
+  const files = readdirSync(TEMPLATES_DIR);
+  const ids = files
     .filter((file) => /^[\w-]+\.json$/.test(file) && !file.endsWith(".meta.json"))
     .map((file) => file.slice(0, -".json".length))
-    .filter((id) => id !== "blank")
     .sort();
+  const metas = files.filter((file) => file.endsWith(".meta.json"));
+  for (const file of metas) {
+    if (!ids.includes(file.slice(0, -".meta.json".length))) {
+      throw new Error(`templates/${file} has no template document`);
+    }
+  }
+  return ids.map((id) => {
+    const file = path.join(TEMPLATES_DIR, `${id}.meta.json`);
+    if (!existsSync(file)) throw new Error(`templates/${id}.json has no ${id}.meta.json`);
+    return { id, meta: TemplateMetaSchema.parse(JSON.parse(readFileSync(file, "utf8"))) };
+  });
 }
+
+/** The starters the gates measure: every template with a scroll mode (not the empty `blank`). */
+export const templateIds = () =>
+  listTemplates()
+    .filter(({ meta }) => meta.scroll !== "none")
+    .map(({ id }) => id);
 
 export function readTemplate(id: string): TemplateDocument {
   const template = JSON.parse(

@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 2,
+  "site": {
+    "id": "site_halo",
+    "workspaceId": "ws_1",
+    "name": "Halo",
+    "locale": "en"
+  },
+  "theme": {
+    "colors": {
+      "bg": "#f4f1ea",
+      "ink": "#1b1b1f",
+      "accent": "#c2410c"
+    },
+    "fonts": {
+      "heading": "Manrope",
+      "body": "Inter"
+    },
+    "radius": 12,
+    "motion": "full"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "seo": {
+        "title": "Halo: headphones that get out of the way",
+        "description": "Over-ear headphones with clean sound, soft pads and noise control you can switch off."
+      },
+      "sections": [
+        {
+          "id": "nav",
+          "type": "content.nav",
+          "props": {
+            "brand": "Halo",
+            "links": [
+              {
+                "label": "Sound",
+                "href": "/#reveal"
+              },
+              {
+                "label": "Questions",
+                "href": "/#faq"
+              },
+              {
+                "label": "Sign up",
+                "href": "/#signup"
+              }
+            ]
+          }
+        },
+        {
+          "id": "hero",
+          "type": "content.hero",
+          "props": {
+            "eyebrow": "Over-ear headphones",
+            "title": "Headphones that get out of the way",
+            "body": "Halo is built for long days: clean sound, soft pads and a band so light you forget it is there.",
+            "actions": [
+              {
+                "label": "See what is inside",
+                "href": "/#reveal"
+              },
+              {
+                "label": "Get launch news",
+                "href": "/#signup"
+              }
+            ]
+          }
+        },
+        {
+          "id": "highlights",
+          "type": "motion.marquee",
+          "props": {
+            "label": "Highlights",
+            "items": ["Clean sound", "Soft pads", "Noise control", "Folds flat", "Long battery"]
+          }
+        },
+        {
+          "id": "statement",
+          "type": "motion.split-text",
+          "props": {
+            "text": "Sound that stays out of your way"
+          }
+        },
+        {
+          "id": "features",
+          "type": "content.features",
+          "props": {
+            "heading": "Made for long listening",
+            "items": [
+              {
+                "title": "Clean sound",
+                "body": "Large drivers keep the bass tight and the highs clear at any volume."
+              },
+              {
+                "title": "Soft pads",
+                "body": "Memory-foam cushions fit around the ear instead of pressing on it."
+              },
+              {
+                "title": "Noise control",
+                "body": "Shut out the street, or let it back in with a single press."
+              },
+              {
+                "title": "Folds flat",
+                "body": "The cups turn flat and the band slides in, so Halo fits in a coat pocket."
+              }
+            ]
+          }
+        },
+        {
+          "id": "reveal",
+          "type": "scene.reveal",
+          "props": {
+            "model": {
+              "assetId": "ast_halo"
+            },
+            "sections": [
+              {
+                "heading": "Hear it all",
+                "eyebrow": "Sound",
+                "body": "Large drivers keep the bass tight and the highs clean.",
+                "align": "center",
+                "turn": 0,
+                "tone": "default"
+              },
+              {
+                "heading": "Made to stay",
+                "eyebrow": "Comfort",
+                "body": "Soft pads and a light band, so you forget they are on.",
+                "align": "left",
+                "turn": 120,
+                "tone": "default"
+              },
+              {
+                "heading": "Quiet on demand",
+                "eyebrow": "Noise control",
+                "body": "Switch off the street, or let it back in with one press.",
+                "align": "right",
+                "turn": 240,
+                "tone": "accent"
+              },
+              {
+                "heading": "Lasts all week",
+                "eyebrow": "Battery",
+                "body": "A full charge covers a week of commutes, and a short top-up covers a day.",
+                "align": "center",
+                "turn": 360,
+                "tone": "default"
+              }
+            ],
+            "cover": 3.4,
+            "hold": 0.3,
+            "smoothing": "medium",
+            "fallbacks": {
+              "poster": true,
+              "reducedMotionCut": true
+            }
+          }
+        },
+        {
+          "id": "proof",
+          "type": "motion.counters",
+          "props": {
+            "heading": "Halo in numbers",
+            "items": [
+              {
+                "value": 40,
+                "suffix": " mm",
+                "label": "Driver size"
+              },
+              {
+                "value": 30,
+                "suffix": " h",
+                "label": "Playback"
+              },
+              {
+                "value": 250,
+                "suffix": " g",
+                "label": "Weight"
+              }
+            ],
+            "note": "Example figures for a demo product."
+          }
+        },
+        {
+          "id": "faq",
+          "type": "content.faq",
+          "props": {
+            "heading": "Questions and answers",
+            "items": [
+              {
+                "question": "Can I use them wired?",
+                "answer": "Yes. Plug in the cable and Halo plays with no battery at all."
+              },
+              {
+                "question": "Do the pads come off?",
+                "answer": "They click off for cleaning and click back on, with no tools."
+              },
+              {
+                "question": "Can I turn noise control off?",
+                "answer": "Yes. One press switches between off, on and let-the-street-in."
+              },
+              {
+                "question": "When can I buy a pair?",
+                "answer": "This is a demo product, so nothing is for sale. Sign up below to see how launch news would reach you."
+              }
+            ]
+          }
+        },
+        {
+          "id": "signup",
+          "type": "form.contact",
+          "props": {
+            "formId": "signup",
+            "heading": "Get launch news",
+            "fields": [
+              {
+                "name": "name",
+                "label": "Name",
+                "type": "text",
+                "required": false
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true
+              }
+            ],
+            "submitLabel": "Sign up",
+            "successMessage": "Thanks. We will email you once, when Halo launches."
+          }
+        },
+        {
+          "id": "footer",
+          "type": "content.footer",
+          "props": {
+            "text": "Halo is a demo product.",
+            "links": [
+              {
+                "label": "Sound",
+                "href": "/#reveal"
+              },
+              {
+                "label": "Sign up",
+                "href": "/#signup"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "assets": {
+    "ast_halo": {
+      "kind": "model",
+      "url": "/assets/halo.glb",
+      "poster": "/assets/halo-poster.jpg",
+      "bytes": 35436,
+      "originalBytes": 142804,
+      "license": "CC0"
+    }
+  }
+}

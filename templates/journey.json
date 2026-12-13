@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 2,
+  "site": {
+    "id": "site_swift",
+    "workspaceId": "ws_1",
+    "name": "Swift",
+    "locale": "en"
+  },
+  "theme": {
+    "colors": {
+      "bg": "#10151c",
+      "ink": "#eef2f6",
+      "accent": "#3dd6c3"
+    },
+    "fonts": {
+      "heading": "Manrope",
+      "body": "Inter"
+    },
+    "radius": 16,
+    "motion": "full"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "seo": {
+        "title": "Swift: same-day parcels by glider",
+        "description": "A small glider that flies your parcel over the river, between the towers and onto a pad at the door."
+      },
+      "sections": [
+        {
+          "id": "nav",
+          "type": "content.nav",
+          "props": {
+            "brand": "Swift",
+            "links": [
+              {
+                "label": "Flight",
+                "href": "/#route"
+              },
+              {
+                "label": "Plans",
+                "href": "/#pricing"
+              },
+              {
+                "label": "Book",
+                "href": "/#book"
+              }
+            ]
+          }
+        },
+        {
+          "id": "hero",
+          "type": "content.hero",
+          "props": {
+            "eyebrow": "Same-day parcels",
+            "title": "Across the city in twenty minutes",
+            "body": "Swift is a small glider that carries your parcel over the river, between the towers and onto a pad at the door.",
+            "actions": [
+              {
+                "label": "Follow the flight",
+                "href": "/#route"
+              },
+              {
+                "label": "Book a delivery",
+                "href": "/#book"
+              }
+            ]
+          }
+        },
+        {
+          "id": "highlights",
+          "type": "motion.marquee",
+          "props": {
+            "label": "Highlights",
+            "items": ["Over the river", "Between the towers", "Wind-checked", "Lands at the door"]
+          }
+        },
+        {
+          "id": "statement",
+          "type": "motion.split-text",
+          "props": {
+            "text": "Fewer vans on the road, quieter streets"
+          }
+        },
+        {
+          "id": "features",
+          "type": "content.features",
+          "props": {
+            "heading": "Built for short city hops",
+            "items": [
+              {
+                "title": "A fixed corridor",
+                "body": "Every route is checked against the city's map before take-off, so it flies the same safe line each time."
+              },
+              {
+                "title": "Hand-over by code",
+                "body": "The recipient types a code on the pad to open the hatch, so a parcel is never left in the open."
+              },
+              {
+                "title": "Quiet by design",
+                "body": "It glides most of the way on a small motor, so it is quieter than a delivery van at the kerb."
+              },
+              {
+                "title": "Flies in daylight and at dusk",
+                "body": "Lights on the wingtips make it easy to see and easy to track from the ground."
+              }
+            ]
+          }
+        },
+        {
+          "id": "route",
+          "type": "scene.journey",
+          "props": {
+            "model": {
+              "assetId": "ast_swift"
+            },
+            "route": [
+              [-6, 1.5, 6],
+              [-2, 2.5, -4],
+              [4, 3.5, -14],
+              [2, 2, -24],
+              [0, 0.6, -32]
+            ],
+            "milestones": [
+              {
+                "at": 0,
+                "side": "left",
+                "label": "Dispatch",
+                "eyebrow": "Dispatch",
+                "heading": "Parcel in, glider out",
+                "body": "A courier loads the parcel at the depot, and Swift is in the air within a minute."
+              },
+              {
+                "at": 0.25,
+                "side": "right",
+                "label": "Over the river",
+                "eyebrow": "Over the river",
+                "heading": "The river is the road",
+                "body": "Swift follows rivers and rail lines, so it crosses water and track, not back gardens."
+              },
+              {
+                "at": 0.5,
+                "side": "left",
+                "label": "Between the towers",
+                "eyebrow": "Between the towers",
+                "heading": "Threads the towers",
+                "body": "The route comes from the city's open map and keeps a safe margin from every tall building."
+              },
+              {
+                "at": 0.75,
+                "side": "right",
+                "label": "Wind check",
+                "eyebrow": "Wind check",
+                "heading": "Turns back when the wind says so",
+                "body": "Swift reads the wind along the way. If a gust is too strong, it sets down at the nearest pad and tells you."
+              },
+              {
+                "at": 1,
+                "side": "left",
+                "label": "Drop",
+                "eyebrow": "Drop",
+                "heading": "Lands on the pad",
+                "body": "It sets down on a marked pad at the door, opens the hatch and waits for the recipient's code."
+              }
+            ],
+            "camera": {
+              "back": 7,
+              "up": 2.5
+            },
+            "hold": 0.3,
+            "smoothing": "medium",
+            "fallbacks": {
+              "poster": true,
+              "reducedMotionCut": true
+            }
+          }
+        },
+        {
+          "id": "proof",
+          "type": "motion.counters",
+          "props": {
+            "heading": "A typical flight",
+            "items": [
+              {
+                "value": 20,
+                "suffix": " min",
+                "label": "Door to door"
+              },
+              {
+                "value": 3,
+                "suffix": " kg",
+                "label": "Largest parcel"
+              },
+              {
+                "value": 12,
+                "suffix": " km",
+                "label": "Longest hop"
+              }
+            ],
+            "note": "Example figures for a demo product."
+          }
+        },
+        {
+          "id": "pricing",
+          "type": "content.pricing",
+          "props": {
+            "heading": "Pick a plan",
+            "plans": [
+              {
+                "name": "Single drop",
+                "price": "$9",
+                "description": "One parcel, one flight.",
+                "features": [
+                  "Pickup within the hour",
+                  "Delivery code for the recipient",
+                  "Flight tracking link"
+                ],
+                "action": {
+                  "label": "Book a drop",
+                  "href": "/#book"
+                }
+              },
+              {
+                "name": "Courier pass",
+                "price": "$79 a month",
+                "description": "For shops that send every day.",
+                "features": [
+                  "Up to 20 flights a month",
+                  "Pickup from your own door",
+                  "Priority in bad weather"
+                ],
+                "badge": "Recommended",
+                "action": {
+                  "label": "Ask about the pass",
+                  "href": "/#book"
+                }
+              }
+            ],
+            "note": "Example prices for a demo product. Nothing is for sale."
+          }
+        },
+        {
+          "id": "book",
+          "type": "form.contact",
+          "props": {
+            "formId": "contact",
+            "heading": "Book a delivery",
+            "fields": [
+              {
+                "name": "name",
+                "label": "Name",
+                "type": "text",
+                "required": true
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true
+              },
+              {
+                "name": "message",
+                "label": "What are you sending, and where to?",
+                "type": "textarea",
+                "required": false
+              }
+            ],
+            "submitLabel": "Request a pickup",
+            "successMessage": "Thanks. We read every request and reply within one working day."
+          }
+        },
+        {
+          "id": "footer",
+          "type": "content.footer",
+          "props": {
+            "text": "Swift is a demo product.",
+            "links": [
+              {
+                "label": "Flight",
+                "href": "/#route"
+              },
+              {
+                "label": "Book",
+                "href": "/#book"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "assets": {
+    "ast_swift": {
+      "kind": "model",
+      "url": "/assets/swift.glb",
+      "poster": "/assets/swift-poster.jpg",
+      "bytes": 18632,
+      "originalBytes": 45496,
+      "license": "CC0"
+    }
+  }
+}

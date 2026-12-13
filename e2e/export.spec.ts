@@ -1,20 +1,24 @@
 import { expect } from "@playwright/test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { EXPORT_DIR } from "./serve.ts";
 import { CSP_EXPECTED, test } from "./site.ts";
+import { readTemplate } from "./templates.ts";
 
 // Runs only on an export (`npm run e2e:export`); the other site specs check its viewpoints.
 test.skip(!EXPORT_DIR, "needs E2E_SITE_DIR, set by npm run e2e:export");
 
-const demo = JSON.parse(
-  readFileSync(path.resolve(import.meta.dirname, "../templates/demo.json"), "utf8"),
-) as { pages: { path: string }[] };
+// The template that was exported (the demo unless `E2E_TEMPLATE` says otherwise).
+const demo = readTemplate(process.env.E2E_TEMPLATE ?? "demo");
 
 test("the export has no studio preview", () => {
   test.skip(test.info().project.name !== "desktop", "the same files for every project");
   expect(existsSync(path.join(EXPORT_DIR!, "preview"))).toBe(false);
-  expect(existsSync(path.join(EXPORT_DIR!, "assets", "ast_kestrel.glb"))).toBe(true);
+  // An export names each file after its asset id.
+  for (const [id, asset] of Object.entries(demo.assets)) {
+    const extension = path.extname(asset.url);
+    expect(existsSync(path.join(EXPORT_DIR!, "assets", `${id}${extension}`)), id).toBe(true);
+  }
 });
 
 for (const { path: pagePath } of demo.pages) {
@@ -60,8 +64,9 @@ test("every page ships a strict policy in its headers and in a meta tag", async 
     expect(response.headers()["cache-control"]).toBe("no-cache");
     expect(await response.text()).toMatch(/<meta http-equiv="Content-Security-Policy"/);
   }
-  const model = await request.get("/assets/ast_kestrel.glb");
-  expect(model.headers()["cache-control"]).toContain("immutable");
+  const [modelId, model] = Object.entries(demo.assets).find(([, asset]) => asset.kind === "model")!;
+  const file = await request.get(`/assets/${modelId}${path.extname(model.url)}`);
+  expect(file.headers()["cache-control"]).toContain("immutable");
 });
 
 test("an inline script that is not the page's own is blocked", async ({ page, csp }) => {

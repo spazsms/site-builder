@@ -14,13 +14,12 @@ function loadDemo(): SiteDocument {
 }
 
 describe("SiteDocumentSchema", () => {
-  it.each(readdirSync(TEMPLATES_DIR).filter((f) => f.endsWith(".json")))(
-    "accepts templates/%s",
-    (file) => {
-      const doc: unknown = JSON.parse(readFileSync(join(TEMPLATES_DIR, file), "utf8"));
-      expect(SiteDocumentSchema.safeParse(doc).error).toBeUndefined();
-    },
-  );
+  it.each(
+    readdirSync(TEMPLATES_DIR).filter((f) => f.endsWith(".json") && !f.endsWith(".meta.json")),
+  )("accepts templates/%s", (file) => {
+    const doc: unknown = JSON.parse(readFileSync(join(TEMPLATES_DIR, file), "utf8"));
+    expect(SiteDocumentSchema.safeParse(doc).error).toBeUndefined();
+  });
 
   it("rejects javascript: and protocol-relative asset URLs", () => {
     for (const url of ["javascript:alert(1)", "//evil.example/x.glb", "data:text/html,x"]) {

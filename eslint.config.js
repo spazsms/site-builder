@@ -14,6 +14,7 @@ export default tseslint.config(
       "**/build-export/**",
       "e2e/export/**",
       "e2e/hostile-export/**",
+      "e2e/export-*/**",
       "e2e/results/**",
       "**/coverage/**",
       "**/.react-router/**",

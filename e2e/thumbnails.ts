@@ -1,8 +1,9 @@
-import { chromium } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { serve } from "./serve.ts";
 import { waitForModel, WEBGL_ARGS } from "./site.ts";
+import { exportPublished, listTemplates, publishJsonFile, readTemplate } from "./templates.ts";
 
 // Renders each block's demo section from the built site into `packages/blocks/<name>/thumbnail.webp`,
 // for the studio's "Add section" picker. Run after `npm run build`: `npm run thumbnails`.
@@ -12,6 +13,7 @@ const WIDTH = 1280;
 const MAX_HEIGHT = 720;
 const THUMB_WIDTH = 480;
 const blocksDir = path.resolve(import.meta.dirname, "../packages/blocks");
+const templatesDir = path.resolve(import.meta.dirname, "../templates");
 
 type Doc = {
   pages: { path: string; sections: { id: string; type: string }[] }[];
@@ -34,16 +36,12 @@ const context = await browser.newContext({
 const page = await context.newPage();
 const encoder = await context.newPage();
 
-for (const type of blockTypes) {
-  const found = demo.pages.flatMap((owner) =>
-    owner.sections.filter((s) => s.type === type).map((s) => ({ owner, id: s.id })),
-  )[0];
-  if (!found) throw new Error(`The demo has no ${type} section to photograph`);
-  await page.goto(`http://127.0.0.1:3102${found.owner.path}`);
-  const section = page.locator(`[data-section-id="${found.id}"]`);
+/** Photographs one section of the page that is open, as a 480 px WebP. */
+async function shoot(page: Page, sectionId: string, scene: boolean) {
+  const section = page.locator(`[data-section-id="${sectionId}"]`);
   await section.scrollIntoViewIfNeeded();
-  if (type === "scene.orbit" || type === "scene.journey") {
-    await waitForModel(page, found.id);
+  if (scene) {
+    await waitForModel(page, sectionId);
     // The camera settles and the card fades in within this.
     await page.waitForTimeout(1500);
   }
@@ -53,7 +51,6 @@ for (const type of blockTypes) {
   const height = Math.min(box.height, MAX_HEIGHT);
   // The scenes draw on one fixed canvas that a full-page capture leaves out, so they are shot
   // from the viewport with the section's top at the top of it. The rest are cut from the page.
-  const scene = type === "scene.orbit" || type === "scene.journey";
   if (scene) await page.evaluate((top) => window.scrollTo(0, window.scrollY + top), box.y);
   const png = await page.screenshot(
     scene
@@ -82,9 +79,38 @@ for (const type of blockTypes) {
     },
     { base64: png.toString("base64"), width: THUMB_WIDTH },
   );
+  return Buffer.from(webp, "base64");
+}
+
+const isScene = (type: string) => type === "scene.orbit" || type === "scene.journey";
+
+for (const type of blockTypes) {
+  const found = demo.pages.flatMap((owner) =>
+    owner.sections.filter((s) => s.type === type).map((s) => ({ owner, id: s.id })),
+  )[0];
+  if (!found) throw new Error(`The demo has no ${type} section to photograph`);
+  await page.goto(`http://127.0.0.1:3102${found.owner.path}`);
   const file = path.join(blocksDir, type.replace(".", "-"), "thumbnail.webp");
-  await writeFile(file, Buffer.from(webp, "base64"));
+  await writeFile(file, await shoot(page, found.id, isScene(type)));
   process.stdout.write(`${type} -> ${path.relative(process.cwd(), file)}\n`);
+}
+
+// Each template's thumbnail: its export, served as a host would, at its first scene.
+for (const { id, meta } of listTemplates()) {
+  if (!meta.thumbnail) continue;
+  const dir = path.join(import.meta.dirname, "results/thumbnails", id);
+  await publishJsonFile(id, path.join(dir, "data"));
+  if (exportPublished("json-file", path.join(dir, "site"), path.join(dir, "data")) !== 0) {
+    process.exit(1);
+  }
+  const exported = serve(3103, path.join(dir, "site"));
+  const first = readTemplate(id).pages[0]!.sections.find((s) => s.type.startsWith("scene."))!;
+  await page.goto("http://127.0.0.1:3103/", { waitUntil: "networkidle" });
+  const file = path.join(templatesDir, meta.thumbnail);
+  // Any scene: the block thumbnails above leave the reveal unwaited, but a template needs its model.
+  await writeFile(file, await shoot(page, first.id, true));
+  exported.close();
+  process.stdout.write(`${id} -> ${path.relative(process.cwd(), file)}\n`);
 }
 
 await browser.close();

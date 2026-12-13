@@ -44,6 +44,7 @@ npm workspaces + Turborepo · React Router v8 (framework mode; studio in SPA mod
 - npm run e2e playwright, incl. screenshots of every scene viewpoint
 - npm run conformance -- --adapter=supabase|rest --base-url=...
 - npm run e2e:supabase studio sign-in specs, studio specs and the gate on local Supabase (npm run start -w backends/supabase first)
-- npm run thumbnails regenerate each block's thumbnail.webp from the built site (run npm run build first)
+- npm run thumbnails regenerate each block's thumbnail.webp and each template's from the built site (run npm run build first)
+- npm run template -- --adapter=json-file|rest|supabase --site=<id> --template=<id> load a starter template into a site's draft (--force replaces a non-empty one)
 - npm run check (lint + typecheck + test) before every commit
 - npm install <pkg> -w packages/<name> add a dependency to one package (declare it there, not only at the root)

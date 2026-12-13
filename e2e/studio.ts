@@ -12,6 +12,11 @@ export const template = (name: string) =>
   ) as { site: { id: string } };
 export const blank = template("blank");
 // The dev server holds one site, `site_blank`, so the demo is saved under that id.
+/** A starter template saved under the dev server's one site id. */
+export const starter = (name: string) => ({
+  ...template(name),
+  site: { ...template(name).site, id: blank.site.id },
+});
 export const demo = { ...template("demo"), site: { ...template("demo").site, id: blank.site.id } };
 
 /** Puts a document in the draft, so each test starts from a known state whatever ran before. */
