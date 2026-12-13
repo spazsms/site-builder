@@ -20,6 +20,7 @@ describe("a section made from default props", () => {
       <SiteRenderer doc={doc} page={page} registry={createRegistry(blocks)} />,
     );
     expect(html).toContain('data-section-id="added-1"');
-    expect(html).not.toMatch(/invalid|unknown/i);
+    // Not /invalid/: form controls carry `aria-invalid:` utility classes.
+    expect(html).not.toMatch(/data-unknown-block|not available yet/);
   });
 });

@@ -1,5 +1,6 @@
 import type { Page, Section, SiteDocument } from "@site-builder/schema";
 import { AssetProvider } from "./assets";
+import { FormProvider, type SubmitForm } from "./forms";
 import { MotionProvider, NoWebglContext } from "./motion";
 import type { BlockRegistry } from "./registry";
 import { ThemeProvider } from "./ThemeProvider";
@@ -20,12 +21,15 @@ export function SiteRenderer({
   page,
   registry,
   flags,
+  submitForm = null,
 }: {
   doc: SiteDocument;
   page: Page;
   registry: BlockRegistry;
   /** Studio preview only: show the reduced-motion and no-WebGL fallbacks. */
   flags?: { reducedMotion?: boolean; noWebgl?: boolean };
+  /** How form blocks send. Absent in the studio preview, where forms are shown but not sent. */
+  submitForm?: SubmitForm | null;
 }) {
   const inMain = page.sections.map((section) => !registry.get(section.type)?.outsideMain);
   const first = inMain.indexOf(true);
@@ -41,11 +45,13 @@ export function SiteRenderer({
       <MotionProvider level={doc.theme.motion} forceReduced={flags?.reducedMotion}>
         <NoWebglContext value={flags?.noWebgl ?? false}>
           <AssetProvider assets={doc.assets}>
-            {render(page.sections.slice(0, start))}
-            <main id="main-content" tabIndex={-1}>
-              {render(page.sections.slice(start, end))}
-            </main>
-            {render(page.sections.slice(end))}
+            <FormProvider submit={submitForm}>
+              {render(page.sections.slice(0, start))}
+              <main id="main-content" tabIndex={-1}>
+                {render(page.sections.slice(start, end))}
+              </main>
+              {render(page.sections.slice(end))}
+            </FormProvider>
           </AssetProvider>
         </NoWebglContext>
       </MotionProvider>

@@ -26,7 +26,7 @@ describe("createSection", () => {
   });
 
   it("returns null for an unregistered type", () => {
-    expect(createSection("form.contact")).toBeNull();
+    expect(createSection("form.unknown")).toBeNull();
   });
 
   it("makes ids that are unique and within the schema's limit", () => {

@@ -250,6 +250,7 @@ function Leaf({
   } else {
     control = (
       <ToggleGroup
+        id={id}
         type="single"
         variant="outline"
         aria-label={label}

@@ -1,6 +1,8 @@
 import { SiteRenderer } from "@site-builder/renderer";
 import { data } from "react-router";
+import { useMemo } from "react";
 import { registry } from "../lib/registry";
+import { createSubmitForm } from "../lib/submit-form";
 import { getSite } from "../lib/site-data";
 import type { Route } from "./+types/page";
 
@@ -20,5 +22,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SitePage({ loaderData }: Route.ComponentProps) {
-  return <SiteRenderer doc={loaderData.doc} page={loaderData.page} registry={registry} />;
+  const { doc, page } = loaderData;
+  const submitForm = useMemo(() => createSubmitForm(doc.site.id), [doc.site.id]);
+  return <SiteRenderer doc={doc} page={page} registry={registry} submitForm={submitForm} />;
 }

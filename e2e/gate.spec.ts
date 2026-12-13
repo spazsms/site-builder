@@ -52,19 +52,12 @@ const ASSETS = path.resolve(import.meta.dirname, "../apps/site/public/assets");
 const UPLOADS = path.resolve(import.meta.dirname, "../apps/site/public/uploads");
 const inspector = (page: Page) => page.locator('aside[aria-label="Section settings"]');
 
-/**
- * Left out of the gate: `form.contact` is not a block until Phase 3's forms (`form.*`), so the
- * picker cannot add it. Everything else in the demo is built here.
- */
-const OUT_OF_PHASE = new Set(["form.contact"]);
-
 /** A document reduced to what the studio can author, so a rebuilt one can be compared with the demo. */
 async function comparable(doc: Doc) {
   const pages = [];
   for (const page of doc.pages) {
     const sections = [];
     for (const section of page.sections) {
-      if (OUT_OF_PHASE.has(section.type)) continue;
       const parsed = (await blockSchema(section.type)).parse(section.props) as Record<
         string,
         unknown
@@ -198,7 +191,6 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
     await setNode(page, page, seo, source.seo, [], assets);
 
     for (const section of source.sections) {
-      if (OUT_OF_PHASE.has(section.type)) continue;
       await addSection(page, section.type);
       await expect(inspector(page)).toBeVisible();
       const scene = section.type.startsWith("scene.");
@@ -254,8 +246,7 @@ test("rebuilds the demo from a blank draft with the studio alone", async ({ page
   await resetDraft(request, demo);
   await page.reload();
   await page.getByRole("button", { name: "Reduced motion" }).click();
-  // The contact form has no block until Phase 3 (see OUT_OF_PHASE).
-  const demoWords = (await words()).filter((w) => w.id !== "contact-form").map((w) => w.text);
+  const demoWords = (await words()).map((w) => w.text);
   await page.screenshot({ path: `${SHOTS}/gate-demo.png` });
   expect(rebuiltWords).toEqual(demoWords);
 

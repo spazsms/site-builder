@@ -1,4 +1,6 @@
 import { defineBlock } from "@site-builder/renderer";
+import { Block as Contact } from "./form-contact/Block";
+import { schema as contactSchema } from "./form-contact/schema";
 import { Block as Journey } from "./scene-journey/Block";
 import { schema as journeySchema } from "./scene-journey/schema";
 import { Block as Reveal } from "./scene-reveal/Block";
@@ -48,6 +50,7 @@ export const blocks = [
   defineBlock({ type: "content.specs", schema: specsSchema, component: Specs }),
   defineBlock({ type: "content.pricing", schema: pricingSchema, component: Pricing }),
   defineBlock({ type: "content.faq", schema: faqSchema, component: Faq }),
+  defineBlock({ type: "form.contact", schema: contactSchema, component: Contact }),
   defineBlock({ type: "hero.parallax", schema: parallaxSchema, component: Parallax }),
   defineBlock({ type: "motion.split-text", schema: splitTextSchema, component: SplitText }),
   defineBlock({ type: "motion.marquee", schema: marqueeSchema, component: Marquee }),

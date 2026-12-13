@@ -12,6 +12,13 @@ export {
   type CameraTarget,
 } from "./camera-control";
 export { AssetProvider, useAsset } from "./assets";
+export {
+  FormProvider,
+  useSubmitForm,
+  type FormData,
+  type SubmitForm,
+  type SubmitResult,
+} from "./forms";
 export * from "./motion";
 export {
   createRegistry,

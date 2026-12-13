@@ -8,6 +8,7 @@ export const thumbnails: Record<string, string> = {
   "content.nav": new URL("./content-nav/thumbnail.webp", import.meta.url).href,
   "content.pricing": new URL("./content-pricing/thumbnail.webp", import.meta.url).href,
   "content.specs": new URL("./content-specs/thumbnail.webp", import.meta.url).href,
+  "form.contact": new URL("./form-contact/thumbnail.webp", import.meta.url).href,
   "hero.parallax": new URL("./hero-parallax/thumbnail.webp", import.meta.url).href,
   "motion.counters": new URL("./motion-counters/thumbnail.webp", import.meta.url).href,
   "motion.marquee": new URL("./motion-marquee/thumbnail.webp", import.meta.url).href,
