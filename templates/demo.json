@@ -420,7 +420,45 @@
       "id": "specs",
       "path": "/specs",
       "seo": { "title": "Kestrel specs", "description": "Sensor, video, flight time and size." },
-      "sections": []
+      "sections": [
+        {
+          "id": "specs-nav",
+          "type": "content.nav",
+          "props": {
+            "brand": "Kestrel",
+            "links": [
+              { "label": "Specs", "href": "/specs" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        },
+        {
+          "id": "specs-page-table",
+          "type": "content.specs",
+          "props": {
+            "heading": "Specifications",
+            "rows": [
+              { "label": "Weight", "value": "249 g" },
+              { "label": "Camera", "value": "1/2 inch sensor" },
+              { "label": "Video", "value": "4K at 60 frames per second" },
+              { "label": "Flight time", "value": "Up to 30 minutes" },
+              { "label": "Folded size", "value": "14 × 9 × 6 cm" }
+            ],
+            "note": "Example figures for a demo product."
+          }
+        },
+        {
+          "id": "specs-footer",
+          "type": "content.footer",
+          "props": {
+            "text": "Kestrel is a demo product.",
+            "links": [
+              { "label": "Specs", "href": "/specs" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "contact",
