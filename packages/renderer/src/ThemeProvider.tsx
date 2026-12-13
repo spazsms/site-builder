@@ -1,8 +1,11 @@
 import type { Theme } from "@site-builder/schema";
 import type { CSSProperties, ReactNode } from "react";
 
-// Quoted, so a font name from a document stays a name and cannot add CSS declarations.
-const fontStack = (name: string) => `${JSON.stringify(name)}, system-ui, sans-serif`;
+// Quoted, so a font name from a document stays a name and cannot add CSS declarations. The
+// "<name> Fallback" family is the site's metric-matched stand-in (see apps/site/app/fonts.css): it
+// keeps the text from shifting when the real font arrives. A name with no such family skips it.
+const fontStack = (name: string) =>
+  `${JSON.stringify(name)}, ${JSON.stringify(`${name} Fallback`)}, system-ui, sans-serif`;
 
 /** Exposes the site theme as `--site-*` CSS variables to everything inside it. */
 export function ThemeProvider({ theme, children }: { theme: Theme; children: ReactNode }) {
