@@ -10,7 +10,7 @@ export function inlineScriptHashes(html: string): string[] {
   const hashes = new Set<string>();
   // Scripts with a `src` are files (covered by 'self'); an inline one is allowed by its exact text.
   for (const [, attributes = "", text = ""] of html.matchAll(
-    /<script\b([^>]*)>([\s\S]*?)<\/script>/g,
+    /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi,
   )) {
     if (/\bsrc\s*=/.test(attributes) || text.trim() === "") continue;
     hashes.add(`'sha256-${createHash("sha256").update(text).digest("base64")}'`);
@@ -85,6 +85,9 @@ export function nginxConf(csp: string): string {
 /** Puts a CSP `<meta>` first in `<head>`, before any script it must govern. */
 export function withMetaCsp(html: string, csp: string): string {
   const meta = `<meta http-equiv="Content-Security-Policy" content="${csp.replaceAll('"', "&quot;")}"/>`;
-  if (!/<head[^>]*>/.test(html)) throw new Error("The page has no <head> to put a CSP meta in.");
-  return html.replace(/<head[^>]*>/, (head) => `${head}${meta}`);
+  // `[^<>]*` keeps a run of `<head` with no `>` linear; `\b` skips `<header>`.
+  const head = /<head\b[^<>]*>/i.exec(html);
+  if (!head) throw new Error("The page has no <head> to put a CSP meta in.");
+  const end = head.index + head[0].length;
+  return html.slice(0, end) + meta + html.slice(end);
 }

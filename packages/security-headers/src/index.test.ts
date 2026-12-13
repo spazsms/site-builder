@@ -17,6 +17,13 @@ describe("inlineScriptHashes", () => {
     const html = `<script>a()</script><script src="/x.js"></script><script type="module"> b() </script><script>a()</script><script></script>`;
     expect(inlineScriptHashes(html)).toEqual([hash("a()"), hash(" b() ")]);
   });
+
+  it("finds tags in any case and closing tags with spaces", () => {
+    expect(inlineScriptHashes("<SCRIPT>a()</SCRIPT ><Script>b()</script>")).toEqual([
+      hash("a()"),
+      hash("b()"),
+    ]);
+  });
 });
 
 describe("policy", () => {
@@ -58,6 +65,15 @@ describe("withMetaCsp", () => {
       '<html><head><meta http-equiv="Content-Security-Policy" content="a \'b\'; c"/><meta charSet="utf-8"/></head></html>',
     );
     expect(() => withMetaCsp("<p>no head</p>", "x")).toThrow(/no <head>/);
+  });
+
+  it("skips <header>, matches <HEAD>, and stays fast on repeated <head", () => {
+    expect(withMetaCsp("<header></header><HEAD lang=a></HEAD>", "x")).toMatch(
+      /<HEAD lang=a><meta [^>]*\/><\/HEAD>/,
+    );
+    const start = performance.now();
+    expect(() => withMetaCsp("<head".repeat(50_000), "x")).toThrow(/no <head>/);
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });
 
