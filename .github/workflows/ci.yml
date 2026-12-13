@@ -19,6 +19,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Initial JS, model and texture limits, licences: on the export of every starter template.
+      - run: npm run size
       - run: npm audit --omit=dev
 
   e2e:

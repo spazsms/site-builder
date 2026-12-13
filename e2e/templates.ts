@@ -11,6 +11,7 @@ export const SITE = "site_blank";
 interface TemplateDocument {
   site: object;
   pages: { path: string }[];
+  assets: Record<string, { license?: string }>;
 }
 
 /**

@@ -62,7 +62,7 @@ for (const id of ids) {
   const file = path.join(dir, "lighthouserc.json");
   writeFileSync(file, JSON.stringify(config, null, 2));
 
-  console.log(`\n== lhci: ${id} ==`);
+  process.stdout.write(`\n== lhci: ${id} ==\n`);
   const server = serve(PORT, site);
   try {
     // Not spawnSync: it would block the event loop that serves the pages.
