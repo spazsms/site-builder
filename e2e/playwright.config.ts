@@ -23,7 +23,8 @@ const studioEnv = ON_SUPABASE
       const { url, key } = localSupabase();
       return { VITE_DATA_ADAPTER: "supabase", VITE_SUPABASE_URL: url, VITE_SUPABASE_KEY: key };
     })()
-  : { STUDIO_DATA_DIR: studioData };
+  : // Named, so a developer's apps/studio/.env.local (local Supabase) cannot switch the adapter.
+    { VITE_DATA_ADAPTER: "json-file", STUDIO_DATA_DIR: studioData };
 
 const supabaseProjects: PlaywrightTestConfig["projects"] = ON_SUPABASE
   ? [

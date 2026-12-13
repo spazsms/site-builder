@@ -30,6 +30,7 @@
     "e2e:export": "node e2e/export.ts",
     "lhci": "node e2e/lhci.ts",
     "size": "node e2e/size.ts",
+    "release-check": "node e2e/release-check.ts",
     "e2e:studio": "npm run build && playwright test -c e2e --project=warm-up --project=studio --project=studio-phone --project=gate",
     "contract:build": "npm run build:openapi -w packages/contract",
     "conformance": "node packages/contract/conformance/run.ts",
