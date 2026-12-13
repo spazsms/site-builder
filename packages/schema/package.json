@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./vite": "./src/vite.ts",
+    "./testing/hostile": "./testing/hostile.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

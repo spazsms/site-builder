@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 import { EXPORT_DIR } from "./serve.ts";
 
 /** The demo model's poster: an export renames its files after their asset ids. */
@@ -85,3 +85,37 @@ export function watchErrors(page: Page) {
   });
   return errors;
 }
+
+/** The kinds of Content Security Policy violation a page reports, as `directive blockedUri`. */
+export async function watchCsp(page: Page): Promise<string[]> {
+  const seen: string[] = [];
+  await page.exposeFunction("reportCspViolation", (violation: string) => seen.push(violation));
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      (window as unknown as { reportCspViolation: (v: string) => void }).reportCspViolation(
+        `${event.violatedDirective} ${event.blockedURI} (${event.sourceFile}:${event.lineNumber} ${event.sample})`,
+      );
+    });
+  });
+  return seen;
+}
+
+/** Set on a test that blocks something on purpose (`test.info().annotations.push(...)`). */
+export const CSP_EXPECTED = "csp-violation-expected";
+
+/**
+ * `test` for the site specs. On an export (which ships a policy) a test fails if its page reports
+ * any Content Security Policy violation, whatever the test was checking.
+ */
+export const test = base.extend<{ csp: string[] }>({
+  csp: [
+    async ({ page }, use, info) => {
+      const seen = await watchCsp(page);
+      await use(seen);
+      if (!info.annotations.some((note) => note.type === CSP_EXPECTED)) {
+        expect(seen, "Content Security Policy violations").toEqual([]);
+      }
+    },
+    { auto: true },
+  ],
+});

@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import type { Server } from "node:http";
 import path from "node:path";
 import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
 import { serve } from "./serve.ts";
+import { test, watchCsp } from "./site.ts";
 import { demo, resetDraft, saveBadge, SHOTS, treeButton } from "./studio.ts";
 import { forcedRpc, resetSupabase, rpcAsOwner, seedUser } from "./supabase.ts";
 
@@ -82,12 +83,15 @@ test("an owner publishes, exports, collects a form submission and rolls back", a
   // The export is static files: the new heading shows, and the visitor's form reaches the backend.
   const visitor = await browser.newContext();
   const site = await visitor.newPage();
+  // The export carries its own policy: the form's call to the backend must pass it.
+  const violations = await watchCsp(site);
   await site.goto(exportAndServe());
   await expect(site.getByRole("heading", { name: NEW_HEADING })).toBeVisible();
   await site.getByLabel(/^Name/).fill("Gate Visitor");
   await site.getByLabel(/^Email/).fill("gate-visitor@example.com");
   await site.getByRole("button", { name: "Send message" }).click();
   await expect(site.getByRole("status")).toContainText("Thanks");
+  expect(violations).toEqual([]);
 
   // The owner reads it in Submissions.
   await page.getByRole("button", { name: "Submissions" }).click();

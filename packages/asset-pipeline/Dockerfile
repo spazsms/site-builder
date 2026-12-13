@@ -1,15 +1,16 @@
 # The asset pipeline HTTP service. Build from this folder:
 #   docker build -t site-builder-asset-pipeline packages/asset-pipeline
-#   docker run -p 8080:8080 -e PIPELINE_TOKEN=... -e ALLOWED_HOSTS=project.supabase.co site-builder-asset-pipeline
+#   docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -p 8080:8080 -e PIPELINE_TOKEN=... -e ALLOWED_HOSTS=project.supabase.co site-builder-asset-pipeline
 FROM node:24-slim
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Every dependency is pinned in package.json. shortcut: transitive dependencies are not locked
-# here (the repo's lockfile belongs to the whole workspace), pin them with a lockfile of their own
-# when the image is deployed for real.
-COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+# The lockfile of this folder pins every dependency, direct and transitive. When package.json
+# changes, refresh it: copy package.json to an empty folder, run `npm install --package-lock-only`
+# there and copy package-lock.json back (the repo's own lockfile belongs to the whole workspace).
+# `npm ci` fails when the two disagree.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY src ./src
 COPY server ./server

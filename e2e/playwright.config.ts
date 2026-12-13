@@ -126,13 +126,26 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: "npm run dev -w apps/studio",
+      // On Supabase the studio runs as built, served with the `_headers` the build wrote: its own
+      // Content Security Policy applies, and a violation fails the test. On json-file it needs the
+      // dev server's /api, so it runs unbuilt and has no policy.
+      command: ON_SUPABASE
+        ? "npm run build -w apps/studio && node e2e/serve.ts"
+        : "npm run dev -w apps/studio",
       cwd: "..",
-      env: { VITE_PREVIEW_ORIGIN: `http://127.0.0.1:${port}`, ...studioEnv },
+      env: {
+        VITE_PREVIEW_ORIGIN: `http://127.0.0.1:${port}`,
+        ...studioEnv,
+        ...(ON_SUPABASE && {
+          PORT: String(studioPort),
+          E2E_SITE_DIR: path.resolve(import.meta.dirname, "../apps/studio/build/client"),
+          E2E_SPA: "1",
+        }),
+      },
       url: `http://localhost:${studioPort}`,
       // Never reuse one: a studio you started would write the tests' drafts into your data.
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: 180_000,
     },
   ],
 });

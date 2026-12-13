@@ -13,6 +13,7 @@ export default tseslint.config(
       "**/build/**",
       "**/build-export/**",
       "e2e/export/**",
+      "e2e/hostile-export/**",
       "e2e/results/**",
       "**/coverage/**",
       "**/.react-router/**",
@@ -40,7 +41,38 @@ export default tseslint.config(
       "import-x/no-extraneous-dependencies": "error",
       "no-console": ["warn", { allow: ["warn", "error"] }],
       eqeqeq: "error",
+      "no-eval": "error",
+      "no-implied-eval": "error",
+      "no-new-func": "error",
+      // Raw HTML is never written: React escapes text, and a prop is never markup (frontend-security).
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "JSXAttribute[name.name='dangerouslySetInnerHTML'], Property[key.name='dangerouslySetInnerHTML']",
+          message: "Do not render raw HTML: show text and let React escape it.",
+        },
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name=/^(innerHTML|outerHTML)$/]",
+          message: "Do not assign HTML to an element: build it with the DOM or JSX.",
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: "Do not insert HTML into the page.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]",
+          message: "Do not write HTML into the page.",
+        },
+      ],
     },
+  },
+  {
+    // sanitizeSvg's tests feed it hostile markup on purpose; they never render it.
+    files: ["packages/sdk/src/svg.test.ts"],
+    rules: { "no-restricted-syntax": "off" },
   },
   {
     // packages/* must never import from apps/* (CLAUDE.md)

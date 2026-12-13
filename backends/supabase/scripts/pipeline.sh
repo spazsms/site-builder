@@ -11,7 +11,9 @@ case "${1:-}" in
     docker build -q -t "$NAME" "$(dirname "$0")/../../../packages/asset-pipeline" >/dev/null
     docker rm -f "$NAME" >/dev/null 2>&1 || true
     # `kong:8000` is the gateway the edge functions sign their Storage URLs with. Local token only.
-    docker run -d --name "$NAME" --network "$NETWORK" --memory 1g --restart unless-stopped \
+    # Read-only filesystem, no capabilities, no privilege gain, a process cap: as the image will run.
+    docker run -d --name "$NAME" --network "$NETWORK" --memory 1g --pids-limit 256 --restart unless-stopped \
+      --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
       -e PIPELINE_TOKEN=local-only-pipeline-token -e ALLOWED_HOSTS=kong:8000 "$NAME" >/dev/null
     echo "Asset pipeline running as $NAME"
     ;;

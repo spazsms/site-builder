@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+# Jobs get a read-only token unless they ask for more.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -120,9 +124,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t asset-pipeline packages/asset-pipeline
-      - name: The image starts and answers /healthz
+      - name: The image starts as it will run (read-only, no capabilities) and answers /healthz
         run: |
-          docker run -d --name pipeline -p 8080:8080 \
+          docker run -d --name pipeline --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges -p 8080:8080 \
             -e PIPELINE_TOKEN=ci -e ALLOWED_HOSTS=storage.example asset-pipeline
           for i in $(seq 1 20); do
             curl -sf http://127.0.0.1:8080/healthz && exit 0
@@ -130,3 +135,17 @@ jobs:
           done
           docker logs pipeline
           exit 1
+      - name: The container cannot write to its own filesystem and does not run as root
+        run: |
+          if docker exec pipeline touch /app/x; then echo "The filesystem is writable"; exit 1; fi
+          test "$(docker exec pipeline id -u)" != 0
+
+  # Secrets in the code or in any commit of the history. The scanner runs from its image, so no
+  # licence or token is needed.
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner

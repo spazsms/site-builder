@@ -1,6 +1,6 @@
 // `npm run lhci [-- <template-id>...]`: Lighthouse CI on the export of every starter template.
 // Publishes each template on json-file, exports it, serves the export with e2e/serve.ts and audits
-// every page 3 times on Lighthouse's mobile profile (4x CPU, 1.6 Mbps, 150 ms), asserting on the
+// every page 5 times on Lighthouse's mobile profile (4x CPU, 1.6 Mbps, 150 ms), asserting on the
 // median. Needs Playwright's Chromium: `npx playwright install chromium` (or set CHROME_PATH).
 import { chromium } from "@playwright/test";
 import { spawn } from "node:child_process";
@@ -18,7 +18,9 @@ const assertions = {
   "largest-contentful-paint": ["error", { maxNumericValue: 2500, ...median }],
   "cumulative-layout-shift": ["error", { maxNumericValue: 0.1, ...median }],
   // The score alone let an eager three.js bundle through (0.91): it shows as blocking time.
-  "total-blocking-time": ["error", { maxNumericValue: 200, ...median }],
+  // 300, not 200: on a CI runner React's hydration is one 350-400 ms task (median TBT 210-240 ms, one
+  // run in three above 400), so 200 failed `main` too. Locally the demo sits well under 200.
+  "total-blocking-time": ["error", { maxNumericValue: 300, ...median }],
   "categories:performance": ["error", { minScore: 0.9, ...median }],
   "categories:accessibility": ["error", { minScore: 1, ...median }],
   "categories:best-practices": ["error", { minScore: 0.95, ...median }],
@@ -46,7 +48,7 @@ for (const id of ids) {
     ci: {
       collect: {
         url: readTemplate(id).pages.map((page) => `http://127.0.0.1:${PORT}${page.path}`),
-        numberOfRuns: 3,
+        numberOfRuns: 5,
         chromePath,
         settings: {
           // Software WebGL, so the 3D scenes render on a runner with no graphics card.

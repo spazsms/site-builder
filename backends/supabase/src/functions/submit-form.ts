@@ -15,7 +15,8 @@ async function sha256(text: string) {
   return [...new Uint8Array(digest)].map((n) => n.toString(16).padStart(2, "0")).join("");
 }
 
-serve(async (body, req) => {
+// 50 fields of 5000 characters (the contract's most) is about 260 KB.
+serve(300_000, async (body, req) => {
   const parsed = Body.safeParse(body);
   if (!parsed.success) {
     throw new ValidationError(

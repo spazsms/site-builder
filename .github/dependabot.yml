@@ -7,6 +7,13 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+  # The asset pipeline image installs from its own lockfile, which the root entry does not cover.
+  - package-ecosystem: npm
+    directory: /packages/asset-pipeline
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

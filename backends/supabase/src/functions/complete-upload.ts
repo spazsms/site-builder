@@ -49,7 +49,7 @@ async function optimiseOnService(
   return body.data;
 }
 
-serve(async (body, req) => {
+serve(4_096, async (body, req) => {
   const parsed = Body.safeParse(body);
   if (!parsed.success)
     throw new ValidationError([{ pointer: "", detail: "Expected siteId and uploadId" }]);

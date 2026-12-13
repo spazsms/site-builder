@@ -59,8 +59,9 @@ export default function PreviewPage() {
             });
           }
         } else if (message.type === "capturePoster") {
-          const area = sectionElement(message.sectionId)?.querySelector("[data-scene-view]");
-          void capturePoster(area ?? null).then((image) =>
+          const find = () =>
+            sectionElement(message.sectionId)?.querySelector("[data-scene-view]") ?? null;
+          void capturePoster(find).then((image) =>
             host.send({ type: "poster", sectionId: message.sectionId, image }),
           );
         } else if (message.type === "flags") {

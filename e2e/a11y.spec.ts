@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { waitForModel } from "./site.ts";
+import { expect } from "@playwright/test";
+import { test, waitForModel } from "./site.ts";
 
 for (const path of ["/", "/specs", "/contact"]) {
   test(`${path} has no serious or critical accessibility violations`, async ({ page }) => {
