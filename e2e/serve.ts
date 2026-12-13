@@ -20,11 +20,10 @@ const compressed = new Set([".html", ".css", ".js", ".data", ".svg"]);
 export const EXPORT_DIR = process.env.E2E_SITE_DIR && path.resolve(process.env.E2E_SITE_DIR);
 export const SITE_ROOT =
   EXPORT_DIR || path.resolve(import.meta.dirname, "../apps/site/build/client");
-const root = SITE_ROOT;
 const uploads = path.resolve(import.meta.dirname, "../apps/site/public/uploads");
 
-/** Serves the built site, as static hosting would. */
-export function serve(port: number) {
+/** Serves the built site (or `root`, such as an export), as static hosting would. */
+export function serve(port: number, root = SITE_ROOT) {
   return createServer((request, response) => {
     const { pathname } = new URL(request.url ?? "/", "http://localhost");
     // Resolving against "/" first keeps ".." from leaving the site folder.
@@ -34,7 +33,7 @@ export function serve(port: number) {
       // Studio uploads are not part of the build: they sit in the site's public folder. An export
       // holds its own files, so it gets no fallback that could hide a missing one.
       .catch((error: unknown) =>
-        !EXPORT_DIR && pathname.startsWith("/uploads/")
+        !EXPORT_DIR && root === SITE_ROOT && pathname.startsWith("/uploads/")
           ? readFile(path.join(uploads, path.basename(file)))
           : Promise.reject(error instanceof Error ? error : new Error("not found")),
       )

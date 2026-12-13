@@ -37,6 +37,24 @@ export const seedUser = (role: "owner" | "admin" | "editor" | "viewer") => ({
   password: "local-only-password",
 });
 
+/** Calls a database function with `role`'s own token, as a tampered client would; answers the HTTP status. */
+export async function forcedRpc(role: Parameters<typeof seedUser>[0], name: string, args: object) {
+  const { url, key } = localSupabase();
+  const headers = { apikey: key, "Content-Type": "application/json" };
+  const session = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(seedUser(role)),
+  });
+  const { access_token } = (await session.json()) as { access_token: string };
+  const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: { ...headers, Authorization: `Bearer ${access_token}` },
+    body: JSON.stringify(args),
+  });
+  return res.status;
+}
+
 let owner: Promise<string> | undefined;
 
 /** Calls a database function as the seed owner (an access token from a password sign-in). */
