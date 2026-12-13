@@ -43,6 +43,9 @@ const supabaseProjects: PlaywrightTestConfig["projects"] = ON_SUPABASE
     ]
   : [];
 
+// The specs that need the studio: the site projects leave them out.
+const IGNORED = ["studio.spec.ts", "gate.spec.ts", "studio-supabase.spec.ts", "publish.spec.ts"];
+
 // Tests run against the built site (`npm run build` first; `npm run e2e` does both).
 export default defineConfig({
   testDir: ".",
@@ -62,12 +65,12 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: ["studio.spec.ts", "gate.spec.ts", "studio-supabase.spec.ts"],
+      testIgnore: IGNORED,
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: "phone",
-      testIgnore: ["studio.spec.ts", "gate.spec.ts", "studio-supabase.spec.ts"],
+      testIgnore: IGNORED,
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
     {
@@ -102,6 +105,17 @@ export default defineConfig({
       dependencies: ["studio-phone"],
       use: { ...studio, viewport: { width: 1440, height: 900 } },
     },
+    // The phase 4 exit gate (publish, export, form, rollback) needs the local Supabase stack.
+    ...(ON_SUPABASE
+      ? [
+          {
+            name: "publish",
+            testMatch: "publish.spec.ts",
+            dependencies: ["gate"],
+            use: { ...studio, viewport: { width: 1440, height: 900 } },
+          },
+        ]
+      : []),
   ],
   webServer: [
     {
