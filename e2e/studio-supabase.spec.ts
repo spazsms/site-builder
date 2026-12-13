@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { addSection, saveBadge, treeButton } from "./studio.ts";
 import { test } from "./site.ts";
@@ -48,6 +49,23 @@ test("signs in, edits, saves and signs out", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("the sign-in page has no accessibility violations, with and without an error", async ({
+  page,
+}) => {
+  const scan = async () =>
+    (
+      await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze()
+    ).violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(", ")}`);
+  await page.goto("/sign-in");
+  expect(await scan(), "sign-in").toEqual([]);
+  await page.getByLabel("Email").fill(seedUser("owner").email);
+  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  // The refusal is announced (role=alert) and the page is still accessible with it showing.
+  await expect(page.getByRole("alert")).toHaveText("Wrong email or password");
+  expect(await scan(), "sign-in with an error").toEqual([]);
 });
 
 test("a wrong password is refused inline", async ({ page }) => {
