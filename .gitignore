@@ -30,3 +30,5 @@ playwright-report/
 # Studio dev uploads (json-file adapter)
 apps/site/public/uploads/
 release-check-logs/
+e2e/hostile-export/
+e2e/hostile-data/

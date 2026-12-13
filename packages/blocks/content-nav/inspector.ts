@@ -7,6 +7,9 @@ export const inspector: Inspector<Props> = {
     brand: { label: "Brand name", help: "Shown as the link to the home page." },
     links: { label: "Links", itemLabel: "Link" },
     "links.label": { label: "Link text" },
-    "links.href": { label: "Address", help: "A web address or a path such as /specs." },
+    "links.href": {
+      label: "Address",
+      help: "A web address, mailto: or tel: link, or a path such as /specs.",
+    },
   },
 };

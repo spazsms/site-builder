@@ -119,6 +119,32 @@ export function describeConformance(target: ConformanceTarget) {
         );
       });
 
+      it("rejects a script link or a huge text with 422 and saves nothing", async () => {
+        const { doc, etag } = await owner().getDraft(id);
+        const withSection = (props: Record<string, unknown>) => ({
+          ...doc,
+          pages: doc.pages.map((page, i) =>
+            i === 0
+              ? {
+                  ...page,
+                  sections: [...page.sections, { id: "hostile", type: "content.nav", props }],
+                }
+              : page,
+          ),
+        });
+        const hostile = [
+          { brand: "x", links: [{ label: "x", href: "javascript:alert(1)" }] },
+          { brand: "x", links: [{ label: "x", href: "data:text/html,<script>alert(1)</script>" }] },
+          { brand: "x".repeat(10_001), links: [] },
+        ];
+        for (const props of hostile) {
+          await expect(owner().saveDraft(id, withSection(props), etag)).rejects.toBeInstanceOf(
+            ValidationError,
+          );
+        }
+        expect((await owner().getDraft(id)).etag).toBe(etag);
+      });
+
       it("answers 404 for an unknown site", async () => {
         await expect(owner().getDraft("conformance_missing")).rejects.toBeInstanceOf(NotFoundError);
       });

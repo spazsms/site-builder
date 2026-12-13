@@ -1,9 +1,11 @@
 // `npm run e2e:export [-- --adapter=json-file|supabase]` (run `npm run build` first)
 // Publishes the demo on a backend, exports it with `npm run export`, then runs the site specs
-// (every page and scene viewpoint, plus export.spec.ts) against the export on a static server.
+// (every page and scene viewpoint, plus export.spec.ts) against the export on a static server, then
+// the same demo with markup in every text prop (hostile.spec.ts).
 // json-file uses a data folder of its own; supabase needs the local stack and resets it after.
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { withHostileText } from "../packages/schema/testing/hostile.ts";
 import { exportPublished, publishJsonFile, readTemplate, run, SITE } from "./templates.ts";
 import { resetSupabase, rpcAsOwner } from "./supabase.ts";
 
@@ -33,6 +35,24 @@ if (status === 0) {
   status = run("npx", ["playwright", "test", "-c", "e2e", "--project=desktop", "--project=phone"], {
     E2E_SITE_DIR: OUT,
   });
+}
+if (status === 0) {
+  // The same demo with markup in every text prop: it must show as plain text and run nothing.
+  const HOSTILE_DATA = path.join(here, "hostile-data");
+  // Not under results/: Playwright empties that folder when it starts.
+  const HOSTILE_OUT = path.join(here, "hostile-export");
+  await publishJsonFile("demo", HOSTILE_DATA, withHostileText);
+  status = exportPublished("json-file", HOSTILE_OUT, HOSTILE_DATA);
+  if (status === 0) {
+    status = run(
+      "npx",
+      ["playwright", "test", "-c", "e2e", "--project=desktop", "e2e/hostile.spec.ts"],
+      {
+        E2E_SITE_DIR: HOSTILE_OUT,
+        E2E_HOSTILE: "1",
+      },
+    );
+  }
 }
 if (adapter === "supabase") {
   // The tests took minutes, so the first request's pooled connection may have been closed by the

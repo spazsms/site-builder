@@ -10,7 +10,7 @@ export const SITE = "site_blank";
 
 interface TemplateDocument {
   site: object;
-  pages: { path: string }[];
+  pages: { path: string; sections: { props: Record<string, unknown> }[] }[];
   assets: Record<string, { license?: string }>;
 }
 
@@ -33,8 +33,15 @@ export function readTemplate(id: string): TemplateDocument {
   return { ...template, site: { ...template.site, id: SITE } };
 }
 
-/** Publishes a template on the json-file backend, in a data folder of its own (replaced). */
-export async function publishJsonFile(id: string, dataDir: string) {
+/**
+ * Publishes a template on the json-file backend, in a data folder of its own (replaced).
+ * `change` may rewrite the document first (the hostile export does).
+ */
+export async function publishJsonFile(
+  id: string,
+  dataDir: string,
+  change: <T extends TemplateDocument>(doc: T) => T = (doc) => doc,
+) {
   rmSync(dataDir, { recursive: true, force: true });
   const { module } = await runnerImport<typeof import("@site-builder/sdk/node")>(
     "@site-builder/sdk/node",
@@ -45,7 +52,7 @@ export async function publishJsonFile(id: string, dataDir: string) {
   const { etag } = await provider.getDraft(SITE);
   await provider.saveDraft(
     SITE,
-    readTemplate(id) as Parameters<typeof provider.saveDraft>[1],
+    change(readTemplate(id)) as Parameters<typeof provider.saveDraft>[1],
     etag,
   );
   await provider.publish(SITE, "e2e export");

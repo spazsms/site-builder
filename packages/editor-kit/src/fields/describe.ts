@@ -1,4 +1,4 @@
-import { SafeUrlSchema } from "@site-builder/schema";
+import { LinkUrlSchema, SafeUrlSchema } from "@site-builder/schema";
 import { z } from "zod";
 import type { Control, FieldNode, Hints, Tab } from "./types";
 
@@ -29,7 +29,7 @@ const TEXTAREA_FROM = 100;
 
 /**
  * Describes a Zod object schema as a tree of fields. Controls come from the schema (a string with a
- * long limit is a text area, `SafeUrlSchema` is a URL, a small enum is a toggle) and `hints` override.
+ * long limit is a text area, `SafeUrlSchema` and `LinkUrlSchema` are URLs, a small enum is a toggle) and `hints` override.
  * A schema shape with no control (union, record, ...) becomes an `unsupported` node, so a test over the
  * registry can name it.
  */
@@ -82,7 +82,11 @@ function describe(schema: z.ZodType, key: string, id: string, hints: Hints): Fie
     const max = inner.maxLength ?? undefined;
     const chosen: Control =
       hint.control ??
-      (inner === SafeUrlSchema ? "url" : (max ?? 0) > TEXTAREA_FROM ? "textarea" : "text");
+      (inner === SafeUrlSchema || inner === LinkUrlSchema
+        ? "url"
+        : (max ?? 0) > TEXTAREA_FROM
+          ? "textarea"
+          : "text");
     const control = (["textarea", "colour", "url", "asset"] as const).find((c) => c === chosen);
     return { ...common, type: "text", control: control ?? "text", max, assetKind: hint.assetKind };
   }

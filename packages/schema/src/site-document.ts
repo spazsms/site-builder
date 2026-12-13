@@ -9,6 +9,18 @@ export const SafeUrlSchema = z
   .string()
   .regex(/^(https?:\/\/|\/(?!\/))/, "Expected an http(s) or root-relative URL");
 
+/** What a link may start with: http(s), mail, phone or a path on the site (not `//host`). */
+export const LINK_PATTERN = /^(https?:\/\/|\/(?!\/)|mailto:|tel:)/;
+export const MAX_LINK_LENGTH = 2048;
+/** The longest text a block prop may hold; the longest limit any block sets is 3600. */
+export const MAX_PROP_TEXT = 10_000;
+
+/** A link address: never `javascript:`, `data:` or any scheme not listed above. */
+export const LinkUrlSchema = z
+  .string()
+  .max(MAX_LINK_LENGTH)
+  .regex(LINK_PATTERN, "Expected an http(s), mailto or tel link, or a path such as /specs");
+
 export const ThemeSchema = z.object({
   colors: z.object({ bg: hexColor, ink: hexColor, accent: hexColor }),
   fonts: z.object({ heading: z.string().min(1), body: z.string().min(1) }),
@@ -49,6 +61,27 @@ export const SiteDocumentSchema = z
     assets: z.record(id, AssetSchema),
   })
   .superRefine((doc, ctx) => {
+    // The server only knows the document's shape, not each block's props, so what a hostile editor
+    // could do with a prop is checked here: every `href` is a safe link, no text is huge.
+    const checkProps = (value: unknown, at: (string | number)[]) => {
+      if (typeof value === "string") {
+        if (value.length > MAX_PROP_TEXT) {
+          ctx.addIssue({ code: "custom", message: "Text is too long", path: at });
+        }
+      } else if (Array.isArray(value)) {
+        value.forEach((item, i) => checkProps(item, [...at, i]));
+      } else if (value && typeof value === "object") {
+        for (const [key, item] of Object.entries(value)) {
+          if (
+            key === "href" &&
+            typeof item === "string" &&
+            !LinkUrlSchema.safeParse(item).success
+          ) {
+            ctx.addIssue({ code: "custom", message: "Unsafe link address", path: [...at, key] });
+          } else checkProps(item, [...at, key]);
+        }
+      }
+    };
     const paths = new Set<string>();
     const sectionIds = new Set<string>();
     doc.pages.forEach((page, p) => {
@@ -61,6 +94,7 @@ export const SiteDocumentSchema = z
       }
       paths.add(page.path);
       page.sections.forEach((section, s) => {
+        checkProps(section.props, ["pages", p, "sections", s, "props"]);
         if (sectionIds.has(section.id)) {
           ctx.addIssue({
             code: "custom",

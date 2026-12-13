@@ -1,4 +1,4 @@
-import { SafeUrlSchema } from "@site-builder/schema";
+import { LinkUrlSchema } from "@site-builder/schema";
 import { z } from "zod";
 
-export const LinkSchema = z.object({ label: z.string().min(1).max(40), href: SafeUrlSchema });
+export const LinkSchema = z.object({ label: z.string().min(1).max(40), href: LinkUrlSchema });
