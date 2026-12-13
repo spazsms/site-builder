@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@react-router/node": "8.5.3",
+    "@react-router/node": "8.5.4",
     "@site-builder/blocks": "0.0.0",
     "@site-builder/editor-kit": "0.0.0",
     "@site-builder/renderer": "0.0.0",
