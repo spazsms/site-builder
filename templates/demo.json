@@ -420,7 +420,45 @@
       "id": "specs",
       "path": "/specs",
       "seo": { "title": "Kestrel specs", "description": "Sensor, video, flight time and size." },
-      "sections": []
+      "sections": [
+        {
+          "id": "specs-nav",
+          "type": "content.nav",
+          "props": {
+            "brand": "Kestrel",
+            "links": [
+              { "label": "Specs", "href": "/specs" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        },
+        {
+          "id": "specs-page-table",
+          "type": "content.specs",
+          "props": {
+            "heading": "Specifications",
+            "rows": [
+              { "label": "Weight", "value": "249 g" },
+              { "label": "Camera", "value": "1/2 inch sensor" },
+              { "label": "Video", "value": "4K at 60 frames per second" },
+              { "label": "Flight time", "value": "Up to 30 minutes" },
+              { "label": "Folded size", "value": "14 × 9 × 6 cm" }
+            ],
+            "note": "Example figures for a demo product."
+          }
+        },
+        {
+          "id": "specs-footer",
+          "type": "content.footer",
+          "props": {
+            "text": "Kestrel is a demo product.",
+            "links": [
+              { "label": "Specs", "href": "/specs" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "contact",
@@ -453,19 +491,22 @@
       "kind": "image",
       "url": "/assets/parallax-far.svg",
       "bytes": 489,
-      "originalBytes": 489
+      "originalBytes": 489,
+      "license": "CC0"
     },
     "ast_hills": {
       "kind": "image",
       "url": "/assets/parallax-mid.svg",
       "bytes": 235,
-      "originalBytes": 235
+      "originalBytes": 235,
+      "license": "CC0"
     },
     "ast_ground": {
       "kind": "image",
       "url": "/assets/parallax-near.svg",
       "bytes": 225,
-      "originalBytes": 225
+      "originalBytes": 225,
+      "license": "CC0"
     },
     "ast_kestrel": {
       "kind": "model",

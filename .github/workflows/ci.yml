@@ -19,6 +19,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Initial JS, model and texture limits, licences: on the export of every starter template.
+      - run: npm run size
       - run: npm audit --omit=dev
 
   e2e:
@@ -41,6 +43,27 @@ jobs:
           path: |
             e2e/screenshots
             e2e/results
+          if-no-files-found: ignore
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Full Chromium, not the headless shell: Lighthouse launches it as Chrome.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # Exports every starter template and audits each page 3 times on the mobile profile.
+      - run: npm run lhci
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: lighthouse-reports
+          path: e2e/results/lhci/*/reports
           if-no-files-found: ignore
 
   e2e-studio:

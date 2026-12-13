@@ -13,6 +13,7 @@ export default tseslint.config(
       "**/build/**",
       "**/build-export/**",
       "e2e/export/**",
+      "e2e/results/**",
       "**/coverage/**",
       "**/.react-router/**",
       "backends/supabase/supabase/functions/**",
