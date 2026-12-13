@@ -150,7 +150,7 @@ test(`rebuilds ${TEMPLATE} from a blank draft with the studio alone`, async ({ p
   );
   for (const [id, asset] of listed) {
     const file = path.basename(asset.url);
-    const escaped = file.replace(/\./g, "\\.");
+    const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     await dialog.getByLabel("Upload file").setInputFiles(path.join(ASSETS, file));
     await expect(dialog.getByText(file)).toBeVisible();
     if (asset.kind === "model") {
