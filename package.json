@@ -24,6 +24,7 @@
     "prepare": "husky",
     "poster": "node e2e/poster.ts",
     "thumbnails": "node e2e/thumbnails.ts",
+    "template": "node e2e/template.ts",
     "export": "npm run export -w apps/site --",
     "e2e": "npm run build && playwright test -c e2e",
     "e2e:site": "npm run build && playwright test -c e2e --project=desktop --project=phone",
@@ -53,6 +54,10 @@
     "@gltf-transform/core": "4.5.1",
     "@lhci/cli": "0.17.0",
     "@playwright/test": "1.65.2",
+    "@site-builder/asset-pipeline": "0.0.0",
+    "@site-builder/blocks": "0.0.0",
+    "@site-builder/schema": "0.0.0",
+    "@site-builder/sdk": "0.0.0",
     "@types/node": "24.19.4",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.2.0",
@@ -67,6 +72,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
   }
 }

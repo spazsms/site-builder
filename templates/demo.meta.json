@@ -1,0 +1,6 @@
+{
+  "name": "Kestrel",
+  "description": "A drone showcase: orbit the model, fly it along a route, then watch it cover the headline.",
+  "scroll": "orbit",
+  "thumbnail": "demo.webp"
+}
