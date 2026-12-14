@@ -34,6 +34,7 @@
     "release-check": "node e2e/release-check.ts",
     "e2e:studio": "npm run build && playwright test -c e2e --project=warm-up --project=studio --project=studio-phone --project=studio-a11y --project=gate",
     "contract:build": "npm run build:openapi -w packages/contract",
+    "docs:generate": "npm run docs:generate -w apps/docs",
     "conformance": "node packages/contract/conformance/run.ts",
     "e2e:supabase": "npm run build && E2E_BACKEND=supabase playwright test -c e2e --project=warm-up --project=sessions --project=supabase-setup --project=studio --project=studio-phone --project=studio-a11y --project=gate --project=publish"
   },

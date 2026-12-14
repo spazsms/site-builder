@@ -12,7 +12,7 @@ The core idea: **a site is a JSON document**. The builder edits that document, t
 
 - A renderer with a library of 3D, motion and standard sections, driven entirely by a validated site schema
 - An admin builder: section tree, live preview, auto-generated settings panels, 3D viewpoint capture, model upload
-- A backend contract (OpenAPI + TypeScript SDK) with a conformance test suite and reference backends
+- A backend contract (OpenAPI + TypeScript SDK) with a conformance test suite and a reference backend (Supabase)
 - Roles and permissions (owner, admin, editor, viewer), drafts, version history, publish and rollback
 - Static export, so a published site can be served by any web server or framework
 
@@ -22,14 +22,14 @@ The core idea: **a site is a JSON document**. The builder edits that document, t
 
 The plan below assumes the recommended option in each row. Changing one changes the phases it touches, so settle these before Phase 0.
 
-| Decision                | Recommended                                                                        | Alternative                    | Why the recommendation                                                                                                                                                                    |
-| ----------------------- | ---------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product shape           | One site per install with an admin panel, data model tenant-ready                  | Multi-tenant SaaS from day one | Ships months sooner; a `workspaceId` on every record makes the SaaS step a feature, not a rewrite                                                                                         |
-| Editing model           | Section-based (stack and configure sections)                                       | Free-form canvas               | Keeps every site well designed and responsive; canvas editors are a product in themselves                                                                                                 |
-| Frontend                | React Router v8 (framework mode) + React + TypeScript + TanStack Query + shadcn/ui | Next.js (App Router)           | Vite-based and runtime-agnostic: the studio ships as static SPA files any backend can serve, public pages prerender for SEO, and TanStack Query handles the studio's caching and autosave |
-| First reference backend | Supabase (Postgres, auth, storage)                                                 | Node (Hono) + Postgres         | Fastest path to real auth, storage and data; the Hono and Laravel APIs follow in Phase 3 to prove portability                                                                             |
-| Hosting                 | Vercel or Netlify for apps; static export anywhere                                 | Self-hosted Docker             | Zero-ops start; Docker images come with the reference API. Note: Vercel's free Hobby plan is non-commercial only                                                                          |
-| 3D assets for demos     | Placeholder models built in code + CC0 assets                                      | Bought or commissioned models  | No licensing risk in templates                                                                                                                                                            |
+| Decision                | Recommended                                                                        | Alternative                    | Why the recommendation                                                                                                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product shape           | One site per install with an admin panel, data model tenant-ready                  | Multi-tenant SaaS from day one | Ships months sooner; a `workspaceId` on every record makes the SaaS step a feature, not a rewrite                                                                                                                |
+| Editing model           | Section-based (stack and configure sections)                                       | Free-form canvas               | Keeps every site well designed and responsive; canvas editors are a product in themselves                                                                                                                        |
+| Frontend                | React Router v8 (framework mode) + React + TypeScript + TanStack Query + shadcn/ui | Next.js (App Router)           | Vite-based and runtime-agnostic: the studio ships as static SPA files any backend can serve, public pages prerender for SEO, and TanStack Query handles the studio's caching and autosave                        |
+| First reference backend | Supabase (Postgres, auth, storage)                                                 | Node (Hono) + Postgres         | Fastest path to real auth, storage and data. The Hono and Laravel reference APIs were dropped on 2026-12-09: the contract and the conformance suite prove portability, and Supabase is the one reference backend |
+| Hosting                 | Vercel or Netlify for apps; static export anywhere                                 | Self-hosted Docker             | Zero-ops start; Docker images come with the reference API. Note: Vercel's free Hobby plan is non-commercial only                                                                                                 |
+| 3D assets for demos     | Placeholder models built in code + CC0 assets                                      | Bought or commissioned models  | No licensing risk in templates                                                                                                                                                                                   |
 
 ## Product scope
 
@@ -88,8 +88,8 @@ Four layers, with dependencies pointing down only. Swapping the backend means sw
                                     │ OpenAPI contract   │ supabase-js
 ┌──────────────────┐   on upload   ┌▼──────────────────┐ ┌▼──────────────────┐
 │ Asset pipeline   │◄──────────────│ Your backend      │ │ Supabase project  │
-│ validate,        │               │ Hono + Postgres,  │ │ Postgres + RLS,   │
-│ compress, poster │               │ Laravel, Django…  │ │ Auth, Storage     │
+│ validate,        │               │ Any server that   │ │ Postgres + RLS,   │
+│ compress, poster │               │ follows the spec  │ │ Auth, Storage     │
 └──────────────────┘               └───────────────────┘ └───────────────────┘
 ```
 
@@ -97,7 +97,7 @@ The studio and the public site share the same renderer, so the preview is exactl
 
 ## Tech stack
 
-Pin exact versions at kickoff (latest stable) and let Renovate propose upgrades; the 3D and animation libraries change often. Every dependency is open source (MIT, Apache 2.0 or similar), so the builder can be sold without licence fees.
+Pin exact versions at kickoff (latest stable) and let Dependabot propose upgrades (majors are held back and taken on purpose); the 3D and animation libraries change often. Every dependency is open source (MIT, Apache 2.0 or similar), so the builder can be sold without licence fees.
 
 | Layer                     | Choice                                                                                                                                           | Why                                                                                                                                                                                                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -113,7 +113,7 @@ Pin exact versions at kickoff (latest stable) and let Renovate propose upgrades;
 | Builder state             | TanStack Query for server data (drafts, assets, versions); Zustand + Immer for the open document, zundo for undo/redo, dnd-kit for drag and drop | Simple, fast, well-suited to a document editor                                                                                                                                                                                       |
 | 3D asset pipeline         | glTF Transform (Meshopt/Draco, KTX2/WebP textures)                                                                                               | Compress uploads to web budgets automatically                                                                                                                                                                                        |
 | Testing                   | Vitest, Playwright (with screenshot checks), Lighthouse CI                                                                                       | Unit, end-to-end, visual and performance gates                                                                                                                                                                                       |
-| Reference backends        | Supabase adapter; Hono + Postgres (Drizzle) API; Laravel API (PHP)                                                                               | Hosted, self-hosted Node and PHP, all passing the same conformance suite                                                                                                                                                             |
+| Reference backends        | Supabase adapter (the reference backend); any REST server built from the contract (the Hono and Laravel references were dropped on 2026-12-09)   | Hosted Supabase, or any server that passes the same conformance suite                                                                                                                                                                |
 
 ## Site schema
 
@@ -220,7 +220,7 @@ export interface SiteDataProvider {
 
 The **conformance suite** (`packages/contract/conformance`) runs the same tests against any adapter or base URL: save and reload a draft, reject a stale etag, block an editor from publishing, roll back, upload and optimise a model. A backend is "supported" when it passes. Teams on other stacks generate a server stub from the OpenAPI file and work until the suite is green.
 
-**4. Laravel and other non-Node backends.** Any framework that speaks HTTP is supported: generate a server stub from `openapi.yaml`, implement it, run the conformance suite against its base URL. `backends/laravel` ships as the PHP reference implementation:
+**4. Laravel and other non-Node backends.** Any framework that speaks HTTP is supported: generate a server stub from `openapi.yaml`, implement it, run the conformance suite against its base URL. The project ships no Laravel backend (it was dropped on 2026-12-09); this is the sketch an implementer would follow:
 
 | Contract piece      | Laravel implementation                                                                 |
 | ------------------- | -------------------------------------------------------------------------------------- |
@@ -305,7 +305,7 @@ site-builder/
 ├── apps/
 │   ├── studio/              admin builder (React Router, SPA mode): editor, auth screens, media library
 │   ├── site/                public site (React Router, prerendered): renders published docs, static export
-│   └── docs/                developer docs: blocks, adapters, contract
+│   └── docs/                developer docs (Astro Starlight): guides, and reference pages generated from the code
 ├── packages/
 │   ├── schema/              Zod site schema, block registry types, migrations
 │   ├── renderer/            SiteRenderer, theme tokens, scroll engine, fallbacks
@@ -315,12 +315,12 @@ site-builder/
 │   ├── sdk/                 SiteDataProvider + adapters; sdk/react = TanStack Query hooks
 │   ├── contract/            openapi.yaml (generated), conformance test suite
 │   ├── asset-pipeline/      glTF Transform library + Docker HTTP service any backend can call
+│   ├── security-headers/    Content Security Policy and header helpers for the export and the studio build
 │   └── ui/                  shadcn/ui components (components.json), used by studio and content blocks
 ├── backends/
-│   ├── supabase/            SQL migrations, RLS policies, storage buckets, edge functions
-│   ├── hono-postgres/       reference REST API (Drizzle), Dockerfile, docker-compose
-│   └── laravel/             reference REST API in PHP: Sanctum, policies, queues
+│   └── supabase/            SQL migrations, RLS policies, storage buckets, edge functions
 ├── templates/               starter site documents (JSON) + their assets
+├── e2e/                     Playwright specs and the gate scripts (size, lhci, export, release-check)
 ├── .claude/
 │   ├── skills/              scroll-3d-orbit-site, add-block, backend-adapter, README + update_readme.py
 │   └── settings.json        hooks: typecheck after edits
@@ -332,15 +332,15 @@ site-builder/
 
 Thirteen weeks to v1 for one developer working with Claude Code. Each phase ends at a gate you can check, and each leaves something usable behind. A phase doesn't start until the previous gate passes.
 
-| Phase                    | Weeks    | Deliverables                                                                                 | Exit gate                                                                         |
-| ------------------------ | -------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 0 · Foundations          | 1        | Monorepo, CI, CLAUDE.md, skills; site schema v1 + sample document                            | CI green on typecheck and tests                                                   |
-| 1 · Renderer + 3D blocks | 2–4      | Renderer, three-kit, scroll engine; orbit, journey, reveal, parallax, motion, content blocks | **Demo site renders, every viewpoint passes** (milestone: sellable site template) |
-| 2 · Builder MVP          | 5–7      | Studio editor, generated inspector, live preview, viewpoint capture                          | **Demo rebuilt in the studio, no code** (milestone: usable builder)               |
-| 3 · Backend contract     | 8–10     | OpenAPI, SDK, conformance, roles; Supabase backend (Hono and Laravel dropped, 2026-12-09)    | Supabase passes conformance                                                       |
-| 4 · Publish + assets     | 11–12    | Versions, publish, rollback, static export, asset pipeline service, forms                    | Publish, roll back and export a real site                                         |
-| 5 · Hardening            | 13       | Accessibility, performance, security, docs, three starter templates                          | All quality gates green, tag v1                                                   |
-| Later · SaaS             | after v1 | Workspaces, billing, custom domains, template marketplace                                    | —                                                                                 |
+| Phase                    | Weeks    | Deliverables                                                                                 | Exit gate                                                                         | Status                     |
+| ------------------------ | -------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------- |
+| 0 · Foundations          | 1        | Monorepo, CI, CLAUDE.md, skills; site schema v1 + sample document                            | CI green on typecheck and tests                                                   | Done                       |
+| 1 · Renderer + 3D blocks | 2–4      | Renderer, three-kit, scroll engine; orbit, journey, reveal, parallax, motion, content blocks | **Demo site renders, every viewpoint passes** (milestone: sellable site template) | Done                       |
+| 2 · Builder MVP          | 5–7      | Studio editor, generated inspector, live preview, viewpoint capture                          | **Demo rebuilt in the studio, no code** (milestone: usable builder)               | Done                       |
+| 3 · Backend contract     | 8–10     | OpenAPI, SDK, conformance, roles; Supabase backend (Hono and Laravel dropped, 2026-12-09)    | Supabase passes conformance                                                       | Done                       |
+| 4 · Publish + assets     | 11–12    | Versions, publish, rollback, static export, asset pipeline service, forms                    | Publish, roll back and export a real site                                         | Done                       |
+| 5 · Hardening            | 13       | Accessibility, performance, security, docs, three starter templates                          | All quality gates green, tag v1                                                   | Docs done; release pending |
+| Later · SaaS             | after v1 | Workspaces, billing, custom domains, template marketplace                                    | —                                                                                 | Not started                |
 
 ## Running it in Claude Code
 
@@ -366,7 +366,7 @@ Work one phase at a time: start each in plan mode, approve the plan, let Claude 
 1. _Phase 0:_ "Read CLAUDE.md and docs/PLAN.md. Scaffold the npm workspaces + Turborepo monorepo exactly as in the repository structure, with strict TypeScript, ESLint (including import/no-extraneous-dependencies), Prettier, Vitest and a GitHub Actions CI. Create packages/schema with the site schema v1 in Zod 4, JSON Schema export and a sample site document in templates/. Stop when `npm run typecheck && npm test` passes in CI."
 2. _Phase 1:_ "Using the scroll-3d-orbit-site skill, build packages/renderer (including the scroll engine) and packages/three-kit, then the blocks scene.orbit, scene.journey, scene.reveal, hero.parallax, motion.* and content.* with the add-block skill (create that skill first). apps/site renders templates/demo.json via the memory adapter. Verify every viewpoint with Playwright screenshots on desktop and mobile."
 3. _Phase 2:_ "Read docs/design/README.md and look at docs/design/studio/studio-editor.png first. Build apps/studio to match that design: three-pane editor with shadcn/ui, Zod-generated inspector, live preview iframe over postMessage, undo/redo, autosave to the json-file adapter, and viewpoint capture for scene blocks. Exit: I can rebuild templates/demo.json from scratch without editing code."
-4. _Phase 3:_ "Generate openapi.yaml from the schemas, write the conformance suite (Problem Details errors, pluggable auth in the rest adapter, a test-only reset hook), then implement the rest and supabase adapters, backends/hono-postgres and backends/laravel. Add auth and the role matrix enforced server-side. Use the backend-adapter skill (create it first); stop when all three backends pass conformance."
+4. _Phase 3:_ "Generate openapi.yaml from the schemas, write the conformance suite (Problem Details errors, pluggable auth in the rest adapter, a test-only reset hook), then implement the rest and supabase adapters (the Hono and Laravel backends were dropped on 2026-12-09). Add auth and the role matrix enforced server-side. Use the backend-adapter skill (create it first); stop when the Supabase backend passes conformance."
 5. _Phase 4:_ "Add versions, publish with diff summary, rollback, static export from apps/site, the asset pipeline as a library plus a Docker HTTP service (validate, compress, poster) and form submissions."
 6. _Phase 5:_ "Create and run the release-check skill. Fix accessibility, performance and security findings, write apps/docs, and ship three starter templates."
 
@@ -402,5 +402,5 @@ These are CI gates, not aspirations: a PR that breaks one doesn't merge.
 | Schema changes break existing sites          | Published sites fail to render       | `schemaVersion` + tested migrations; unknown blocks render a placeholder, never crash                                 |
 | Large or broken model uploads                | Slow pages, crashed previews         | Validate and compress in the pipeline; size warnings in the studio; poster fallback                                   |
 | Model licensing                              | Legal exposure for templates         | Templates use code-built placeholders and CC0 assets; licence field on every asset                                    |
-| Fast-moving 3D and animation libraries       | Upgrade breakage                     | Exact version pins, Renovate PRs, visual screenshot tests catch regressions                                           |
+| Fast-moving 3D and animation libraries       | Upgrade breakage                     | Exact version pins, Dependabot PRs, visual screenshot tests catch regressions                                         |
 | One developer carrying the whole roadmap     | Timeline slips                       | Phases are independently useful: after Phase 1 there's a working site template, after Phase 2 a usable builder        |

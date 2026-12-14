@@ -18,6 +18,7 @@ export default tseslint.config(
       "e2e/results/**",
       "**/coverage/**",
       "**/.react-router/**",
+      "**/.astro/**",
       "backends/supabase/supabase/functions/**",
       ".claude/**",
       "docs/**",
