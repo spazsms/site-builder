@@ -113,6 +113,12 @@ export const GATES: Gate[] = [
     fix: "Open e2e/results/lhci/<template>/reports/*.report.html for the failed audit; fix the page, not the budget.",
   },
   {
+    name: "licenses",
+    command: ["npm", "run", "licenses"],
+    number: (o) => `${first(o, /(\d+) production packages/) ?? "?"} packages checked`,
+    fix: "Replace the dependency the FAIL line names. A licence outside the allowlist needs an exception in e2e/licenses-check.ts and a paragraph in NOTICE, with the reason.",
+  },
+  {
     name: "audit",
     command: ["npm", "audit", "--omit=dev"],
     number: (o) =>

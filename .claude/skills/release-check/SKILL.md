@@ -27,6 +27,7 @@ It takes 10 to 20 minutes (three Playwright suites, a Lighthouse run per page). 
 | e2e:studio | `npm run e2e:studio` | specs passed | all, with the phase 2 gate |
 | size | `npm run size` | largest initial JS, KB gzip | under 200; models under 5 MB; textures at most 2048 px; every asset licensed |
 | lhci | `npm run lhci` | worst page's median LCP and performance score | LCP under 2.5 s, CLS under 0.1, performance at least 0.9, accessibility 1, best practices and SEO at least 0.95 |
+| licenses | `npm run licenses` | production packages checked | every licence on the allowlist or an exception NOTICE explains; no GSAP, GPL or AGPL |
 | audit | `npm audit --omit=dev` | vulnerabilities | 0 |
 | e2e:supabase | `npm run e2e:supabase` | specs passed | all (only when the stack is up) |
 | conformance | `npm run conformance -- --adapter=supabase` | tests passed | all (only when the stack is up) |

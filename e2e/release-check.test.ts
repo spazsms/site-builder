@@ -10,6 +10,9 @@ describe("release-check", () => {
     expect(gate("build").number("Tasks:    13 successful, 13 total")).toBe("13 tasks");
     expect(gate("e2e:site").number("  3 skipped\n  39 passed (1.1m)")).toBe("39 passed");
     expect(gate("size").number("  total  166.0 KB  83%\n  total  120.5 KB  60%")).toContain("166");
+    expect(gate("licenses").number("319 production packages\n licences ok")).toBe(
+      "319 packages checked",
+    );
     expect(gate("audit").number("found 0 vulnerabilities")).toBe("0 vulnerabilities");
     expect(gate("format:check").number("[warn] a.ts\n[warn] Code style issues found")).toBe(
       "1 files to format",
