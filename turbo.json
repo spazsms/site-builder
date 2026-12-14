@@ -7,7 +7,7 @@
       "outputs": ["dist/**", "build/**"],
       "env": ["SITE_BUILD_DIR", "SITE_DOCUMENT", "SITE_EXPORT"]
     },
-    "typegen": { "outputs": [".react-router/**"] },
+    "typegen": { "outputs": [".react-router/**", ".astro/**"] },
     "typecheck": { "dependsOn": ["^typecheck"] },
     "test": { "dependsOn": ["^build"] },
     "dev": { "cache": false, "persistent": true }
