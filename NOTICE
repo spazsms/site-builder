@@ -1,0 +1,26 @@
+Site Builder is released under the MIT licence (see LICENSE).
+
+`npm run licenses` fails on any production dependency whose licence is not MIT, ISC, BSD,
+Apache-2.0, 0BSD, CC0 or BlueOak. The packages below are the exceptions. Each is listed
+in e2e/licenses-check.ts, and the audit fails if one is missing from this file.
+
+libvips (sharp)
+  The asset pipeline resizes images and models' textures with sharp (Apache-2.0). sharp loads
+  libvips (LGPL-3.0-or-later) from its own platform packages, @img/sharp-libvips-* and
+  @img/sharp-*. libvips is linked dynamically and is not modified, so the LGPL does not extend
+  to this project. To use a different libvips, replace those packages.
+
+lightningcss (MPL-2.0)
+  Tailwind and Vite use it to compile CSS at build time. It is not modified and none of its code
+  is copied into this project. The MPL-2.0 applies to its own files only.
+
+Fontsource (OFL-1.1)
+  @fontsource-variable/inter and @fontsource-variable/manrope serve the Inter and Manrope
+  fonts. The SIL Open Font License allows use and embedding of the fonts, but not selling them
+  on their own.
+
+isbot (Unlicense)
+  Public domain: the author waives all rights.
+
+webgl-constants (MIT)
+  The package's package.json has no licence field, but its LICENSE file is the MIT licence.

@@ -1,7 +1,8 @@
 {
   "name": "@site-builder/docs",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "astro dev",
@@ -21,9 +22,9 @@
     "yaml": "2.9.1"
   },
   "dependencies": {
-    "@site-builder/blocks": "0.0.0",
-    "@site-builder/contract": "0.0.0",
-    "@site-builder/schema": "0.0.0",
+    "@site-builder/blocks": "1.0.0",
+    "@site-builder/contract": "1.0.0",
+    "@site-builder/schema": "1.0.0",
     "zod": "4.6.7"
   }
 }
