@@ -112,7 +112,7 @@ function Tour({
 
 export function Block({ id, props }: BlockProps<Props>) {
   const asset = useAsset(props.model?.assetId ?? "");
-  const tier = useDeviceTier();
+  const tier = useDeviceTier(id);
   const reduced = useMotionLevel() === "off";
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);

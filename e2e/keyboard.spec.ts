@@ -69,12 +69,16 @@ test("the keyboard reaches the contact form in reading order and submits it", as
 for (const section of ["orbit", "journey"]) {
   test(`every viewpoint of #${section} is reachable with PageDown`, async ({ page }) => {
     await page.goto("/");
-    // The stage appears once the client takes over; before that the server's fallback stands there.
+    // The stage appears once the section comes near the screen; before that the server's fallback
+    // stands there. Scroll again once it has, as the stage is taller.
+    const scrollTo = () =>
+      page.evaluate(
+        (id) => document.getElementById(id)!.scrollIntoView({ behavior: "instant" }),
+        section,
+      );
+    await scrollTo();
     await page.locator(`#${section} > div`).waitFor({ state: "attached" });
-    await page.evaluate(
-      (id) => document.getElementById(id)!.scrollIntoView({ behavior: "instant" }),
-      section,
-    );
+    await scrollTo();
     const cards = page.locator(`#${section} ol > li`);
     const last = (await cards.count()) - 1;
     await page.locator("body").click({ position: { x: 1, y: 1 } });
