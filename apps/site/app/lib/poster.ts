@@ -15,7 +15,7 @@ export function cropOf(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** How long to keep trying before giving up; the studio waits longer (4 s) for the answer. */
+/** How long to keep trying before giving up; the studio waits longer (10 s) for the answer. */
 const RETRY_MS = 2500;
 
 /** A copy of the part of `canvas` under `area`, or null when that part is too small to draw. */
