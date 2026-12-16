@@ -41,9 +41,11 @@ export async function showStation(page: Page, sectionId: string, index: number) 
 
 /** Waits until the model has loaded, which removes the poster from the stage. */
 export async function waitForModel(page: Page, sectionId: string) {
-  // The server renders the still fallback; the stage appears once the client takes over.
-  const stage = page.locator(`#${sectionId} > div`);
-  await stage.waitFor({ state: "attached" });
+  // The server renders the still fallback; the stage appears once the client takes over, which a
+  // scene does when its section comes near the screen.
+  // One evaluate, not a locator: the section is replaced by the scene's layout as it comes near.
+  await page.evaluate((id) => document.getElementById(id)!.scrollIntoView(), sectionId);
+  await page.locator(`#${sectionId} > div`).waitFor({ state: "attached" });
   await page.locator(`#${sectionId}`).scrollIntoViewIfNeeded();
   await page.locator("canvas").waitFor();
   await page.locator(`#${sectionId} > div > img`).waitFor({ state: "detached" });

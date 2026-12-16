@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { NoWebglContext, useDeviceTier } from "./deviceTier";
 
 function Tier() {
-  return <p>{useDeviceTier()}</p>;
+  return <p>{useDeviceTier("scene")}</p>;
 }
 
 describe("NoWebglContext", () => {

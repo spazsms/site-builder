@@ -36,7 +36,8 @@ const ADDS: Record<string, { kind: AddKind; label: string }[]> = {
   ],
 };
 const CAPTURE_TIMEOUT_MS = 1500;
-const POSTER_TIMEOUT_MS = 4000;
+// Reading the picture back from a software-drawn canvas took up to 5 s on two CPU cores.
+const POSTER_TIMEOUT_MS = 10_000;
 
 /** Width and height of an element, kept current. Zero until measured (and where there is no ResizeObserver). */
 function useSize<T extends HTMLElement>() {

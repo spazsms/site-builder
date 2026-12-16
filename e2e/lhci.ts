@@ -18,9 +18,10 @@ const assertions = {
   "largest-contentful-paint": ["error", { maxNumericValue: 2500, ...median }],
   "cumulative-layout-shift": ["error", { maxNumericValue: 0.1, ...median }],
   // The score alone let an eager three.js bundle through (0.91): it shows as blocking time.
-  // 300, not 200: on a CI runner React's hydration is one 350-400 ms task (median TBT 210-240 ms, one
-  // run in three above 400), so 200 failed `main` too. Locally the demo sits well under 200.
-  "total-blocking-time": ["error", { maxNumericValue: 300, ...median }],
+  // It was 300 while the device probe made a WebGL context during hydration (a 40 to 330 ms stall on
+  // about half of the loads, which looked like React's hydration). The probe now waits until a scene
+  // is near, and every page measures 0 ms, so the limit is back at 200.
+  "total-blocking-time": ["error", { maxNumericValue: 200, ...median }],
   "categories:performance": ["error", { minScore: 0.9, ...median }],
   "categories:accessibility": ["error", { minScore: 1, ...median }],
   "categories:best-practices": ["error", { minScore: 0.95, ...median }],
