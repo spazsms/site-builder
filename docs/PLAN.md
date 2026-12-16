@@ -332,15 +332,15 @@ site-builder/
 
 Thirteen weeks to v1 for one developer working with Claude Code. Each phase ends at a gate you can check, and each leaves something usable behind. A phase doesn't start until the previous gate passes.
 
-| Phase                    | Weeks    | Deliverables                                                                                 | Exit gate                                                                         | Status                     |
-| ------------------------ | -------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------- |
-| 0 · Foundations          | 1        | Monorepo, CI, CLAUDE.md, skills; site schema v1 + sample document                            | CI green on typecheck and tests                                                   | Done                       |
-| 1 · Renderer + 3D blocks | 2–4      | Renderer, three-kit, scroll engine; orbit, journey, reveal, parallax, motion, content blocks | **Demo site renders, every viewpoint passes** (milestone: sellable site template) | Done                       |
-| 2 · Builder MVP          | 5–7      | Studio editor, generated inspector, live preview, viewpoint capture                          | **Demo rebuilt in the studio, no code** (milestone: usable builder)               | Done                       |
-| 3 · Backend contract     | 8–10     | OpenAPI, SDK, conformance, roles; Supabase backend (Hono and Laravel dropped, 2026-12-09)    | Supabase passes conformance                                                       | Done                       |
-| 4 · Publish + assets     | 11–12    | Versions, publish, rollback, static export, asset pipeline service, forms                    | Publish, roll back and export a real site                                         | Done                       |
-| 5 · Hardening            | 13       | Accessibility, performance, security, docs, three starter templates                          | All quality gates green, tag v1                                                   | Docs done; release pending |
-| Later · SaaS             | after v1 | Workspaces, billing, custom domains, template marketplace                                    | —                                                                                 | Not started                |
+| Phase                    | Weeks    | Deliverables                                                                                 | Exit gate                                                                         | Status      |
+| ------------------------ | -------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
+| 0 · Foundations          | 1        | Monorepo, CI, CLAUDE.md, skills; site schema v1 + sample document                            | CI green on typecheck and tests                                                   | Done        |
+| 1 · Renderer + 3D blocks | 2–4      | Renderer, three-kit, scroll engine; orbit, journey, reveal, parallax, motion, content blocks | **Demo site renders, every viewpoint passes** (milestone: sellable site template) | Done        |
+| 2 · Builder MVP          | 5–7      | Studio editor, generated inspector, live preview, viewpoint capture                          | **Demo rebuilt in the studio, no code** (milestone: usable builder)               | Done        |
+| 3 · Backend contract     | 8–10     | OpenAPI, SDK, conformance, roles; Supabase backend (Hono and Laravel dropped, 2026-12-09)    | Supabase passes conformance                                                       | Done        |
+| 4 · Publish + assets     | 11–12    | Versions, publish, rollback, static export, asset pipeline service, forms                    | Publish, roll back and export a real site                                         | Done        |
+| 5 · Hardening            | 13       | Accessibility, performance, security, docs, three starter templates                          | All quality gates green, tag v1                                                   | Done        |
+| Later · SaaS             | after v1 | Workspaces, billing, custom domains, template marketplace                                    | —                                                                                 | Not started |
 
 ## Running it in Claude Code
 
