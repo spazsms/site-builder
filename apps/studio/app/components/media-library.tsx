@@ -181,7 +181,7 @@ export function MediaLibrary({
                 <Thumb asset={asset} />
                 {/* A minimum width, so the controls wrap below a long size text instead of squeezing it. */}
                 <div className="min-w-48 flex-1">
-                  <p className="truncate text-sm font-medium">{assetName(asset)}</p>
+                  <p className="line-clamp-1 break-all text-sm font-medium">{assetName(asset)}</p>
                   <p className="text-xs text-muted-foreground">
                     {asset.kind} · {sizeText(asset)}
                     {asset.kind === "model" && (asset.poster ? " · poster set" : " · no poster")}
