@@ -43,6 +43,7 @@ export default defineConfig({
     },
   ],
   server: { port: 3001, strictPort: true },
-  // Imported lazily (app/lib/data.ts), so the dev server would find it only on first use and reload.
-  optimizeDeps: { include: ["@supabase/supabase-js"] },
+  // Vite scans .html files for dependencies and the studio has none: without these entries a cold
+  // dev server rebundles during the first page load, which then sticks on a 504.
+  optimizeDeps: { entries: ["app/root.tsx", "app/routes/*.tsx"] },
 });
