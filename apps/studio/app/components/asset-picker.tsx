@@ -59,7 +59,8 @@ export function AssetPicker({
           <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">
+          {/* break-all, not truncate: a nowrap name widens every grid around it. */}
+          <p className="line-clamp-1 break-all text-sm font-medium">
             {asset ? assetName(asset) : value ? `Missing file (${value})` : "No file chosen"}
           </p>
           {asset && <p className="text-xs text-muted-foreground">{sizeText(asset)}</p>}
