@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "site": {
     "id": "site_swift",
     "workspaceId": "ws_1",
@@ -290,6 +290,7 @@
       ]
     }
   ],
+  "modals": [],
   "assets": {
     "ast_swift": {
       "kind": "model",

@@ -17,6 +17,8 @@ export const MIGRATIONS: Partial<Record<number, Migration>> = {
       ),
     ),
   }),
+  // 2 -> 3: canvas pages and modals. Section pages stay as they are.
+  2: (doc) => ({ ...doc, modals: doc.modals ?? [] }),
 };
 
 /** Upgrades any supported document to the current version, then validates it. Throws on failure. */

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { createMemoryProvider } from "@site-builder/sdk";
+import { diffSites } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
+import { canvasSite } from "@site-builder/schema/testing/canvas";
 import { ApiError } from "@site-builder/sdk";
 import type { SiteDataProvider } from "@site-builder/sdk";
 import { createQueryClient, draftOptions, SiteDataRoot } from "@site-builder/sdk/react";
@@ -118,6 +120,8 @@ describe("describeDiff", () => {
             id: "p1",
             path: "/",
             seo: false,
+            size: false,
+            shapes: { added: [], removed: [], changed: [], moved: [] },
             sections: {
               added: [],
               removed: [],
@@ -127,11 +131,27 @@ describe("describeDiff", () => {
           },
         ],
       },
+      modals: { added: [], removed: [], changed: [] },
       assets: { added: ["a1"], removed: [], changed: [] },
     });
     expect(groups).toEqual([
       { lines: ["Theme", "Page /new added", "1 media file added"] },
-      { page: "Home", lines: [expect.stringMatching(/^Changed: (?!content\.hero)/)] },
+      { title: "Page Home", lines: [expect.stringMatching(/^Changed: (?!content\.hero)/)] },
     ]);
+  });
+
+  it("names shapes and modals, and gives one line for a shape that moved", () => {
+    const describe = (change: (doc: SiteDocument) => void) => {
+      const draft = canvasSite();
+      change(draft);
+      return describeDiff(diffSites(canvasSite(), draft));
+    };
+    expect(describe((doc) => (doc.pages[0]!.canvas!.shapes[0]!.x += 24))).toEqual([
+      { title: "Page Home", lines: ["Moved: headline"] },
+    ]);
+    expect(describe((doc) => (doc.modals[0]!.name = "Order"))).toEqual([
+      { title: "Modal Order", lines: ["Name changed from Pre-order"] },
+    ]);
+    expect(describe((doc) => (doc.modals = []))).toEqual([{ lines: ["Modal Pre-order removed"] }]);
   });
 });

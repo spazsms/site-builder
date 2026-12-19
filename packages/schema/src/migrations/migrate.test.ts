@@ -40,8 +40,14 @@ describe("migrate", () => {
     v1.assets.ast_kestrel = { ...v1.assets.ast_kestrel, bytes: 175432 };
 
     const doc = migrate(v1);
-    expect(doc.schemaVersion).toBe(2);
+    expect(doc.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(doc.assets.ast_kestrel).toMatchObject({ bytes: 175432, originalBytes: 175432 });
     expect(Object.values(doc.assets).every((a) => a.originalBytes === a.bytes)).toBe(true);
+  });
+
+  it("2 to 3: a document gains an empty list of modals and is otherwise equal", () => {
+    const v2 = { ...structuredClone(demo), schemaVersion: 2 };
+    delete (v2 as { modals?: unknown }).modals;
+    expect(migrate(v2)).toEqual({ ...v2, schemaVersion: 3, modals: [] });
   });
 });

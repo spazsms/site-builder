@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { canvasSite, shape, textItem } from "../testing/canvas";
 import { diffSites, SiteDocumentSchema, type SiteDocument } from "./index";
 
 const demo = SiteDocumentSchema.parse(
@@ -119,5 +120,83 @@ describe("diffSites", () => {
       removed: [firstId],
       changed: [secondId],
     });
+  });
+});
+
+describe("diffSites on canvas pages", () => {
+  const compare = (change: (doc: SiteDocument) => void) => {
+    const draft = canvasSite();
+    change(draft);
+    return diffSites(canvasSite(), draft);
+  };
+  const shapes = (doc: SiteDocument) => home(doc).canvas!.shapes;
+  const none = { added: [], removed: [], changed: [], moved: [] };
+  const headline = { id: "headline", name: "headline" };
+
+  it("reports a shape that moved as moved only", () => {
+    const diff = compare((doc) => (shapes(doc)[0]!.x += 24));
+    expect(diff.empty).toBe(false);
+    expect(diff.pages.changed[0]).toMatchObject({
+      size: false,
+      shapes: { ...none, moved: [headline] },
+    });
+  });
+
+  it("reports a shape brought to the front once, and not the shapes it passed", () => {
+    const diff = compare((doc) => {
+      const [first] = shapes(doc).splice(0, 1);
+      first!.x += 24;
+      shapes(doc).push(first!);
+    });
+    expect(diff.pages.changed[0]!.shapes).toEqual({ ...none, moved: [headline] });
+  });
+
+  it("reports shapes added, removed and changed", () => {
+    const diff = compare((doc) => {
+      shapes(doc)[0]!.items[0] = textItem("title", "Loud enough to find.");
+      shapes(doc).splice(1, 1);
+      shapes(doc).push(shape("new", []));
+    });
+    expect(diff.pages.changed[0]!.shapes).toEqual({
+      added: [{ id: "new", name: "new" }],
+      removed: [{ id: "photo", name: "photo" }],
+      changed: [headline],
+      moved: [],
+    });
+  });
+
+  it("reports the size of a page", () => {
+    const diff = compare((doc) => (home(doc).canvas!.w = 1440));
+    expect(diff.pages.changed[0]).toMatchObject({ size: true, shapes: none });
+  });
+
+  it("reports modals added, removed, renamed and changed inside", () => {
+    const copied = compare((doc) => {
+      const copy = structuredClone(doc.modals[0]!);
+      doc.modals = [{ ...copy, id: "other", name: "Other" }];
+    });
+    expect(copied.empty).toBe(false);
+    expect(copied.modals).toEqual({
+      added: [{ id: "other", name: "Other" }],
+      removed: [{ id: "preorder", name: "Pre-order" }],
+      changed: [],
+    });
+    const inside = compare((doc) => {
+      doc.modals[0]!.name = "Order";
+      doc.modals[0]!.frame.shapes[0]!.y += 24;
+    });
+    expect(inside.modals.changed).toEqual([
+      {
+        id: "preorder",
+        name: "Order",
+        oldName: "Pre-order",
+        size: false,
+        shapes: { ...none, moved: [{ id: "signup", name: "signup" }] },
+      },
+    ]);
+  });
+
+  it("finds nothing when the sites are equal", () => {
+    expect(compare(() => {}).empty).toBe(true);
   });
 });

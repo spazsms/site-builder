@@ -1,3 +1,4 @@
+import type { Frame, Modal, Shape } from "./canvas";
 import type { Page, Section, SiteDocument } from "./site-document";
 
 export interface SectionRef {
@@ -10,7 +11,30 @@ export interface PageRef {
   path: string;
 }
 
-export interface PageChange extends PageRef {
+export interface ShapeRef {
+  id: string;
+  name: string;
+}
+
+export interface FrameChange {
+  /** Width or height. */
+  size: boolean;
+  shapes: {
+    added: ShapeRef[];
+    removed: ShapeRef[];
+    /** Anything but its place differs, its items included. */
+    changed: ShapeRef[];
+    /** In another place on the page, or in front of or behind other shapes. */
+    moved: ShapeRef[];
+  };
+}
+
+export interface ModalChange extends ShapeRef, FrameChange {
+  /** The name the modal had when published, when it changed. */
+  oldName?: string;
+}
+
+export interface PageChange extends PageRef, FrameChange {
   /** The path the page had when published, when it changed. */
   oldPath?: string;
   seo: boolean;
@@ -31,6 +55,7 @@ export interface SiteDiff {
   site: boolean;
   theme: boolean;
   pages: { added: PageRef[]; removed: PageRef[]; changed: PageChange[]; moved: PageRef[] };
+  modals: { added: ShapeRef[]; removed: ShapeRef[]; changed: ModalChange[] };
   /** Asset ids. */
   assets: { added: string[]; removed: string[]; changed: string[] };
 }
@@ -53,6 +78,18 @@ export function diffSites(published: SiteDocument | null, draft: SiteDocument): 
     }),
     moved: moved(oldPages, draft.pages).map(pageRef),
   };
+  const oldModals = published?.modals ?? [];
+  const oldModalById = new Map(oldModals.map((modal) => [modal.id, modal]));
+  const newModalIds = new Set(draft.modals.map((modal) => modal.id));
+  const modals: SiteDiff["modals"] = {
+    added: draft.modals.filter((modal) => !oldModalById.has(modal.id)).map(shapeRef),
+    removed: oldModals.filter((modal) => !newModalIds.has(modal.id)).map(shapeRef),
+    changed: draft.modals.flatMap((modal) => {
+      const old = oldModalById.get(modal.id);
+      const change = old && diffModal(old, modal);
+      return change ? [change] : [];
+    }),
+  };
   const oldAssets = published?.assets ?? {};
   const assets: SiteDiff["assets"] = {
     added: Object.keys(draft.assets).filter((id) => !(id in oldAssets)),
@@ -66,12 +103,8 @@ export function diffSites(published: SiteDocument | null, draft: SiteDocument): 
     published.site.name !== draft.site.name ||
     published.site.locale !== draft.site.locale;
   const theme = !published || !equal(published.theme, draft.theme);
-  const empty =
-    !site &&
-    !theme &&
-    Object.values(pages).every((list) => list.length === 0) &&
-    Object.values(assets).every((list) => list.length === 0);
-  return { empty, site, theme, pages, assets };
+  const empty = !site && !theme && noneIn(pages) && noneIn(modals) && noneIn(assets);
+  return { empty, site, theme, pages, modals, assets };
 }
 
 function diffPage(old: Page, page: Page): PageChange | null {
@@ -90,10 +123,45 @@ function diffPage(old: Page, page: Page): PageChange | null {
   };
   const seo = !equal(old.seo, page.seo);
   const pathChanged = old.path !== page.path;
-  if (!seo && !pathChanged && Object.values(sections).every((list) => list.length === 0)) {
+  const frame = diffFrame(old.canvas, page.canvas);
+  if (!seo && !pathChanged && noneIn(sections) && !frame.size && noneIn(frame.shapes)) {
     return null;
   }
-  return { ...pageRef(page), ...(pathChanged && { oldPath: old.path }), seo, sections };
+  return { ...pageRef(page), ...(pathChanged && { oldPath: old.path }), seo, sections, ...frame };
+}
+
+function diffModal(old: Modal, modal: Modal): ModalChange | null {
+  const frame = diffFrame(old.frame, modal.frame);
+  const renamed = old.name !== modal.name;
+  if (!renamed && !frame.size && noneIn(frame.shapes)) return null;
+  return { ...shapeRef(modal), ...(renamed && { oldName: old.name }), ...frame };
+}
+
+function diffFrame(old: Frame | undefined, frame: Frame | undefined): FrameChange {
+  const before = old?.shapes ?? [];
+  const after = frame?.shapes ?? [];
+  const oldById = new Map(before.map((shape) => [shape.id, shape]));
+  const newIds = new Set(after.map((shape) => shape.id));
+  const reordered = new Set(moved(before, after));
+  return {
+    size: old?.w !== frame?.w || old?.h !== frame?.h,
+    shapes: {
+      added: after.filter((s) => !oldById.has(s.id)).map(shapeRef),
+      removed: before.filter((s) => !newIds.has(s.id)).map(shapeRef),
+      changed: after
+        .filter((s) => {
+          const was = oldById.get(s.id);
+          return was && !equal({ ...was, x: s.x, y: s.y }, s);
+        })
+        .map(shapeRef),
+      moved: after
+        .filter((s) => {
+          const was = oldById.get(s.id);
+          return was && (was.x !== s.x || was.y !== s.y || reordered.has(s));
+        })
+        .map(shapeRef),
+    },
+  };
 }
 
 /**
@@ -142,5 +210,8 @@ function equal(a: unknown, b: unknown): boolean {
   );
 }
 
+const noneIn = (lists: object) =>
+  Object.values(lists).every((list: unknown[]) => list.length === 0);
+const shapeRef = ({ id, name }: Shape | Modal): ShapeRef => ({ id, name });
 const pageRef = (page: Page): PageRef => ({ id: page.id, path: page.path });
 const sectionRef = (section: Section): SectionRef => ({ id: section.id, type: section.type });
