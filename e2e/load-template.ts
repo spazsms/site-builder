@@ -44,7 +44,7 @@ async function upload(provider: SiteDataProvider, siteId: string, url: string) {
  * Loads `templates/<template>.json` into the draft of `siteId`. Each asset file (and a model's
  * poster) goes through `createUpload`, `sendUpload` and `completeUpload`, so the backend's checks
  * and the asset pipeline run, and the document points at the stored files. A draft that already has
- * sections or assets is left alone unless `force` is set.
+ * sections, shapes, modals or assets is left alone unless `force` is set.
  */
 export async function loadTemplate(
   provider: SiteDataProvider,
@@ -54,7 +54,8 @@ export async function loadTemplate(
   const { doc: current, etag } = await provider.getDraft(siteId);
   const used =
     Object.keys(current.assets).length > 0 ||
-    current.pages.some((page) => page.sections.length > 0);
+    current.modals.length > 0 ||
+    current.pages.some((page) => page.sections.length > 0 || (page.canvas?.shapes.length ?? 0) > 0);
   if (used && !force) {
     throw new TemplateError(
       `The draft of ${siteId} is not empty. Pass --force to replace it with ${template}.`,

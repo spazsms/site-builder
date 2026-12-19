@@ -1,6 +1,6 @@
 import { blockLabels } from "@site-builder/blocks";
 import { diffSites } from "@site-builder/schema";
-import type { SectionRef, SiteDiff } from "@site-builder/schema";
+import type { FrameChange, SectionRef, ShapeRef, SiteDiff } from "@site-builder/schema";
 import { useDraft, usePublish, usePublished } from "@site-builder/sdk/react";
 import { Button } from "@site-builder/ui/components/button";
 import {
@@ -17,12 +17,28 @@ import { useEffect, useEffectEvent, useId, useState } from "react";
 import { describeError } from "../lib/errors";
 import type { FlushResult } from "../lib/use-autosave";
 
-const names = (sections: SectionRef[]) =>
-  sections.map((s) => blockLabels[s.type] ?? s.type).join(", ");
+const names = (parts: (SectionRef | ShapeRef)[]) =>
+  parts
+    .map((part) =>
+      "type" in part ? (blockLabels[part.type] ?? part.type) : part.name || "Unnamed shape",
+    )
+    .join(", ");
+const modalName = (name: string) => `Modal ${name || "without a name"}`;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** One line per change, grouped by page, in words an editor uses. */
-export function describeDiff(diff: SiteDiff): { page?: string; lines: string[] }[] {
+function partLines(parts: FrameChange["shapes"] | SiteDiff["pages"]["changed"][0]["sections"]) {
+  const { added, removed, changed, moved } = parts;
+  return [
+    changed.length > 0 && `Changed: ${names(changed)}`,
+    added.length > 0 && `Added: ${names(added)}`,
+    removed.length > 0 && `Removed: ${names(removed)}`,
+    moved.length > 0 && `Moved: ${names(moved)}`,
+  ];
+}
+const isLine = (line: string | false | undefined): line is string => !!line;
+
+/** One line per change, grouped by page and modal, in words an editor uses. */
+export function describeDiff(diff: SiteDiff): { title?: string; lines: string[] }[] {
   const site: string[] = [];
   if (diff.site) site.push("Site name or language");
   if (diff.theme) site.push("Theme");
@@ -40,18 +56,30 @@ export function describeDiff(diff: SiteDiff): { page?: string; lines: string[] }
     ...diff.pages.removed.map((p) => `Page ${p.path} removed`),
     ...diff.pages.moved.map((p) => `Page ${p.path} moved in the page order`),
   ];
-  const groups: { page?: string; lines: string[] }[] = [{ lines: [...site, ...pages, ...media] }];
+  const modals = [
+    ...diff.modals.added.map((m) => `${modalName(m.name)} added`),
+    ...diff.modals.removed.map((m) => `${modalName(m.name)} removed`),
+  ];
+  const groups: { title?: string; lines: string[] }[] = [
+    { lines: [...site, ...pages, ...modals, ...media] },
+  ];
   for (const page of diff.pages.changed) {
-    const { added, removed, changed, moved } = page.sections;
     const lines = [
       page.oldPath && `Path changed from ${page.oldPath}`,
       page.seo && "SEO title or description",
-      changed.length > 0 && `Changed: ${names(changed)}`,
-      added.length > 0 && `Added: ${names(added)}`,
-      removed.length > 0 && `Removed: ${names(removed)}`,
-      moved.length > 0 && `Moved: ${names(moved)}`,
-    ].filter((line): line is string => !!line);
-    groups.push({ page: page.path === "/" ? "Home" : page.path, lines });
+      page.size && "Page size",
+      ...partLines(page.sections),
+      ...partLines(page.shapes),
+    ].filter(isLine);
+    groups.push({ title: `Page ${page.path === "/" ? "Home" : page.path}`, lines });
+  }
+  for (const modal of diff.modals.changed) {
+    const lines = [
+      modal.oldName !== undefined && `Name changed from ${modal.oldName || "no name"}`,
+      modal.size && "Modal size",
+      ...partLines(modal.shapes),
+    ].filter(isLine);
+    groups.push({ title: modalName(modal.name), lines });
   }
   return groups.filter((group) => group.lines.length > 0);
 }
@@ -183,12 +211,12 @@ function PublishBody({
             Changes going live
           </h3>
           <ul className="grid max-h-64 gap-2 overflow-y-auto">
-            {describeDiff(diff).map((group) => (
-              <li key={group.page ?? ""}>
-                {group.page && <span className="font-medium">Page {group.page}</span>}
-                <ul className={group.page ? "ml-4 list-disc" : "list-disc pl-4"}>
-                  {group.lines.map((line) => (
-                    <li key={line}>{line}</li>
+            {describeDiff(diff).map((group, index) => (
+              <li key={index}>
+                {group.title && <span className="font-medium">{group.title}</span>}
+                <ul className={group.title ? "ml-4 list-disc" : "list-disc pl-4"}>
+                  {group.lines.map((line, at) => (
+                    <li key={at}>{line}</li>
                   ))}
                 </ul>
               </li>

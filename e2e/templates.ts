@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { runnerImport } from "vite";
 import { z } from "zod";
+import { imageItem, shape, textItem } from "../packages/schema/testing/canvas.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 /** The backends hold one site, `site_blank`, so every template is published under that id. */
@@ -101,6 +102,22 @@ export async function publishJsonFile(
     etag,
   );
   await provider.publish(SITE, "e2e export");
+}
+
+/** Text of a draft shape, which no exported file may hold (see `withDraft`). */
+export const DRAFT_TEXT = "SECRET-DRAFT";
+export const DRAFT_ASSET = "ast_secret_draft";
+
+/** The document with a shape and an image that the studio keeps beside a modal, as a draft. */
+export function withDraft<T extends TemplateDocument>(doc: T): T {
+  const items = [textItem("draft_text", DRAFT_TEXT), imageItem("draft_image", DRAFT_ASSET)];
+  const shapes = [shape("draft", items, { name: DRAFT_TEXT, x: 2000 })];
+  const file = { kind: "image", url: "/assets/parallax-far.svg", bytes: 1, originalBytes: 1 };
+  return {
+    ...doc,
+    modals: [{ id: "modal", name: "Modal", frame: { w: 480, h: 360, shapes } }],
+    assets: { ...doc.assets, [DRAFT_ASSET]: file },
+  };
 }
 
 /** Runs a command at the repo root with the shell's output; returns its exit status. */

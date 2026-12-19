@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "site": {
     "id": "site_halo",
     "workspaceId": "ws_1",
@@ -252,6 +252,7 @@
       ]
     }
   ],
+  "modals": [],
   "assets": {
     "ast_halo": {
       "kind": "model",

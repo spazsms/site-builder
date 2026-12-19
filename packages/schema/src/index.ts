@@ -1,9 +1,19 @@
 import { z } from "zod";
 import { SiteDocumentSchema } from "./site-document";
 
+export * from "./canvas";
 export * from "./site-document";
 export { diffSites } from "./diff";
-export type { PageChange, PageRef, SectionRef, SiteDiff } from "./diff";
+export type {
+  FrameChange,
+  ModalChange,
+  PageChange,
+  PageRef,
+  SectionRef,
+  ShapeRef,
+  SiteDiff,
+} from "./diff";
+export { liveSite } from "./live-site";
 export { migrate, MIGRATIONS } from "./migrations";
 
 /** JSON Schema of the site document, for the OpenAPI contract and non-JS backends. */

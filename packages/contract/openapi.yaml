@@ -506,7 +506,7 @@ components:
         schemaVersion:
           type: number
           enum:
-            - 2
+            - 3
         site:
           type: object
           properties:
@@ -538,13 +538,13 @@ components:
               properties:
                 bg:
                   type: string
-                  pattern: ^#[0-9a-f]{6}$
+                  pattern: ^#[0-9a-fA-F]{6}$
                 ink:
                   type: string
-                  pattern: ^#[0-9a-f]{6}$
+                  pattern: ^#[0-9a-fA-F]{6}$
                 accent:
                   type: string
-                  pattern: ^#[0-9a-f]{6}$
+                  pattern: ^#[0-9a-fA-F]{6}$
               required:
                 - bg
                 - ink
@@ -626,11 +626,1905 @@ components:
                     - type
                     - props
                   additionalProperties: false
+              canvas:
+                type: object
+                properties:
+                  w:
+                    type: number
+                    minimum: 1
+                    maximum: 20000
+                  h:
+                    type: number
+                    minimum: 1
+                    maximum: 20000
+                  shapes:
+                    maxItems: 200
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^[A-Za-z0-9_-]{1,100}$
+                        x:
+                          type: number
+                          minimum: -20000
+                          maximum: 20000
+                        y:
+                          type: number
+                          minimum: -20000
+                          maximum: 20000
+                        w:
+                          type: number
+                          minimum: 1
+                          maximum: 20000
+                        h:
+                          type: number
+                          minimum: 1
+                          maximum: 20000
+                        type:
+                          type: string
+                          enum:
+                            - rect
+                            - sphere
+                            - free
+                            - sketch
+                            - loose
+                        name:
+                          type: string
+                          maxLength: 200
+                        pinned:
+                          type: boolean
+                        fill:
+                          nullable: true
+                          anyOf:
+                            - type: string
+                              pattern: ^#[0-9a-fA-F]{6}$
+                            - type: string
+                              enum:
+                                - match
+                        points:
+                          maxItems: 200
+                          type: array
+                          items:
+                            type: array
+                            items:
+                              anyOf:
+                                - type: number
+                                  minimum: 0
+                                  maximum: 1
+                                - type: number
+                                  minimum: 0
+                                  maximum: 1
+                            minItems: 2
+                            maxItems: 2
+                        items:
+                          maxItems: 100
+                          type: array
+                          items:
+                            oneOf:
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - text
+                                  role:
+                                    type: string
+                                    enum:
+                                      - title
+                                      - subtitle
+                                      - body
+                                  text:
+                                    type: string
+                                    maxLength: 10000
+                                  font:
+                                    nullable: true
+                                    type: string
+                                    enum:
+                                      - Geist
+                                      - Unbounded
+                                      - Funnel Display
+                                      - Fraunces
+                                      - Caveat
+                                      - JetBrains Mono
+                                  size:
+                                    type: number
+                                    minimum: 8
+                                    maximum: 200
+                                  color:
+                                    nullable: true
+                                    type: string
+                                    pattern: ^#[0-9a-fA-F]{6}$
+                                  align:
+                                    type: string
+                                    enum:
+                                      - left
+                                      - center
+                                      - right
+                                  wrap:
+                                    type: boolean
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - role
+                                  - text
+                                  - font
+                                  - size
+                                  - color
+                                  - align
+                                  - wrap
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - button
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  look:
+                                    type: string
+                                    enum:
+                                      - filled
+                                      - outline
+                                      - link
+                                  size:
+                                    type: string
+                                    enum:
+                                      - s
+                                      - m
+                                      - l
+                                  bg:
+                                    nullable: true
+                                    type: string
+                                    pattern: ^#[0-9a-fA-F]{6}$
+                                  fg:
+                                    nullable: true
+                                    type: string
+                                    pattern: ^#[0-9a-fA-F]{6}$
+                                  radius:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 28
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - label
+                                  - look
+                                  - size
+                                  - bg
+                                  - fg
+                                  - radius
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - image
+                                      - gif
+                                  assetId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  alt:
+                                    type: string
+                                    maxLength: 1000
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - assetId
+                                  - alt
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - video
+                                      - pdf
+                                  assetId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - assetId
+                                  - label
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - object
+                                  assetId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  posterId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  mode:
+                                    type: string
+                                    enum:
+                                      - turn
+                                      - parts
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - assetId
+                                  - posterId
+                                  - label
+                                  - mode
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - slider
+                                  objectId:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - objectId
+                                  - label
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - swatches
+                                  objectId:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  colors:
+                                    maxItems: 20
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        name:
+                                          type: string
+                                          maxLength: 200
+                                        hex:
+                                          type: string
+                                          pattern: ^#[0-9a-fA-F]{6}$
+                                      required:
+                                        - name
+                                        - hex
+                                      additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - objectId
+                                  - colors
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - field
+                                  name:
+                                    type: string
+                                    pattern: ^[A-Za-z][A-Za-z0-9_-]{0,63}$
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  input:
+                                    type: string
+                                    enum:
+                                      - email
+                                      - text
+                                  required:
+                                    type: boolean
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - name
+                                  - label
+                                  - input
+                                  - required
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - track
+                                      - stack
+                                  panels:
+                                    maxItems: 20
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        id:
+                                          type: string
+                                          pattern: ^[A-Za-z0-9_-]{1,100}$
+                                        heading:
+                                          type: string
+                                          maxLength: 200
+                                        text:
+                                          type: string
+                                          maxLength: 10000
+                                        assetId:
+                                          nullable: true
+                                          type: string
+                                          minLength: 1
+                                          maxLength: 100
+                                        bg:
+                                          type: string
+                                          pattern: ^#[0-9a-fA-F]{6}$
+                                        fg:
+                                          type: string
+                                          pattern: ^#[0-9a-fA-F]{6}$
+                                      required:
+                                        - id
+                                        - heading
+                                        - text
+                                        - assetId
+                                        - bg
+                                        - fg
+                                      additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - panels
+                                additionalProperties: false
+                      required:
+                        - id
+                        - x
+                        - y
+                        - w
+                        - h
+                        - type
+                        - name
+                        - pinned
+                        - fill
+                        - points
+                        - items
+                      additionalProperties: false
+                required:
+                  - w
+                  - h
+                  - shapes
+                additionalProperties: false
             required:
               - id
               - path
               - seo
               - sections
+            additionalProperties: false
+        modals:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[A-Za-z0-9_-]{1,100}$
+              name:
+                type: string
+                maxLength: 200
+              frame:
+                type: object
+                properties:
+                  w:
+                    type: number
+                    minimum: 1
+                    maximum: 20000
+                  h:
+                    type: number
+                    minimum: 1
+                    maximum: 20000
+                  shapes:
+                    maxItems: 200
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^[A-Za-z0-9_-]{1,100}$
+                        x:
+                          type: number
+                          minimum: -20000
+                          maximum: 20000
+                        y:
+                          type: number
+                          minimum: -20000
+                          maximum: 20000
+                        w:
+                          type: number
+                          minimum: 1
+                          maximum: 20000
+                        h:
+                          type: number
+                          minimum: 1
+                          maximum: 20000
+                        type:
+                          type: string
+                          enum:
+                            - rect
+                            - sphere
+                            - free
+                            - sketch
+                            - loose
+                        name:
+                          type: string
+                          maxLength: 200
+                        pinned:
+                          type: boolean
+                        fill:
+                          nullable: true
+                          anyOf:
+                            - type: string
+                              pattern: ^#[0-9a-fA-F]{6}$
+                            - type: string
+                              enum:
+                                - match
+                        points:
+                          maxItems: 200
+                          type: array
+                          items:
+                            type: array
+                            items:
+                              anyOf:
+                                - type: number
+                                  minimum: 0
+                                  maximum: 1
+                                - type: number
+                                  minimum: 0
+                                  maximum: 1
+                            minItems: 2
+                            maxItems: 2
+                        items:
+                          maxItems: 100
+                          type: array
+                          items:
+                            oneOf:
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - text
+                                  role:
+                                    type: string
+                                    enum:
+                                      - title
+                                      - subtitle
+                                      - body
+                                  text:
+                                    type: string
+                                    maxLength: 10000
+                                  font:
+                                    nullable: true
+                                    type: string
+                                    enum:
+                                      - Geist
+                                      - Unbounded
+                                      - Funnel Display
+                                      - Fraunces
+                                      - Caveat
+                                      - JetBrains Mono
+                                  size:
+                                    type: number
+                                    minimum: 8
+                                    maximum: 200
+                                  color:
+                                    nullable: true
+                                    type: string
+                                    pattern: ^#[0-9a-fA-F]{6}$
+                                  align:
+                                    type: string
+                                    enum:
+                                      - left
+                                      - center
+                                      - right
+                                  wrap:
+                                    type: boolean
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - role
+                                  - text
+                                  - font
+                                  - size
+                                  - color
+                                  - align
+                                  - wrap
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - button
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  look:
+                                    type: string
+                                    enum:
+                                      - filled
+                                      - outline
+                                      - link
+                                  size:
+                                    type: string
+                                    enum:
+                                      - s
+                                      - m
+                                      - l
+                                  bg:
+                                    nullable: true
+                                    type: string
+                                    pattern: ^#[0-9a-fA-F]{6}$
+                                  fg:
+                                    nullable: true
+                                    type: string
+                                    pattern: ^#[0-9a-fA-F]{6}$
+                                  radius:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 28
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - label
+                                  - look
+                                  - size
+                                  - bg
+                                  - fg
+                                  - radius
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - image
+                                      - gif
+                                  assetId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  alt:
+                                    type: string
+                                    maxLength: 1000
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - assetId
+                                  - alt
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - video
+                                      - pdf
+                                  assetId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  action:
+                                    oneOf:
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - none
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - page
+                                          pageId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - pageId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - modal
+                                          modalId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - modalId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - link
+                                          href:
+                                            type: string
+                                            maxLength: 2048
+                                            pattern: ^(https?:\/\/|\/(?!\/)|mailto:|tel:)
+                                        required:
+                                          - type
+                                          - href
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - shape
+                                          shapeId:
+                                            type: string
+                                            minLength: 1
+                                            maxLength: 100
+                                        required:
+                                          - type
+                                          - shapeId
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - form
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                      - type: object
+                                        properties:
+                                          type:
+                                            type: string
+                                            enum:
+                                              - close
+                                        required:
+                                          - type
+                                        additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - assetId
+                                  - label
+                                  - action
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - object
+                                  assetId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  posterId:
+                                    nullable: true
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  mode:
+                                    type: string
+                                    enum:
+                                      - turn
+                                      - parts
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - assetId
+                                  - posterId
+                                  - label
+                                  - mode
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - slider
+                                  objectId:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - objectId
+                                  - label
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - swatches
+                                  objectId:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  colors:
+                                    maxItems: 20
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        name:
+                                          type: string
+                                          maxLength: 200
+                                        hex:
+                                          type: string
+                                          pattern: ^#[0-9a-fA-F]{6}$
+                                      required:
+                                        - name
+                                        - hex
+                                      additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - objectId
+                                  - colors
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - field
+                                  name:
+                                    type: string
+                                    pattern: ^[A-Za-z][A-Za-z0-9_-]{0,63}$
+                                  label:
+                                    type: string
+                                    maxLength: 200
+                                  input:
+                                    type: string
+                                    enum:
+                                      - email
+                                      - text
+                                  required:
+                                    type: boolean
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - name
+                                  - label
+                                  - input
+                                  - required
+                                additionalProperties: false
+                              - type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    pattern: ^[A-Za-z0-9_-]{1,100}$
+                                  x:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  y:
+                                    type: number
+                                    minimum: -20000
+                                    maximum: 20000
+                                  w:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  h:
+                                    type: number
+                                    minimum: 1
+                                    maximum: 20000
+                                  type:
+                                    type: string
+                                    enum:
+                                      - track
+                                      - stack
+                                  panels:
+                                    maxItems: 20
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        id:
+                                          type: string
+                                          pattern: ^[A-Za-z0-9_-]{1,100}$
+                                        heading:
+                                          type: string
+                                          maxLength: 200
+                                        text:
+                                          type: string
+                                          maxLength: 10000
+                                        assetId:
+                                          nullable: true
+                                          type: string
+                                          minLength: 1
+                                          maxLength: 100
+                                        bg:
+                                          type: string
+                                          pattern: ^#[0-9a-fA-F]{6}$
+                                        fg:
+                                          type: string
+                                          pattern: ^#[0-9a-fA-F]{6}$
+                                      required:
+                                        - id
+                                        - heading
+                                        - text
+                                        - assetId
+                                        - bg
+                                        - fg
+                                      additionalProperties: false
+                                required:
+                                  - id
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                                  - type
+                                  - panels
+                                additionalProperties: false
+                      required:
+                        - id
+                        - x
+                        - y
+                        - w
+                        - h
+                        - type
+                        - name
+                        - pinned
+                        - fill
+                        - points
+                        - items
+                      additionalProperties: false
+                required:
+                  - w
+                  - h
+                  - shapes
+                additionalProperties: false
+            required:
+              - id
+              - name
+              - frame
             additionalProperties: false
         assets:
           type: object
@@ -644,6 +2538,8 @@ components:
                   - image
                   - video
                   - lottie
+                  - gif
+                  - pdf
               url:
                 type: string
                 pattern: ^(https?:\/\/|\/(?!\/))
@@ -671,6 +2567,7 @@ components:
         - site
         - theme
         - pages
+        - modals
         - assets
       additionalProperties: false
     Member:

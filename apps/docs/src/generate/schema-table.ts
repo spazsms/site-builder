@@ -4,8 +4,11 @@ export interface JsonSchema {
   properties?: Record<string, JsonSchema>;
   required?: string[];
   items?: JsonSchema;
+  prefixItems?: JsonSchema[];
   additionalProperties?: JsonSchema | boolean;
   anyOf?: JsonSchema[];
+  /** A discriminated union: each member has a `type` of its own. */
+  oneOf?: JsonSchema[];
   enum?: unknown[];
   const?: unknown;
   default?: unknown;
@@ -35,6 +38,8 @@ export function typeOf(s: JsonSchema): string {
   if (s.const !== undefined) return JSON.stringify(s.const) + orNull;
   if (s.enum) return s.enum.map((v) => JSON.stringify(v)).join(" | ") + orNull;
   if (s.anyOf) return s.anyOf.map(typeOf).join(" | ") + orNull;
+  if (s.oneOf) return `object${orNull}`;
+  if (s.prefixItems) return `[${s.prefixItems.map(typeOf).join(", ")}]${orNull}`;
   if (s.type === "array") return `${s.items ? typeOf(s.items) : "unknown"}[]${orNull}`;
   if (s.type === "object" && !s.properties) {
     const value =
@@ -68,11 +73,18 @@ function valueOf(value: unknown): string {
   return text.length > 60 ? `${text.slice(0, 57)}...` : text;
 }
 
-/** One row per field, nested fields as `parent.child`, list entries as `parent[].child`. */
+/**
+ * One row per field, nested fields as `parent.child`, list entries as `parent[].child`, and the
+ * fields of one member of a union as `parent<type>.child`.
+ */
 export function fieldTable(schema: JsonSchema, notes: FieldNotes = {}): string {
   const rows: string[] = [];
   const walk = (node: JsonSchema, path: string) => {
     if (node.type === "array" && node.items) walk(node.items, `${path}[]`);
+    for (const member of node.oneOf ?? []) {
+      const type = member.properties?.type;
+      walk(member, `${path}<${(type?.enum ?? [type?.const]).join(" or ")}>`);
+    }
     if (typeof node.additionalProperties === "object")
       walk(node.additionalProperties, `${path}.{key}`);
     for (const [name, child] of Object.entries(node.properties ?? {})) {

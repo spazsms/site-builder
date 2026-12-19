@@ -1,25 +1,16 @@
 import { z } from "zod";
+import { FrameSchema, ModalSchema, type Frame } from "./canvas";
+import { hexColor, id, LinkUrlSchema, MAX_PROP_TEXT, SafeUrlSchema } from "./primitives";
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export {
+  LINK_PATTERN,
+  LinkUrlSchema,
+  MAX_LINK_LENGTH,
+  MAX_PROP_TEXT,
+  SafeUrlSchema,
+} from "./primitives";
 
-const id = z.string().min(1).max(100);
-const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Expected a hex colour like #ff4a3d");
-// Only http(s) or root-relative URLs, so a document can never smuggle in javascript: or data: URLs.
-export const SafeUrlSchema = z
-  .string()
-  .regex(/^(https?:\/\/|\/(?!\/))/, "Expected an http(s) or root-relative URL");
-
-/** What a link may start with: http(s), mail, phone or a path on the site (not `//host`). */
-export const LINK_PATTERN = /^(https?:\/\/|\/(?!\/)|mailto:|tel:)/;
-export const MAX_LINK_LENGTH = 2048;
-/** The longest text a block prop may hold; the longest limit any block sets is 3600. */
-export const MAX_PROP_TEXT = 10_000;
-
-/** A link address: never `javascript:`, `data:` or any scheme not listed above. */
-export const LinkUrlSchema = z
-  .string()
-  .max(MAX_LINK_LENGTH)
-  .regex(LINK_PATTERN, "Expected an http(s), mailto or tel link, or a path such as /specs");
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export const ThemeSchema = z.object({
   colors: z.object({ bg: hexColor, ink: hexColor, accent: hexColor }),
@@ -40,10 +31,12 @@ export const PageSchema = z.object({
   path: z.string().regex(/^\/([a-z0-9-]+(\/[a-z0-9-]+)*)?$/, "Expected a path like / or /specs"),
   seo: z.object({ title: z.string().min(1).max(70), description: z.string().max(160) }),
   sections: z.array(SectionSchema),
+  /** Set on a canvas page, whose `sections` is then empty. */
+  canvas: FrameSchema.optional(),
 });
 
 export const AssetSchema = z.object({
-  kind: z.enum(["model", "image", "video", "lottie"]),
+  kind: z.enum(["model", "image", "video", "lottie", "gif", "pdf"]),
   url: SafeUrlSchema,
   poster: SafeUrlSchema.optional(),
   /** Size of the stored file. The size as uploaded is `originalBytes`; the two differ when the asset pipeline compressed it. */
@@ -58,18 +51,20 @@ export const SiteDocumentSchema = z
     site: z.object({ id, workspaceId: id, name: z.string().min(1), locale: z.string().min(2) }),
     theme: ThemeSchema,
     pages: z.array(PageSchema).min(1),
+    modals: z.array(ModalSchema),
     assets: z.record(id, AssetSchema),
   })
   .superRefine((doc, ctx) => {
     // The server only knows the document's shape, not each block's props, so what a hostile editor
-    // could do with a prop is checked here: every `href` is a safe link, no text is huge.
-    const checkProps = (value: unknown, at: (string | number)[]) => {
+    // could do with a prop is checked here, over the whole document as the database does it: every
+    // `href` is a safe link, no text is huge.
+    const checkTexts = (value: unknown, at: (string | number)[]) => {
       if (typeof value === "string") {
         if (value.length > MAX_PROP_TEXT) {
           ctx.addIssue({ code: "custom", message: "Text is too long", path: at });
         }
       } else if (Array.isArray(value)) {
-        value.forEach((item, i) => checkProps(item, [...at, i]));
+        value.forEach((item, i) => checkTexts(item, [...at, i]));
       } else if (value && typeof value === "object") {
         for (const [key, item] of Object.entries(value)) {
           if (
@@ -78,10 +73,11 @@ export const SiteDocumentSchema = z
             !LinkUrlSchema.safeParse(item).success
           ) {
             ctx.addIssue({ code: "custom", message: "Unsafe link address", path: [...at, key] });
-          } else checkProps(item, [...at, key]);
+          } else checkTexts(item, [...at, key]);
         }
       }
     };
+    checkTexts(doc, []);
     const paths = new Set<string>();
     const sectionIds = new Set<string>();
     doc.pages.forEach((page, p) => {
@@ -94,7 +90,6 @@ export const SiteDocumentSchema = z
       }
       paths.add(page.path);
       page.sections.forEach((section, s) => {
-        checkProps(section.props, ["pages", p, "sections", s, "props"]);
         if (sectionIds.has(section.id)) {
           ctx.addIssue({
             code: "custom",
@@ -104,6 +99,46 @@ export const SiteDocumentSchema = z
         }
         sectionIds.add(section.id);
       });
+      if (page.canvas && page.sections.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "A canvas page has no sections",
+          path: ["pages", p, "sections"],
+        });
+      }
+    });
+
+    // One set for the whole document, so an action or a slider can name its target by id alone.
+    // A target that does not exist is fine: deleting it must not block saving.
+    const canvasIds = new Set<string>();
+    const checkId = (value: string, path: (string | number)[]) => {
+      if (canvasIds.has(value)) {
+        ctx.addIssue({ code: "custom", message: `Duplicate canvas id ${value}`, path });
+      }
+      canvasIds.add(value);
+    };
+    const checkFrame = (frame: Frame, at: (string | number)[], inModal: boolean) => {
+      frame.shapes.forEach((shape, s) => {
+        checkId(shape.id, [...at, "shapes", s, "id"]);
+        shape.items.forEach((item, i) => {
+          const itemAt = [...at, "shapes", s, "items", i];
+          checkId(item.id, [...itemAt, "id"]);
+          if (!inModal && "action" in item && item.action.type === "close") {
+            ctx.addIssue({
+              code: "custom",
+              message: "Only an item in a modal can close it",
+              path: [...itemAt, "action"],
+            });
+          }
+        });
+      });
+    };
+    doc.pages.forEach((page, p) => {
+      if (page.canvas) checkFrame(page.canvas, ["pages", p, "canvas"], false);
+    });
+    doc.modals.forEach((modal, m) => {
+      checkId(modal.id, ["modals", m, "id"]);
+      checkFrame(modal.frame, ["modals", m, "frame"], true);
     });
   });
 

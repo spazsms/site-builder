@@ -228,7 +228,7 @@ Section type `scene.journey`.
 | --- | --- | --- | --- | --- |
 | `model` | `object` | optional |  | **Model.** |
 | `model.assetId` | `string` | required | 1 to 100 characters | **Model file.** |
-| `route` | `unknown[][]` | optional | 2 to 16 items | **Route.** The path the model flies, start to destination. At least two points. |
+| `route` | `[number, number, number][]` | optional | 2 to 16 items | **Route.** The path the model flies, start to destination. At least two points. |
 | `milestones` | `object[]` | `[]` | at most 12 items | **Milestones.** Stops along the route, in order. |
 | `milestones[].at` | `number` | required | 0 to 1 | **Position on route.** 0 is the start, 1 the destination. |
 | `milestones[].side` | `"left" \| "right"` | required |  | **Card side.** |
@@ -264,7 +264,7 @@ Section type `scene.orbit`.
 | `stations[].az` | `number` | required | -3600 to 3600 | **Angle (°).** Around the model; 0 is the front. |
 | `stations[].polar` | `number` | required | 1 to 179 | **Height (°).** Down from straight above. |
 | `stations[].radius` | `number` | required | 0.5 to 100 | **Distance.** |
-| `stations[].target` | `unknown[]` | required | 3 to 3 items | **Look at.** |
+| `stations[].target` | `[number, number, number]` | required | 3 to 3 items | **Look at.** |
 | `stations[].side` | `"left" \| "right"` | required |  | **Card side.** |
 | `stations[].label` | `string` | required | 1 to 40 characters | **Name.** Shown on the scroll markers. |
 | `stations[].eyebrow` | `string` | optional | 1 to 60 characters | **Eyebrow.** |

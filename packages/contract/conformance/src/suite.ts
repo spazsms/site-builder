@@ -12,6 +12,7 @@ import {
   uploadFile,
 } from "@site-builder/sdk";
 import type { SiteDataProvider } from "@site-builder/sdk";
+import { buttonItem, canvasSite, shape } from "@site-builder/schema/testing/canvas";
 import { beforeEach, describe, expect, it } from "vitest";
 
 /** What the suite needs from a backend. */
@@ -141,6 +142,30 @@ export function describeConformance(target: ConformanceTarget) {
           await expect(owner().saveDraft(id, withSection(props), etag)).rejects.toBeInstanceOf(
             ValidationError,
           );
+        }
+        expect((await owner().getDraft(id)).etag).toBe(etag);
+      });
+
+      it("saves and publishes a canvas page with a modal", async () => {
+        const { doc, etag } = await owner().getDraft(id);
+        const canvas = { ...canvasSite(), site: doc.site };
+        await owner().saveDraft(id, canvas, etag);
+        expect((await owner().getDraft(id)).doc).toEqual(canvas);
+        await owner().publish(id);
+        expect(await target.as(null).getPublishedSite(id)).toEqual(canvas);
+      });
+
+      it("rejects a script link, a used id or a misplaced close on a canvas page", async () => {
+        const { doc, etag } = await owner().getDraft(id);
+        const hostile = [
+          shape("bad", [buttonItem("b", { type: "link", href: "javascript:alert(1)" })]),
+          shape("headline", []),
+          shape("bad", [buttonItem("b", { type: "close" })]),
+        ];
+        for (const bad of hostile) {
+          const canvas = { ...canvasSite(), site: doc.site };
+          canvas.pages[0]!.canvas!.shapes.push(bad);
+          await expect(owner().saveDraft(id, canvas, etag)).rejects.toBeInstanceOf(ValidationError);
         }
         expect((await owner().getDraft(id)).etag).toBe(etag);
       });

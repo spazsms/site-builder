@@ -1,6 +1,7 @@
 // `npm run e2e:export [-- --adapter=json-file|supabase]` (run `npm run build` first)
-// Publishes the demo on a backend, exports it with `npm run export`, then runs the site specs
-// (every page and scene viewpoint, plus export.spec.ts) against the export on a static server, then
+// Publishes the demo (plus a draft shape, see export.spec.ts) on a backend, exports it with
+// `npm run export`, then runs the site specs (every page and scene viewpoint, plus export.spec.ts)
+// against the export on a static server, then
 // the same demo with markup in every text prop (hostile.spec.ts), then each other starter template
 // under the specs that work for any template (json-file only).
 // json-file uses a data folder of its own; supabase needs the local stack and resets it after.
@@ -14,6 +15,7 @@ import {
   run,
   SITE,
   templateIds,
+  withDraft,
 } from "./templates.ts";
 import { resetSupabase, rpcAsOwner } from "./supabase.ts";
 
@@ -29,9 +31,9 @@ const OUT = path.join(here, "export");
 const DATA = path.join(here, "results/export-data");
 
 if (adapter === "json-file") {
-  await publishJsonFile("demo", DATA);
+  await publishJsonFile("demo", DATA, withDraft);
 } else {
-  const demo = readTemplate("demo");
+  const demo = withDraft(readTemplate("demo"));
   await resetSupabase();
   const { etag } = (await rpcAsOwner("get_draft", { site_id: SITE })) as { etag: string };
   await rpcAsOwner("save_draft", { site_id: SITE, doc: demo, etag });
