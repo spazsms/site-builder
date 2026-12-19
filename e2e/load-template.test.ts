@@ -1,6 +1,7 @@
 import { optimiseFile } from "@site-builder/asset-pipeline";
 import { createMemoryProvider } from "@site-builder/sdk";
 import { SiteDocumentSchema } from "@site-builder/schema";
+import { canvasSite } from "@site-builder/schema/testing/canvas";
 import { describe, expect, it } from "vitest";
 import blank from "../templates/blank.json" with { type: "json" };
 import { loadTemplate, TemplateError } from "./load-template.ts";
@@ -30,6 +31,18 @@ describe("loadTemplate", () => {
     for (const [id, asset] of Object.entries(doc.assets)) {
       expect(asset.license, id).toBe(template.assets[id]!.license);
       expect(asset.bytes, id).toBe(stored.find((s) => s.url === asset.url)!.bytes);
+    }
+  });
+
+  it("refuses a draft that has shapes or modals", async () => {
+    const { pages, modals } = canvasSite();
+    for (const part of [{ pages }, { modals }]) {
+      const provider = fresh();
+      const { doc, etag } = await provider.getDraft(SITE);
+      await provider.saveDraft(SITE, { ...doc, ...part }, etag);
+      await expect(loadTemplate(provider, { siteId: SITE, template: "demo" })).rejects.toThrow(
+        TemplateError,
+      );
     }
   });
 

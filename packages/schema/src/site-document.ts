@@ -56,14 +56,15 @@ export const SiteDocumentSchema = z
   })
   .superRefine((doc, ctx) => {
     // The server only knows the document's shape, not each block's props, so what a hostile editor
-    // could do with a prop is checked here: every `href` is a safe link, no text is huge.
-    const checkProps = (value: unknown, at: (string | number)[]) => {
+    // could do with a prop is checked here, over the whole document as the database does it: every
+    // `href` is a safe link, no text is huge.
+    const checkTexts = (value: unknown, at: (string | number)[]) => {
       if (typeof value === "string") {
         if (value.length > MAX_PROP_TEXT) {
           ctx.addIssue({ code: "custom", message: "Text is too long", path: at });
         }
       } else if (Array.isArray(value)) {
-        value.forEach((item, i) => checkProps(item, [...at, i]));
+        value.forEach((item, i) => checkTexts(item, [...at, i]));
       } else if (value && typeof value === "object") {
         for (const [key, item] of Object.entries(value)) {
           if (
@@ -72,10 +73,11 @@ export const SiteDocumentSchema = z
             !LinkUrlSchema.safeParse(item).success
           ) {
             ctx.addIssue({ code: "custom", message: "Unsafe link address", path: [...at, key] });
-          } else checkProps(item, [...at, key]);
+          } else checkTexts(item, [...at, key]);
         }
       }
     };
+    checkTexts(doc, []);
     const paths = new Set<string>();
     const sectionIds = new Set<string>();
     doc.pages.forEach((page, p) => {
@@ -88,7 +90,6 @@ export const SiteDocumentSchema = z
       }
       paths.add(page.path);
       page.sections.forEach((section, s) => {
-        checkProps(section.props, ["pages", p, "sections", s, "props"]);
         if (sectionIds.has(section.id)) {
           ctx.addIssue({
             code: "custom",

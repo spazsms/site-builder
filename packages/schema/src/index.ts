@@ -13,6 +13,7 @@ export type {
   ShapeRef,
   SiteDiff,
 } from "./diff";
+export { liveSite } from "./live-site";
 export { migrate, MIGRATIONS } from "./migrations";
 
 /** JSON Schema of the site document, for the OpenAPI contract and non-JS backends. */

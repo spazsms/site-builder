@@ -215,8 +215,8 @@ function PublishBody({
               <li key={index}>
                 {group.title && <span className="font-medium">{group.title}</span>}
                 <ul className={group.title ? "ml-4 list-disc" : "list-disc pl-4"}>
-                  {group.lines.map((line) => (
-                    <li key={line}>{line}</li>
+                  {group.lines.map((line, at) => (
+                    <li key={at}>{line}</li>
                   ))}
                 </ul>
               </li>

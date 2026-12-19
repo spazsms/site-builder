@@ -1,9 +1,9 @@
 import { expect } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { EXPORT_DIR } from "./serve.ts";
 import { CSP_EXPECTED, test } from "./site.ts";
-import { readTemplate } from "./templates.ts";
+import { DRAFT_ASSET, DRAFT_TEXT, readTemplate } from "./templates.ts";
 
 // Runs only on an export (`npm run e2e:export`); the other site specs check its viewpoints.
 test.skip(!EXPORT_DIR, "needs E2E_SITE_DIR, set by npm run e2e:export");
@@ -19,6 +19,18 @@ test("the export has no studio preview", () => {
     const extension = path.extname(asset.url);
     expect(existsSync(path.join(EXPORT_DIR!, "assets", `${id}${extension}`)), id).toBe(true);
   }
+});
+
+test("a draft shape, its text and its file are nowhere in the export", () => {
+  test.skip(test.info().project.name !== "desktop", "the same files for every project");
+  const names = readdirSync(EXPORT_DIR!, { recursive: true, encoding: "utf8" });
+  const files = names.filter((name) => statSync(path.join(EXPORT_DIR!, name)).isFile());
+  expect(files.length).toBeGreaterThan(0);
+  const leaks = files.filter((name) => {
+    const text = `${name}\n${readFileSync(path.join(EXPORT_DIR!, name), "latin1")}`;
+    return text.includes(DRAFT_TEXT) || text.includes(DRAFT_ASSET);
+  });
+  expect(leaks).toEqual([]);
 });
 
 for (const { path: pagePath } of demo.pages) {

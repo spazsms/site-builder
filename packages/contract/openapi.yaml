@@ -538,13 +538,13 @@ components:
               properties:
                 bg:
                   type: string
-                  pattern: ^#[0-9a-f]{6}$
+                  pattern: ^#[0-9a-fA-F]{6}$
                 ink:
                   type: string
-                  pattern: ^#[0-9a-f]{6}$
+                  pattern: ^#[0-9a-fA-F]{6}$
                 accent:
                   type: string
-                  pattern: ^#[0-9a-f]{6}$
+                  pattern: ^#[0-9a-fA-F]{6}$
               required:
                 - bg
                 - ink
@@ -679,7 +679,7 @@ components:
                           nullable: true
                           anyOf:
                             - type: string
-                              pattern: ^#[0-9a-f]{6}$
+                              pattern: ^#[0-9a-fA-F]{6}$
                             - type: string
                               enum:
                                 - match
@@ -754,7 +754,7 @@ components:
                                   color:
                                     nullable: true
                                     type: string
-                                    pattern: ^#[0-9a-f]{6}$
+                                    pattern: ^#[0-9a-fA-F]{6}$
                                   align:
                                     type: string
                                     enum:
@@ -907,11 +907,11 @@ components:
                                   bg:
                                     nullable: true
                                     type: string
-                                    pattern: ^#[0-9a-f]{6}$
+                                    pattern: ^#[0-9a-fA-F]{6}$
                                   fg:
                                     nullable: true
                                     type: string
-                                    pattern: ^#[0-9a-f]{6}$
+                                    pattern: ^#[0-9a-fA-F]{6}$
                                   radius:
                                     type: number
                                     minimum: 0
@@ -1413,7 +1413,7 @@ components:
                                           maxLength: 200
                                         hex:
                                           type: string
-                                          pattern: ^#[0-9a-f]{6}$
+                                          pattern: ^#[0-9a-fA-F]{6}$
                                       required:
                                         - name
                                         - hex
@@ -1526,10 +1526,10 @@ components:
                                           maxLength: 100
                                         bg:
                                           type: string
-                                          pattern: ^#[0-9a-f]{6}$
+                                          pattern: ^#[0-9a-fA-F]{6}$
                                         fg:
                                           type: string
-                                          pattern: ^#[0-9a-f]{6}$
+                                          pattern: ^#[0-9a-fA-F]{6}$
                                       required:
                                         - id
                                         - heading
@@ -1635,7 +1635,7 @@ components:
                           nullable: true
                           anyOf:
                             - type: string
-                              pattern: ^#[0-9a-f]{6}$
+                              pattern: ^#[0-9a-fA-F]{6}$
                             - type: string
                               enum:
                                 - match
@@ -1710,7 +1710,7 @@ components:
                                   color:
                                     nullable: true
                                     type: string
-                                    pattern: ^#[0-9a-f]{6}$
+                                    pattern: ^#[0-9a-fA-F]{6}$
                                   align:
                                     type: string
                                     enum:
@@ -1863,11 +1863,11 @@ components:
                                   bg:
                                     nullable: true
                                     type: string
-                                    pattern: ^#[0-9a-f]{6}$
+                                    pattern: ^#[0-9a-fA-F]{6}$
                                   fg:
                                     nullable: true
                                     type: string
-                                    pattern: ^#[0-9a-f]{6}$
+                                    pattern: ^#[0-9a-fA-F]{6}$
                                   radius:
                                     type: number
                                     minimum: 0
@@ -2369,7 +2369,7 @@ components:
                                           maxLength: 200
                                         hex:
                                           type: string
-                                          pattern: ^#[0-9a-f]{6}$
+                                          pattern: ^#[0-9a-fA-F]{6}$
                                       required:
                                         - name
                                         - hex
@@ -2482,10 +2482,10 @@ components:
                                           maxLength: 100
                                         bg:
                                           type: string
-                                          pattern: ^#[0-9a-f]{6}$
+                                          pattern: ^#[0-9a-fA-F]{6}$
                                         fg:
                                           type: string
-                                          pattern: ^#[0-9a-f]{6}$
+                                          pattern: ^#[0-9a-fA-F]{6}$
                                       required:
                                         - id
                                         - heading

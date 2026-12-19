@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const id = z.string().min(1).max(100);
-export const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Expected a hex colour like #ff4a3d");
+// No `i` flag: the JSON Schema that the database checks has only the pattern, so a flag is lost there.
+export const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Expected a hex colour like #ff4a3d");
 // Only http(s) or root-relative URLs, so a document can never smuggle in javascript: or data: URLs.
 export const SafeUrlSchema = z
   .string()

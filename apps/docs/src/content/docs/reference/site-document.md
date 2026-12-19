@@ -21,9 +21,9 @@ Besides the shape below, a save is refused when any `href` is not a safe link (`
 | `site.locale` | `string` | required | at least 2 characters |  |
 | `theme` | `object` | required |  |  |
 | `theme.colors` | `object` | required |  |  |
-| `theme.colors.bg` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
-| `theme.colors.ink` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
-| `theme.colors.accent` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
+| `theme.colors.bg` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
+| `theme.colors.ink` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
+| `theme.colors.accent` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
 | `theme.fonts` | `object` | required |  |  |
 | `theme.fonts.heading` | `string` | required | at least 1 characters |  |
 | `theme.fonts.body` | `string` | required | at least 1 characters |  |
@@ -170,7 +170,7 @@ Besides the shape below, a save is refused when any `href` is not a safe link (`
 | `pages[].canvas.shapes[].items[]<swatches>.objectId` | `string` | required | 1 to 100 characters |  |
 | `pages[].canvas.shapes[].items[]<swatches>.colors` | `object[]` | required | at most 20 items |  |
 | `pages[].canvas.shapes[].items[]<swatches>.colors[].name` | `string` | required | at most 200 characters |  |
-| `pages[].canvas.shapes[].items[]<swatches>.colors[].hex` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
+| `pages[].canvas.shapes[].items[]<swatches>.colors[].hex` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
 | `pages[].canvas.shapes[].items[]<field>.id` | `string` | required | pattern ^[A-Za-z0-9_-]{1,100}$ |  |
 | `pages[].canvas.shapes[].items[]<field>.x` | `number` | required | -20000 to 20000 |  |
 | `pages[].canvas.shapes[].items[]<field>.y` | `number` | required | -20000 to 20000 |  |
@@ -192,8 +192,8 @@ Besides the shape below, a save is refused when any `href` is not a safe link (`
 | `pages[].canvas.shapes[].items[]<track or stack>.panels[].heading` | `string` | required | at most 200 characters |  |
 | `pages[].canvas.shapes[].items[]<track or stack>.panels[].text` | `string` | required | at most 10000 characters |  |
 | `pages[].canvas.shapes[].items[]<track or stack>.panels[].assetId` | `string \| null` | required |  |  |
-| `pages[].canvas.shapes[].items[]<track or stack>.panels[].bg` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
-| `pages[].canvas.shapes[].items[]<track or stack>.panels[].fg` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
+| `pages[].canvas.shapes[].items[]<track or stack>.panels[].bg` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
+| `pages[].canvas.shapes[].items[]<track or stack>.panels[].fg` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
 | `modals` | `object[]` | required |  |  |
 | `modals[].id` | `string` | required | pattern ^[A-Za-z0-9_-]{1,100}$ |  |
 | `modals[].name` | `string` | required | at most 200 characters |  |
@@ -328,7 +328,7 @@ Besides the shape below, a save is refused when any `href` is not a safe link (`
 | `modals[].frame.shapes[].items[]<swatches>.objectId` | `string` | required | 1 to 100 characters |  |
 | `modals[].frame.shapes[].items[]<swatches>.colors` | `object[]` | required | at most 20 items |  |
 | `modals[].frame.shapes[].items[]<swatches>.colors[].name` | `string` | required | at most 200 characters |  |
-| `modals[].frame.shapes[].items[]<swatches>.colors[].hex` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
+| `modals[].frame.shapes[].items[]<swatches>.colors[].hex` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
 | `modals[].frame.shapes[].items[]<field>.id` | `string` | required | pattern ^[A-Za-z0-9_-]{1,100}$ |  |
 | `modals[].frame.shapes[].items[]<field>.x` | `number` | required | -20000 to 20000 |  |
 | `modals[].frame.shapes[].items[]<field>.y` | `number` | required | -20000 to 20000 |  |
@@ -350,8 +350,8 @@ Besides the shape below, a save is refused when any `href` is not a safe link (`
 | `modals[].frame.shapes[].items[]<track or stack>.panels[].heading` | `string` | required | at most 200 characters |  |
 | `modals[].frame.shapes[].items[]<track or stack>.panels[].text` | `string` | required | at most 10000 characters |  |
 | `modals[].frame.shapes[].items[]<track or stack>.panels[].assetId` | `string \| null` | required |  |  |
-| `modals[].frame.shapes[].items[]<track or stack>.panels[].bg` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
-| `modals[].frame.shapes[].items[]<track or stack>.panels[].fg` | `string` | required | pattern ^#[0-9a-f]{6}$ |  |
+| `modals[].frame.shapes[].items[]<track or stack>.panels[].bg` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
+| `modals[].frame.shapes[].items[]<track or stack>.panels[].fg` | `string` | required | pattern ^#[0-9a-fA-F]{6}$ |  |
 | `assets` | `record<string, object>` | required |  |  |
 | `assets.{key}.kind` | `"model" \| "image" \| "video" \| "lottie" \| "gif" \| "pdf"` | required |  |  |
 | `assets.{key}.url` | `string` | required | pattern ^(https?:\/\/\|\/(?!\/)) |  |
@@ -410,15 +410,15 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
           "properties": {
             "bg": {
               "type": "string",
-              "pattern": "^#[0-9a-f]{6}$"
+              "pattern": "^#[0-9a-fA-F]{6}$"
             },
             "ink": {
               "type": "string",
-              "pattern": "^#[0-9a-f]{6}$"
+              "pattern": "^#[0-9a-fA-F]{6}$"
             },
             "accent": {
               "type": "string",
-              "pattern": "^#[0-9a-f]{6}$"
+              "pattern": "^#[0-9a-fA-F]{6}$"
             }
           },
           "required": [
@@ -593,7 +593,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                           "anyOf": [
                             {
                               "type": "string",
-                              "pattern": "^#[0-9a-f]{6}$"
+                              "pattern": "^#[0-9a-fA-F]{6}$"
                             },
                             {
                               "type": "string",
@@ -703,7 +703,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "pattern": "^#[0-9a-f]{6}$"
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
                                   },
                                   {
                                     "type": "null"
@@ -906,7 +906,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "pattern": "^#[0-9a-f]{6}$"
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
                                   },
                                   {
                                     "type": "null"
@@ -917,7 +917,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "pattern": "^#[0-9a-f]{6}$"
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
                                   },
                                   {
                                     "type": "null"
@@ -1588,7 +1588,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                     },
                                     "hex": {
                                       "type": "string",
-                                      "pattern": "^#[0-9a-f]{6}$"
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
                                     }
                                   },
                                   "required": [
@@ -1738,11 +1738,11 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                     },
                                     "bg": {
                                       "type": "string",
-                                      "pattern": "^#[0-9a-f]{6}$"
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
                                     },
                                     "fg": {
                                       "type": "string",
-                                      "pattern": "^#[0-9a-f]{6}$"
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
                                     }
                                   },
                                   "required": [
@@ -1880,7 +1880,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                           "anyOf": [
                             {
                               "type": "string",
-                              "pattern": "^#[0-9a-f]{6}$"
+                              "pattern": "^#[0-9a-fA-F]{6}$"
                             },
                             {
                               "type": "string",
@@ -1990,7 +1990,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "pattern": "^#[0-9a-f]{6}$"
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
                                   },
                                   {
                                     "type": "null"
@@ -2193,7 +2193,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "pattern": "^#[0-9a-f]{6}$"
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
                                   },
                                   {
                                     "type": "null"
@@ -2204,7 +2204,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "pattern": "^#[0-9a-f]{6}$"
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
                                   },
                                   {
                                     "type": "null"
@@ -2875,7 +2875,7 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                     },
                                     "hex": {
                                       "type": "string",
-                                      "pattern": "^#[0-9a-f]{6}$"
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
                                     }
                                   },
                                   "required": [
@@ -3025,11 +3025,11 @@ The same shape as a JSON Schema, for tools that are not written in TypeScript.
                                     },
                                     "bg": {
                                       "type": "string",
-                                      "pattern": "^#[0-9a-f]{6}$"
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
                                     },
                                     "fg": {
                                       "type": "string",
-                                      "pattern": "^#[0-9a-f]{6}$"
+                                      "pattern": "^#[0-9a-fA-F]{6}$"
                                     }
                                   },
                                   "required": [

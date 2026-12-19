@@ -1,3 +1,4 @@
+import { liveSite } from "@site-builder/schema";
 import { createRestProvider, NotFoundError } from "@site-builder/sdk";
 import type { SiteDataProvider } from "@site-builder/sdk";
 import { createJsonFileProvider } from "@site-builder/sdk/node";
@@ -119,7 +120,8 @@ export async function exportSite(
     }
     throw error;
   });
-  const { doc, files } = bundleAssets(published);
+  // Before the assets are listed, so the file of a draft is not copied either.
+  const { doc, files } = bundleAssets(liveSite(published));
   // Every download before the build, so a missing file fails in seconds.
   const bytes = await Promise.all(files.map((file) => download(file.source)));
 

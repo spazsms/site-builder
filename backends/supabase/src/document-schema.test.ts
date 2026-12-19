@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SiteDocumentSchema } from "@site-builder/schema";
+import { CURRENT_SCHEMA_VERSION, SiteDocumentSchema } from "@site-builder/schema";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -52,4 +52,23 @@ as $body$ select $schema$${JSON.stringify(current())}$schema$::json $body$;
       `${found!.file} is stale: run npm run schema:migration -w backends/supabase`,
     ).toEqual(current());
   });
+
+  // publish and rollback check the stored document again: one left at an old version is refused.
+  it.each(["public.sites set draft", "public.sites set published", "public.versions set doc"])(
+    "moves every stored document to the current version: update %s",
+    (target) => {
+      const updates = readdirSync(migrations)
+        .filter((f) => f.endsWith(".sql"))
+        .flatMap((f) => readFileSync(join(migrations, f), "utf8").split(";"))
+        .map((statement) => statement.replaceAll(/\s+/g, " "));
+      expect(
+        updates.some(
+          (sql) =>
+            sql.includes(`update ${target} =`) &&
+            sql.includes(`"schemaVersion": ${CURRENT_SCHEMA_VERSION}`),
+        ),
+        `no migration updates ${target} to schemaVersion ${CURRENT_SCHEMA_VERSION}`,
+      ).toBe(true);
+    },
+  );
 });

@@ -14,7 +14,7 @@ Phase numbers continue from v1, and step numbers run from 1 to 24 across all pha
 
 | Phase             | Name                         | Steps     | Done when                                                                                                                   | Status      |
 | ----------------- | ---------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| [6](phase-6.md)   | Foundations                  | 1 to 3    | Version 3 documents load, save and export on every backend, and all v1 templates work as before.                            | Not started |
+| [6](phase-6.md)   | Foundations                  | 1 to 3    | Version 3 documents load, save and export on every backend, and all v1 templates work as before.                            | Done        |
 | [7](phase-7.md)   | Drawing canvas pages         | 4 to 7    | The fixture, with every static item, a floating shape and a modal, passes the site gates at five widths.                    | Not started |
 | [8](phase-8.md)   | The canvas editor            | 8 to 11   | A person builds a page of shapes, text and images by mouse and by keyboard alone, with undo and autosave.                   | Not started |
 | [9](phase-9.md)   | Pages, modals and publishing | 12 to 15  | A page with a sign-up form in a modal is built, previewed, published and rolled back on Supabase.                           | Not started |

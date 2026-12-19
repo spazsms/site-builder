@@ -100,6 +100,12 @@ describe("SiteDocumentSchema", () => {
       ]);
     });
 
+    it("refuses a huge text outside a block's props too", () => {
+      const doc = loadDemo();
+      doc.site.name = "x".repeat(MAX_PROP_TEXT + 1);
+      expect(issues(doc)).toEqual(["site.name: Text is too long"]);
+    });
+
     it("keeps markup in text as text: such a document is valid", () => {
       expect(issues(withHostileText(loadDemo()))).toBeUndefined();
     });
