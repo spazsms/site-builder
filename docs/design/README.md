@@ -5,6 +5,7 @@ Mockups of the product's screens, exported from the design canvas so Claude Code
 | Screen | Folder | Used in | Source canvas |
 | --- | --- | --- | --- |
 | Studio editor (orbit showcase selected) | `studio/` | Phase 2, `apps/studio` | [Site Builder Studio UI](https://claude.ai/artifact/SL4rhsJWjjAVn37stVzW8X) · exported 2026-11-27 |
+| Studio v2, the canvas editor (12 boards) | `studio-v2/` | Phases 6 to 12, `apps/studio` | [Studio site builder](https://claude.ai/artifact/1ucUKDYQcfq17rSqdrgMgc) · exported 2026-12-19 |
 
 Add a row when a new screen is designed.
 
@@ -69,6 +70,44 @@ Below about 1130 px the panes wrap; on a phone they stack (left, preview, inspec
 - Device buttons resize the iframe to 1440 / 768 / 390 px; Reduced motion and No WebGL set preview flags so the fallbacks can be checked.
 - "Draft saved" reflects autosave (etag conflicts show an error state). Publish and the theme controls are hidden or disabled for roles that can't use them (role matrix in docs/PLAN.md).
 - Model card shows the asset pipeline's result: original and optimised size, and a warning badge when still over the 5 MB budget.
+
+## Studio v2: the canvas editor
+
+Each board is one `.dc.html` file and one PNG with the same name, at 1440×900. Start from the PNG. All markup, sizes, copy and behaviour are in `Main.dc.html`; the other 11 files only open it in another state (its `start` property). The files need the design tool's runtime, so they do not run on their own. Claude, file storage and publishing are scripted in them. Where a board and [docs/v2/PLAN.md](../v2/PLAN.md) disagree on behaviour, the plan wins.
+
+| Board | Shows |
+| --- | --- |
+| `Start` | Empty page, Rectangle tool with the size row |
+| `Main` | A free form drawn, its toolbar and the prompt box |
+| `Filled` | The shape filled, Site theme panel open |
+| `Library` | Template library |
+| `Publish` | Publish panel |
+| `Dark` | `Main` in the dark studio |
+| `Preview` | Preview with a floating shape |
+| `NewPage` | "What kind of page is this?" |
+| `ModalPage` | Designing a modal |
+| `Connect` | Connecting a button to a modal |
+| `ModalOpen` | Preview with the modal open |
+| `Sizes` | Placing a size template |
+
+**Studio colours** (the `.st` and `.st.dark` rules in `Main.dc.html`). They colour the studio only; the page keeps the site's own theme.
+
+| Use | Name in the file | Light | Dark |
+| --- | --- | --- | --- |
+| Area around the page | `--ground` | `#DCE1EA` | `#151926` |
+| Grid dots | `--gdot` | `rgba(16,19,28,.36)` | `rgba(214,222,245,.32)` |
+| Panels | `--panel` | `#FAFBFD` | `#1E2333` |
+| Text | `--fg` | `#10131C` | `#EEF1F9` |
+| Secondary text | `--muted` | `#566074` | `#A4AEC6` |
+| Borders | `--line` | `#C6CEDB` | `#3A4159` |
+| Hover, selected row, inputs | `--soft` | `#E9EDF4` | `#2A3045` |
+| Selection and main action | `--sig` | `#2A3CFF` | `#8390FF` |
+| Text on it | `--sigfg` | `#FFFFFF` | `#0E1120` |
+| Toolbar and Publish button | `--bar` | `#10131C` | `#EEF1F9` |
+| Text on it | `--barfg` | `#FFFFFF` | `#10131C` |
+| Hover on it | `--barsoft` | `#272C3B` | `#D3D9E8` |
+
+The studio's font is Geist. On the page itself the selection outline stays `#2A3CFF` in both modes.
 
 ## Keeping references current
 

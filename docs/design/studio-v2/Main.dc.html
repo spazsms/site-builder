@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Unbounded:wght@400;500&amp;family=Funnel+Display:wght@400;500;600&amp;family=Fraunces:wght@400;500&amp;family=Caveat:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+@property --dot{syntax:'<length>';inherits:false;initial-value:0px}
+body{margin:0}
+a{color:#2A3CFF}a:hover{color:#10131C}
+.st{--ground:#DCE1EA;--gdot:rgba(16,19,28,.36);--panel:#FAFBFD;--fg:#10131C;--muted:#566074;--line:#C6CEDB;--soft:#E9EDF4;--sig:#2A3CFF;--sigfg:#fff;--bar:#10131C;--barfg:#fff;--barsoft:#272C3B}
+.st.dark{--ground:#151926;--gdot:rgba(214,222,245,.32);--panel:#1E2333;--fg:#EEF1F9;--muted:#A4AEC6;--line:#3A4159;--soft:#2A3045;--sig:#8390FF;--sigfg:#0E1120;--bar:#EEF1F9;--barfg:#10131C;--barsoft:#D3D9E8}
+.st button,.st input,.st textarea,.st select{font:inherit;color:inherit}
+.st button{cursor:pointer}
+.st :focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+.st button:disabled{opacity:.4;cursor:default}
+.panel{position:absolute;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid transparent;background:transparent;font-size:14px;font-weight:500;white-space:nowrap;box-sizing:border-box}
+.btn.quiet:hover,.icon:hover:not(:disabled),.row:hover{background:var(--soft)}
+.btn.quiet.on{background:var(--soft);border-color:var(--line)}
+.btn.sig{background:var(--sig);color:var(--sigfg)}
+.btn.ink{background:var(--bar);color:var(--barfg)}
+.btn.line{border-color:var(--line)}
+.icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;padding:0}
+.row{min-width:0;display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:14px;text-align:left;box-sizing:border-box}
+.row.on{background:var(--soft);font-weight:500}
+.seg{min-height:32px;min-width:36px;padding:0 10px;border:0;border-radius:6px;background:transparent;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.seg.on{background:var(--bar);color:var(--barfg)}
+.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:76px;height:60px;border:0;border-radius:10px;background:transparent;color:var(--barfg)!important;font-size:12px!important;font-weight:500;padding:0;white-space:nowrap}
+.tool.sm{width:52px}.tool.wide{width:84px}
+.tool:hover{background:var(--barsoft)}
+.tool.on{background:var(--sig);color:var(--sigfg)!important}
+.tool:focus-visible{outline-offset:-4px!important;outline-color:currentColor!important}
+.subt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:1 1 0;min-width:0;height:50px;border:0;border-radius:8px;background:transparent;font-size:12px!important;padding:0;position:relative;cursor:pointer}
+.subt:hover{background:var(--soft)}
+.subt.on,.subt.on:hover{background:var(--sig);color:var(--sigfg)!important}
+.pin[aria-pressed=true]{color:var(--sig)}
+.rowp{width:32px;height:36px;flex:none;border:0;border-radius:8px;background:transparent;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.rowp:hover{background:var(--soft)}
+.rowp[aria-pressed=true]{color:var(--muted)!important}
+.rowp[aria-pressed=false]{color:var(--sig)!important}
+.field{width:100%;min-height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 10px;font-size:14px}
+.swatch{width:36px;height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:4px}
+.st .cut{position:absolute;top:calc(var(--xs)*-.7);right:calc(var(--xs)*-.85);width:var(--xs);height:var(--xs);box-sizing:border-box;padding:0;border:0;border-radius:50%;background:#10131C;color:#fff;box-shadow:0 0 0 calc(var(--xs)*.07) #fff;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
+.st .cut:hover{background:#2A3CFF}
+.item{cursor:inherit}
+.ed .item{cursor:grab;outline:calc(var(--xs)*.05) dashed color-mix(in srgb,currentColor 42%,transparent);outline-offset:calc(var(--xs)*.16)}
+.ed .item.on{outline:calc(var(--xs)*.08) solid #2A3CFF}
+.ed .item.typing{cursor:text}
+.ed .in{pointer-events:none;user-select:none}
+.ed .in .cut,.ed .typing .in{pointer-events:auto}
+.ed .typing .in{user-select:text}
+.grip{position:absolute;right:calc(var(--xs)*-.45);bottom:calc(var(--xs)*-.45);width:calc(var(--xs)*.6);height:calc(var(--xs)*.6);padding:0;border:calc(var(--xs)*.09) solid #2A3CFF;border-radius:3px;background:#fff;cursor:nwse-resize;touch-action:none;box-sizing:border-box}
+.editing .shape:hover>.bd{border-color:#2A3CFF!important}
+.kind{display:flex;flex-direction:column;gap:6px;padding:10px 10px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;text-align:left}
+.kind>*{padding-left:4px}.kind:hover,.pick:hover{border-color:var(--muted)}
+.kind.on,.pick.on{border-color:var(--sig);box-shadow:inset 0 0 0 1px var(--sig)}
+.pick{display:flex;align-items:center;gap:14px;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:transparent;text-align:left;box-sizing:border-box}
+.sz{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px 4px 7px;border:1px solid transparent;border-radius:8px;background:transparent;font-size:13px!important;font-weight:500;line-height:1.3;white-space:nowrap}
+.sz:hover{background:var(--soft)}
+.sz.on{border-color:var(--sig);box-shadow:inset 0 0 0 1px var(--sig)}
+.sz i{display:flex;align-items:center;justify-content:center;height:28px;margin-bottom:3px}
+.sz i b{display:block;box-sizing:border-box;border:1.5px solid currentColor;border-radius:2px}
+.sz.on i b{border-color:var(--sig);background:color-mix(in srgb,var(--sig) 16%,transparent)}
+.sz.flat{flex-direction:row;gap:8px;height:36px;padding:0 10px}.sz.flat i{height:auto;margin:0}.sz.flat small{display:none}
+.sz small{font-size:12px;font-weight:400;color:var(--muted)}
+.strip{scrollbar-width:none}
+.narrow header{max-width:calc(100% - 250px)!important;overflow:hidden}
+.narrow .bar{left:8px!important;right:8px;transform:none!important;width:auto}
+.narrow .strip{overflow-x:auto}.narrow .strip>*{flex-shrink:0}.narrow .strip .subt{flex:0 0 54px}
+.num{width:44px;height:34px;border:0;background:transparent;text-align:center;font-size:14px;padding:0;-moz-appearance:textfield}
+.num::-webkit-inner-spin-button{-webkit-appearance:none}
+.develop{-webkit-mask-image:radial-gradient(circle,#000 var(--dot),transparent calc(var(--dot) + .6px));mask-image:radial-gradient(circle,#000 var(--dot),transparent calc(var(--dot) + .6px));-webkit-mask-size:24px 24px;mask-size:24px 24px;-webkit-mask-position:12px 12px;mask-position:12px 12px;animation:develop .95s cubic-bezier(.5,0,.3,1) both}
+@keyframes develop{from{--dot:2px}to{--dot:18px}}
+.thumb *{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.card{display:flex;flex-direction:column;gap:10px;padding:0;border:0;background:transparent;text-align:left;border-radius:10px}
+.card:hover .slide{transform:translateX(-34%)}
+.card:hover .p2{transform:translateY(-22%)}.card:hover .p3{transform:translateY(-44%)}
+.card:hover .t1{transform:scale(.94)}.card:hover .t2{transform:scale(1.05)}
+.card:hover .h1{transform:translateY(-8%)}.card:hover .h2{transform:translateY(8%)}
+.st input[type=range]{accent-color:var(--rng,var(--sig))}
+.st [data-scroll]{scrollbar-width:none}
+.st [data-scroll]::-webkit-scrollbar{display:none}
+.narrow .tool{width:56px}.narrow .tool.sm{width:44px}.narrow .tool.wide{width:68px}
+@media (prefers-reduced-motion:reduce){.thumb *,.develop{transition:none;animation:none}}
+</style>
+</helmet>
+<div class="{{mode}}" style="position: relative; width: 100%; height: 100vh; min-height: 460px; overflow: hidden; overflow: clip; background: var(--ground); color: var(--fg); font-family: Geist, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.4; box-sizing: border-box">
+
+<main ref="{{stage}}" aria-label="Workspace" onPointerDown="{{stageDown}}" onPointerMove="{{stageMove}}" onPointerUp="{{stageUp}}" onPointerCancel="{{stageUp}}" onPointerLeave="{{leave}}" onWheel="{{wheel}}" style="position: absolute; inset: 0; overflow: hidden; overflow: clip; touch-action: none; user-select: none; cursor: {{cursor}}">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(circle, var(--gdot) 1.2px, transparent 1.7px); background-size: {{sp}}px {{sp}}px; background-position: {{dx}}px {{dy}}px"></div>
+<div style="position: absolute; inset: 0; clip-path: {{clip}}">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{pageW}}px; height: {{pageH}}px; transform-origin: 0 0; transform: translate({{vx}}px, {{vy}}px) scale({{vz}}); border-radius: {{pageR}}px; background-color: {{pageBg}}; background-image: {{pageDots}}; background-size: 24px 24px; background-position: -12px -12px"></div>
+<canvas ref="{{dots}}" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+<sc-if value="{{edit}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: {{vx}}px; top: {{labelY}}px; font-size: 13px; font-weight: 500; color: var(--fg); pointer-events: none; white-space: nowrap; background: var(--ground); margin-left: -6px; padding: 0 6px">{{pageName}}<span style="margin-left: 10px; font-weight: 400; color: var(--muted)">{{pageNote}}</span></div>
+</sc-if>
+
+<div style="position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: translate({{vx}}px, {{vy}}px) scale({{vz}})">
+<sc-if value="{{modalOpen}}" hint-placeholder-val="{{ false }}">
+<div data-backdrop="" aria-hidden="true" style="position: absolute; left: 0; top: {{mo.by}}px; width: {{pageW}}px; height: {{mo.bh}}px; background: rgba(16,19,28,.55); z-index: 10"></div>
+<div role="dialog" aria-label="{{mo.name}}" style="position: absolute; left: {{mo.x}}px; top: {{mo.y}}px; width: {{mo.w}}px; height: {{mo.h}}px; border-radius: {{mo.r}}px; background: {{pageBg}}; z-index: 11; display: flex; align-items: center; justify-content: center; color: #4A5468; font-size: 16px"><sc-if value="{{mo.blank}}" hint-placeholder-val="{{ false }}">{{mo.note}}</sc-if></div>
+<button type="button" aria-label="Close" onPointerDown="{{halt}}" onClick="{{closeModal}}" style="position: absolute; left: {{mo.cx}}px; top: {{mo.cy}}px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: {{text}}; z-index: 30; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</sc-if>
+<sc-if value="{{boxed}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; left: {{ghostX}}px; top: 4px; width: 44px; height: 44px; color: {{text}}; opacity: .55; display: flex; align-items: center; justify-content: center; pointer-events: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6 6 18"></path></svg></div></sc-if>
+<sc-for list="{{shapes}}" as="s" hint-placeholder-count="3">
+<div class="shape" onPointerDown="{{s.down}}" style="position: absolute; left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; z-index: {{s.z}}; clip-path: {{s.crop}}; cursor: {{s.cursor}}">
+<div class="{{s.cls}}" style="position: absolute; inset: 0; pointer-events: {{s.pe}}; color: {{s.fg}}; --rng: {{s.fg}}; --xs: {{s.xs}}px">
+<div aria-hidden="true" style="position: absolute; inset: 0; border-radius: {{s.rad}}; clip-path: {{s.clip}}; background: {{s.bg}}"></div>
+<sc-if value="{{s.guide}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; border-radius: {{s.rad}}; clip-path: {{s.clip}}; background-image: radial-gradient(circle, rgba(42,60,255,.6) 1.7px, transparent 2.3px); background-size: 24px 24px; background-position: {{s.gx}}px {{s.gy}}px"></div></sc-if>
+<div style="position: absolute; inset: 0; overflow: {{s.over}}; border-radius: {{s.rad}}; clip-path: {{s.clipIn}}">
+<div style="position: absolute; left: {{s.ox}}px; top: 0; width: {{s.lw}}px; height: {{s.lh}}px; transform-origin: 0 0; transform: scale({{s.q}})">
+<sc-for list="{{s.items}}" as="i" hint-placeholder-count="2">
+<div class="{{i.cls}}" tabindex="{{i.tab}}" aria-label="{{i.name}}" onPointerDown="{{i.down}}" onKeyDown="{{i.key}}" onDragOver="{{i.over}}" onDrop="{{i.drop}}" style="position: absolute; left: {{i.x}}px; top: {{i.y}}px; width: {{i.w}}; height: {{i.h}}; z-index: {{i.z}}">
+<div class="in" style="position: relative; width: 100%; height: 100%">
+<sc-if value="{{i.isText}}" hint-placeholder-val="{{ true }}"><div style="position: relative; font-family: {{i.font}}; font-size: {{i.size}}px; font-weight: {{i.weight}}; line-height: {{i.lh}}; letter-spacing: {{i.ls}}; color: {{i.color}}; text-align: {{i.align}}; white-space: {{i.ws}}; overflow-wrap: break-word; text-decoration: {{i.deco}}; text-underline-offset: .18em"><div style="visibility: {{i.hide}}">{{i.shown}}</div><sc-if value="{{i.typing}}" hint-placeholder-val="{{ false }}"><textarea class="typebox" aria-label="Text" ref="{{i.ta}}" wrap="{{i.wrapAttr}}" spellCheck="{{ false }}" value="{{i.raw}}" onChange="{{i.type}}" onBlur="{{i.done}}" onKeyDown="{{i.typeKey}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; resize: none; overflow: hidden; letter-spacing: inherit; text-align: inherit; white-space: {{i.ws}}; overflow-wrap: break-word"></textarea></sc-if></div></sc-if>
+<sc-if value="{{i.isBtn}}" hint-placeholder-val="{{ false }}"><button type="button" tabindex="{{i.btab}}" onClick="{{i.act}}" style="display: block; height: {{i.bh}}px; padding: 0 {{i.bp}}px; border: {{i.bbd}}; border-radius: {{i.brad}}px; background: {{i.bbg}}; color: {{i.bfg}}; font-size: {{i.bf}}px; font-weight: 500; line-height: 1; white-space: nowrap; box-sizing: border-box; text-decoration: {{i.bud}}; text-underline-offset: 4px">{{i.label}}</button></sc-if>
+<sc-if value="{{i.isObj}}" hint-placeholder-val="{{ false }}"><canvas ref="{{i.canvas}}" data-turn="{{i.turnable}}" role="img" aria-label="{{i.objName}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; cursor: {{i.objCur}}"></canvas></sc-if>
+<sc-if value="{{i.isTurn}}" hint-placeholder-val="{{ false }}"><input type="range" min="-180" max="180" value="{{i.yaw}}" onChange="{{i.turn}}" aria-label="Turn the speaker" style="display: block; width: 100%; margin: 0; height: 24px"></sc-if>
+<sc-if value="{{i.isPull}}" hint-placeholder-val="{{ false }}"><label style="display: flex; align-items: center; gap: 12px; height: 24px; font-size: 14px; white-space: nowrap">Together<input type="range" min="0" max="100" value="{{i.parts}}" onChange="{{i.pull}}" aria-label="Pull the parts apart" style="flex: 1 1 0; min-width: 0; margin: 0; height: 24px">Apart</label></sc-if>
+<sc-if value="{{i.isSwatch}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 18px"><sc-for list="{{swatches}}" as="c" hint-placeholder-count="4"><button type="button" tabindex="{{i.btab}}" aria-label="{{c.name}}" aria-pressed="{{c.on}}" onClick="{{c.go}}" style="width: 46px; height: 46px; flex: none; border-radius: 50%; border: 0; padding: 0; background: {{c.hex}}; outline: {{c.ring}}; outline-offset: 3px"></button></sc-for></div></sc-if>
+<sc-if value="{{i.isField}}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 22px">Email<input type="email" value="{{email}}" onChange="{{setEmail}}" tabindex="{{i.btab}}" style="height: 46px; box-sizing: border-box; border: 1px solid currentColor; border-radius: 8px; background: transparent; padding: 0 14px; font-size: 16px; width: 100%"></label></sc-if>
+<sc-if value="{{i.isTrack}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; container-type: size; overflow: hidden; border-radius: {{radius}}px"><div data-scroll="x" tabindex="{{i.btab}}" aria-label="Places to use Mote, scrolls sideways" style="height: 100%; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity">
+<sc-for list="{{i.track}}" as="p" hint-placeholder-count="4">
+<div style="position: relative; flex: 0 0 auto; width: max(38cqw, min(250px, 72cqw)); overflow: hidden; border-radius: {{radius}}px; background: {{p.bg}}; color: {{p.fg}}; scroll-snap-align: start">
+<div style="position: absolute; left: {{p.l}}; bottom: {{p.b}}; width: {{p.z}}; aspect-ratio: 1; border-radius: 50%; background: {{p.c}}"></div>
+<div style="position: relative; padding: 22px 24px; display: flex; flex-direction: column; gap: 4px"><div style="font-family: {{font}}; font-weight: 500; font-size: 26px; letter-spacing: -0.02em">{{p.t}}</div><div style="font-size: 15px">{{p.s}}</div></div>
+<sc-if value="{{i.panels}}" hint-placeholder-val="{{ false }}"><button type="button" class="cut" aria-label="Remove this panel" title="Remove this panel" onClick="{{p.cut}}" style="top: 12px; right: 12px"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" style="width: 55%; height: 55%"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></sc-if>
+</div>
+</sc-for>
+</div></div></sc-if>
+<sc-if value="{{i.isStack}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; container-type: size; overflow: hidden; border-radius: {{radius}}px"><div data-scroll="y" tabindex="{{i.btab}}" aria-label="Cards that stack as you scroll" style="height: 100%; overflow-y: auto">
+<sc-for list="{{i.stack}}" as="p" hint-placeholder-count="3">
+<div style="position: sticky; top: {{p.top}}px; height: 74cqh; box-sizing: border-box; margin-bottom: 12px; padding: 24px; border-radius: {{radius}}px; background: {{p.bg}}; color: {{p.fg}}; display: flex; flex-direction: column; justify-content: space-between"><div style="font-family: {{font}}; font-weight: 500; font-size: 24px; line-height: 1; letter-spacing: -0.02em">{{p.t}}</div><div style="font-size: 18px; max-width: 24ch">{{p.s}}</div><sc-if value="{{i.panels}}" hint-placeholder-val="{{ false }}"><button type="button" class="cut" aria-label="Remove this card" title="Remove this card" onClick="{{p.cut}}" style="top: 9px; right: 12px"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" style="width: 55%; height: 55%"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></sc-if></div>
+</sc-for>
+</div></div></sc-if>
+<sc-if value="{{i.isImg}}" hint-placeholder-val="{{ false }}"><img src="{{i.url}}" alt="{{i.file}}" draggable="false" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; border-radius: {{radius}}px"></sc-if>
+<sc-if value="{{i.isVid}}" hint-placeholder-val="{{ false }}"><video src="{{i.url}}" controls="{{ true }}" muted="{{ true }}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; border-radius: {{radius}}px"></video></sc-if>
+<sc-if value="{{i.isDoc}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px 14px; box-sizing: border-box; border: 1px solid currentColor; border-radius: 8px; font-size: {{i.small}}px; overflow-wrap: anywhere; text-align: center">{{i.file}}</div></sc-if>
+<sc-if value="{{i.isSlot}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 10px; box-sizing: border-box; border: 1.5px dashed #566074; border-radius: 10px; background: #E9EDF4; color: #10131C; font-size: {{i.small}}px; line-height: 1.3">{{i.slot}}</div></sc-if>
+</div>
+<sc-if value="{{i.linked}}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="{{i.linkName}}" onClick="{{i.act}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; z-index: 2"></button></sc-if>
+<sc-if value="{{i.isMedia}}" hint-placeholder-val="{{ false }}"><input type="file" ref="{{i.fileRef}}" accept="{{i.accept}}" onChange="{{i.pick}}" tabindex="-1" aria-label="Choose a file" style="position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none"></sc-if>
+<sc-if value="{{i.open}}" hint-placeholder-val="{{ false }}"><button type="button" class="cut" aria-label="Remove this item" title="Remove this item" onClick="{{i.cut}}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" style="width: 55%; height: 55%"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></sc-if>
+<sc-if value="{{i.grips}}" hint-placeholder-val="{{ false }}"><button type="button" class="grip" aria-label="Resize this item" onPointerDown="{{i.grip}}"></button></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<sc-if value="{{s.isBox}}" hint-placeholder-val="{{ true }}"><div class="bd" aria-hidden="true" style="position: absolute; inset: 0; box-sizing: border-box; border: {{s.line}}px {{s.dash}} {{s.lineCol}}; border-radius: {{s.rad}}; pointer-events: none"></div></sc-if>
+<sc-if value="{{s.freeOn}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none"><polygon points="{{s.poly}}" fill="none" stroke="{{s.lineCol}}" stroke-width="{{s.freeLine}}" vector-effect="non-scaling-stroke" stroke-linejoin="round"></polygon></svg></sc-if>
+<sc-if value="{{s.dropOn}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; box-sizing: border-box; border: {{s.dropW}}px solid #2A3CFF; border-radius: {{s.rad}}; background: rgba(42,60,255,.07); clip-path: {{s.clip}}; pointer-events: none"></div><div style="position: absolute; left: 0; bottom: 100%; margin-bottom: {{s.tagGap}}px; font-size: {{s.tagSize}}px; font-weight: 500; line-height: 1.3; padding: .15em .5em; border-radius: .35em; background: #2A3CFF; color: #fff; pointer-events: none; white-space: nowrap">Drop in {{s.name}}</div></sc-if>
+<sc-if value="{{s.floats}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 0; bottom: 100%; margin-bottom: {{s.tagGap}}px; font-size: {{s.tagSize}}px; font-weight: 500; line-height: 1.3; padding: .15em .5em; border-radius: .35em; background: #2A3CFF; color: #fff; pointer-events: none">Floating</div></sc-if>
+<sc-if value="{{s.globe}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" viewBox="0 0 100 100" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none" fill="none" stroke="#2A3CFF" stroke-opacity=".5" stroke-width=".35"><ellipse cx="50" cy="50" rx="22" ry="50"></ellipse><ellipse cx="50" cy="50" rx="40" ry="50"></ellipse><ellipse cx="50" cy="50" rx="50" ry="16"></ellipse></svg></sc-if>
+</div>
+</sc-for>
+
+<sc-if value="{{drBox}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: {{dr.x}}px; top: {{dr.y}}px; width: {{dr.w}}px; height: {{dr.h}}px; box-sizing: border-box; border: {{dr.line}}px solid #2A3CFF; border-radius: {{dr.rad}}; pointer-events: none"></div></sc-if>
+<sc-if value="{{drFree}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="1" height="1" style="position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none"><polyline points="{{dr.d}}" fill="{{dr.fill}}" stroke="#2A3CFF" stroke-width="{{dr.line}}" stroke-dasharray="{{dr.dash}}" stroke-linejoin="round" stroke-linecap="round"></polyline></svg></sc-if>
+</div>
+
+</div>
+
+<sc-if value="{{emptyHint}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: {{hintX}}px; top: {{hintY}}px; width: {{hintW}}px; transform: translateX(-50%); box-sizing: border-box; padding: {{hintPad}}px; background: #fff; color: #10131C; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none">
+<div style="font-size: {{hintSize}}px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance">Pick a shape, then drag on the grid</div>
+<sc-if value="{{hintLong}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4A5468; text-wrap: pretty">A shape holds whatever you ask Claude to put in it. To place text, buttons and media yourself, use Add. Only what sits on this page goes live.</p></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{boxHint}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: {{boxHintX}}px; top: {{boxHintY}}px; width: {{boxHintW}}px; transform: translate(-50%, -50%); box-sizing: border-box; padding: 16px; background: #fff; color: #10131C; text-align: center; display: flex; flex-direction: column; gap: 8px; pointer-events: none">
+<div style="font-size: 20px; font-weight: 500; line-height: 1.2">Design your modal</div>
+<sc-if value="{{hintLong}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 15px; line-height: 1.45; color: #4A5468; text-wrap: pretty">Use shapes or Add, just like a page. Then connect a button or link to open it.</p></sc-if>
+</div>
+</sc-if>
+</main>
+
+<sc-if value="{{frameGrip}}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Resize the modal" title="Drag to resize the modal" onPointerDown="{{frameDown}}" style="position: absolute; left: {{frameX}}px; top: {{frameY}}px; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 0; background: transparent; cursor: nwse-resize; touch-action: none; display: flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 3px; background: #fff; border: 2px solid #2A3CFF"></span></button>
+<div style="position: absolute; left: {{frameX}}px; top: {{frameY}}px; transform: translate(-100%, 16px); font-size: 13px; color: var(--muted); white-space: nowrap; pointer-events: none">{{frameSize}}</div>
+</sc-if>
+
+<sc-if value="{{sized}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: {{R.x}}px; top: {{R.y}}px; width: {{R.w}}px; height: {{R.h}}px; pointer-events: none; box-shadow: 0 0 0 1px rgba(42,60,255,.28)">
+<button type="button" aria-label="Resize from top left" onPointerDown="{{hNW}}" style="position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: nwse-resize; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid #2A3CFF"></span></button>
+<button type="button" aria-label="Resize from top right" onPointerDown="{{hNE}}" style="position: absolute; right: -12px; top: -12px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: nesw-resize; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid #2A3CFF"></span></button>
+<button type="button" aria-label="Resize from bottom left" onPointerDown="{{hSW}}" style="position: absolute; left: -12px; bottom: -12px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: nesw-resize; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid #2A3CFF"></span></button>
+<button type="button" aria-label="Resize from bottom right" onPointerDown="{{hSE}}" style="position: absolute; right: -12px; bottom: -12px; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: nwse-resize; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid #2A3CFF"></span></button>
+</div>
+</sc-if>
+
+<sc-if value="{{showAdd}}" hint-placeholder-val="{{ true }}">
+<div role="toolbar" aria-label="Add to this shape" class="panel strip" style="left: {{sub.x}}px; top: {{sub.y}}px; width: {{sub.w}}px; height: 60px; padding: 4px; display: flex; gap: 2px; align-items: center">
+<button type="button" class="subt" onClick="{{addText}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"></path></svg>Text</button>
+<button type="button" class="subt" onClick="{{addButton}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"></rect><path d="M8 12h8"></path></svg>Button</button>
+<button type="button" class="subt" onClick="{{addImage}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m4 18 5-4 3 2 4-5 5 5"></path></svg>Image</button>
+<button type="button" class="subt" onClick="{{addVideo}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2"></rect><path d="m15.5 10.5 6-3v9l-6-3"></path></svg>Video</button>
+<button type="button" class="subt" onClick="{{addGif}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="14" height="13" rx="2"></rect><path d="M3.5 15V6a2.5 2.5 0 0 1 2.5-2.500h10M12.500 11l4 2.500-4 2.500z"></path></svg>GIF</button>
+<button type="button" class="subt" onClick="{{addPdf}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"></path></svg>PDF</button>
+<button type="button" class="subt" onClick="{{add3d}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"></path></svg>3D</button>
+<button type="button" class="subt" aria-expanded="{{sizeOpen}}" title="Size templates" onClick="{{toggleSize}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"></path></svg>Size</button>
+<button type="button" class="subt" aria-expanded="{{fillOpen}}" onClick="{{toggleFill}}"><sc-if value="{{noFill}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M6 18 18 6"></path></svg></sc-if><sc-if value="{{hasFill}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--fg); background: {{fill}}"></span></sc-if>Fill</button>
+<span aria-hidden="true" style="width: 1px; height: 32px; background: var(--line)"></span>
+<button type="button" class="subt pin" aria-pressed="{{snapOn}}" title="{{snapHint}}" onClick="{{toggleSnap}}"><sc-if value="{{snapOn}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 0 0 14 0V5h-4v7a3 3 0 0 1-6 0V5H5zM5 8.500h4M15 8.500h4"></path></svg></sc-if><sc-if value="{{freeOn}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V6a1.500 1.500 0 0 1 3 0v5M11 11V4.500a1.500 1.500 0 0 1 3 0V11M14 11V6a1.500 1.500 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.300-1.500-5.500-4l-1.700-3.200a1.400 1.400 0 0 1 2.400-1.400L8 13.500"></path></svg></sc-if>{{snapLabel}}</button>
+<button type="button" class="subt pin" aria-pressed="{{isPinned}}" title="{{pinHint}}" onClick="{{pinSel}}"><sc-if value="{{isPinned}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6l-.8 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500V21"></path></svg></sc-if><sc-if value="{{unPinned}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6l-.8 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500V21"></path><path d="M4 4l16 16"></path></svg></sc-if>{{pinLabel}}</button>
+<button type="button" class="subt" onClick="{{remove}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"></path></svg>Delete</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showItem}}" hint-placeholder-val="{{ false }}">
+<div role="toolbar" aria-label="Change this item" class="panel strip" style="left: {{sub.x}}px; top: {{sub.y}}px; width: {{sub.w}}px; height: 60px; padding: 4px 6px; display: flex; gap: 4px; align-items: center">
+<sc-if value="{{hasBack}}" hint-placeholder-val="{{ true }}"><button type="button" class="subt" title="Back to the container" onClick="{{back}}" style="flex: 0 0 64px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"></path></svg>Container</button>
+<span aria-hidden="true" style="width: 1px; height: 32px; flex: none; background: var(--line); margin: 0 3px"></span></sc-if>
+<sc-if value="{{isTextTool}}" hint-placeholder-val="{{ false }}">
+<select class="field" aria-label="Text type" value="{{tx.role}}" onChange="{{tx.setRole}}" style="width: 92px; flex: none; padding: 0 6px"><option value="title">Title</option><option value="subtitle">Subtitle</option><option value="body">Body</option></select>
+<select class="field" aria-label="Font" value="{{tx.font}}" onChange="{{tx.setFont}}" style="width: 124px; flex: none; padding: 0 6px"><option value="">Site font</option><option value="Geist">Geist</option><option value="Unbounded">Unbounded</option><option value="Funnel Display">Funnel Display</option><option value="Fraunces">Fraunces</option><option value="Caveat">Caveat</option><option value="JetBrains Mono">JetBrains Mono</option></select>
+<div role="group" aria-label="Font size" style="display: flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--soft)"><button type="button" class="icon" aria-label="Smaller" onClick="{{tx.less}}" style="width: 28px; height: 34px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"></path></svg></button><input class="num" type="number" min="8" max="200" aria-label="Font size in pixels" value="{{tx.size}}" onChange="{{tx.setSize}}" style="width: 34px"><button type="button" class="icon" aria-label="Larger" onClick="{{tx.more}}" style="width: 28px; height: 34px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"></path></svg></button></div>
+<input class="swatch" type="color" aria-label="Font colour" title="Font colour" value="{{tx.color}}" onChange="{{tx.setColor}}" style="flex: none">
+<div role="group" aria-label="Alignment" style="display: flex; flex: none"><button type="button" class="{{tx.left}}" aria-pressed="{{tx.isL}}" aria-label="Align left" title="Align left" onClick="{{tx.goL}}" style="padding: 0 8px; min-width: 34px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"></path></svg></button><button type="button" class="{{tx.centre}}" aria-pressed="{{tx.isC}}" aria-label="Align centre" title="Align centre" onClick="{{tx.goC}}" style="padding: 0 8px; min-width: 34px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M5.500 18h13"></path></svg></button><button type="button" class="{{tx.right}}" aria-pressed="{{tx.isR}}" aria-label="Align right" title="Align right" onClick="{{tx.goR}}" style="padding: 0 8px; min-width: 34px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M10 12h10M7 18h13"></path></svg></button></div>
+<button type="button" class="{{tx.wrapCls}}" aria-pressed="{{tx.wrap}}" title="{{tx.wrapHint}}" onClick="{{tx.toggleWrap}}" style="flex: 0 0 58px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15.500 12.500 18l2.500 2.500M4 18h5"></path></svg>{{tx.wrapLabel}}</button>
+</sc-if>
+<sc-if value="{{isMediaTool}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn quiet" onClick="{{chooseFile}}" style="flex: none">Choose file</button></sc-if>
+<sc-if value="{{canLink}}" hint-placeholder-val="{{ false }}"><button type="button" class="subt pin" aria-pressed="{{linkOn}}" aria-expanded="{{linkOpen}}" title="Open a page, a modal or a web link when clicked" onClick="{{toggleLink}}" style="flex: 0 0 48px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"></path></svg>Link</button></sc-if>
+<button type="button" class="subt pin" aria-pressed="{{snapOn}}" title="{{snapHint}}" onClick="{{toggleSnap}}"><sc-if value="{{snapOn}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 0 0 14 0V5h-4v7a3 3 0 0 1-6 0V5H5zM5 8.500h4M15 8.500h4"></path></svg></sc-if><sc-if value="{{freeOn}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V6a1.500 1.500 0 0 1 3 0v5M11 11V4.500a1.500 1.500 0 0 1 3 0V11M14 11V6a1.500 1.500 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.300-1.500-5.500-4l-1.700-3.200a1.400 1.400 0 0 1 2.400-1.400L8 13.500"></path></svg></sc-if>{{snapLabel}}</button>
+<sc-if value="{{loosePin}}" hint-placeholder-val="{{ false }}"><button type="button" class="subt pin" aria-pressed="{{isPinned}}" title="{{pinHint}}" onClick="{{pinSel}}"><sc-if value="{{isPinned}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6l-.8 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500V21"></path></svg></sc-if><sc-if value="{{unPinned}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6l-.8 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500V21"></path><path d="M4 4l16 16"></path></svg></sc-if>{{pinLabel}}</button></sc-if>
+<button type="button" class="subt" onClick="{{cutSel}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"></path></svg>Delete</button>
+</div>
+</sc-if>
+
+<sc-if value="{{sizeOpen}}" hint-placeholder-val="{{ false }}">
+<div class="panel" role="group" aria-label="Size templates" style="left: {{sizeX}}px; top: {{sizeY}}px; width: 420px; max-width: calc(100% - 24px); padding: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 3">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px"><span style="font-weight: 500">Size templates</span><span style="color: var(--muted)">Now {{size}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px"><sc-for list="{{sizeList}}" as="z" hint-placeholder-count="7"><button type="button" class="{{z.cls}}" aria-pressed="{{z.on}}" onClick="{{z.go}}"><i aria-hidden="true"><b style="width: {{z.gw}}px; height: {{z.gh}}px; border-style: {{z.line}}; border-radius: 2px"></b></i><span>{{z.name}}</span><small>{{z.dims}}</small></button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{fillOpen}}" hint-placeholder-val="{{ false }}">
+<div class="panel" role="group" aria-label="Background" style="left: {{popX}}px; top: {{popY}}px; width: 288px; padding: 14px; display: flex; flex-direction: column; gap: 10px; z-index: 3">
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-weight: 500">Background</span><button type="button" class="{{noneCls}}" aria-pressed="{{noFill}}" onClick="{{clearFill}}">Transparent</button></div>
+<div style="display: flex; gap: 6px; align-items: center"><sc-for list="{{fills}}" as="f" hint-placeholder-count="7"><button type="button" aria-label="{{f.label}}" onClick="{{f.go}}" style="width: 26px; height: 26px; flex: none; padding: 0; border-radius: 7px; border: 1px solid var(--line); background: {{f.h}}"></button></sc-for><input class="swatch" type="color" aria-label="Any colour" title="Any colour" value="{{fill}}" onChange="{{setFill}}" style="margin-left: auto; width: 34px; height: 34px"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{tether}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; left: {{ask.tx}}px; top: {{ask.ty}}px; width: 18px; height: 2px; background: #2A3CFF"></div></sc-if>
+<sc-if value="{{hasPrompt}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="{{askTitle}}" style="position: absolute; left: {{ask.x}}px; top: {{ask.y}}px; width: {{ask.w}}px; box-sizing: border-box; background: var(--panel); border: 2px solid var(--sig); border-radius: 4px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<label for="ask" onPointerDown="{{askDown}}" title="Drag to move" style="font-size: 13px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; margin: -12px -14px 0; padding: 12px 14px 0">{{askTitle}}</label>
+<textarea id="ask" ref="{{askRef}}" rows="3" value="{{prompt}}" onChange="{{onPrompt}}" onKeyDown="{{onKey}}" disabled="{{busy}}" placeholder="{{askHint}}" style="width: 100%; box-sizing: border-box; border: 0; background: transparent; resize: none; padding: 0; font-size: 16px; line-height: 1.45; outline: none"></textarea>
+<sc-if value="{{tries}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: 6px">
+<sc-for list="{{tryList}}" as="q" hint-placeholder-count="3"><button type="button" class="row" onClick="{{q.go}}" style="min-height: 32px; margin: 0 -10px; width: calc(100% + 20px)">{{q.t}}</button></sc-for>
+</div>
+</sc-if>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 13px; color: var(--muted)">{{size}}</span><button type="button" class="{{askBtnCls}}" onClick="{{submit}}">{{askBtn}}</button></div>
+</div>
+</sc-if>
+<sc-if value="{{isActTool}}" hint-placeholder-val="{{ false }}">
+<section aria-label="{{bt.title}}" style="position: absolute; left: {{ask.x}}px; top: {{ask.y}}px; width: {{ask.w}}px; max-height: {{ask.max}}px; overflow-y: auto; box-sizing: border-box; background: var(--panel); border: 2px solid var(--sig); border-radius: 4px; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; z-index: 2">
+<div onPointerDown="{{askDown}}" title="Drag to move" style="position: sticky; top: 0; z-index: 1; background: var(--panel); margin: 0 -14px -4px; padding: 12px 14px 4px; font-size: 16px; font-weight: 600; cursor: grab; touch-action: none; user-select: none">{{bt.title}}</div>
+<sc-if value="{{bt.isBtn}}" hint-placeholder-val="{{ true }}"><label style="display: flex; flex-direction: column; gap: 5px">Label<input class="field" value="{{bt.label}}" onChange="{{bt.setLabel}}"></label></sc-if>
+<label style="display: flex; flex-direction: column; gap: 5px">When clicked<select class="field" value="{{bt.act}}" onChange="{{bt.setAct}}"><sc-for list="{{bt.acts}}" as="a" hint-placeholder-count="5"><option value="{{a.id}}">{{a.name}}</option></sc-for></select></label>
+<sc-if value="{{bt.toTarget}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{tgt.has}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px"><span aria-hidden="true" style="position: relative; flex: none; width: 84px; height: 56px; overflow: hidden; border-radius: 6px; border: 1px solid var(--line); box-sizing: border-box; background: {{tgt.thumb.back}}"><span style="position: absolute; left: {{tgt.thumb.ox}}px; top: {{tgt.thumb.oy}}px; width: {{tgt.thumb.w}}px; height: {{tgt.thumb.h}}px; overflow: hidden; border-radius: {{tgt.thumb.r}}px; background: #fff"><sc-for list="{{tgt.thumb.parts}}" as="q" hint-placeholder-count="3"><span style="position: absolute; left: {{q.x}}px; top: {{q.y}}px; width: {{q.w}}px; height: {{q.h}}px; border-radius: {{q.r}}; background: {{q.c}}"></span></sc-for></span></span><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{tgt.name}}</div><div style="display: flex; gap: 4px; margin-left: -8px"><button type="button" class="seg" onClick="{{tgt.edit}}" style="padding: 0 8px; color: var(--sig)">{{tgt.editLabel}}</button><button type="button" class="seg" onClick="{{tgt.change}}" style="padding: 0 8px; color: var(--sig)">Change</button></div></div></div></sc-if>
+<sc-if value="{{tgt.none}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 12px; border: 1.5px dashed var(--muted); border-radius: 8px"><span>{{tgt.missing}}</span><button type="button" class="btn sig" onClick="{{tgt.change}}">{{tgt.connect}}</button></div></sc-if>
+</sc-if>
+<sc-if value="{{bt.toLink}}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 5px">Web address<input class="field" type="url" value="{{bt.url}}" onChange="{{bt.setUrl}}"></label></sc-if>
+<sc-if value="{{bt.toShape}}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 5px">Shape<select class="field" value="{{bt.target}}" onChange="{{bt.setTarget}}"><sc-for list="{{bt.shapes}}" as="p" hint-placeholder-count="2"><option value="{{p.id}}">{{p.name}}</option></sc-for></select></label></sc-if>
+<sc-if value="{{bt.isBtn}}" hint-placeholder-val="{{ true }}">
+<div role="group" style="display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px"><sc-for list="{{bt.looks}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="flex: 1 1 0; padding: 0 6px">{{o.t}}</button></sc-for></div>
+<div role="group" style="display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px"><sc-for list="{{bt.sizes}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="flex: 1 1 0; padding: 0 6px">{{o.t}}</button></sc-for></div>
+<div style="display: flex; align-items: center; gap: 16px"><label style="display: flex; align-items: center; gap: 8px">Colour<input class="swatch" type="color" value="{{bt.bg}}" onChange="{{bt.setBg}}"></label><label style="display: flex; align-items: center; gap: 8px">Label<input class="swatch" type="color" aria-label="Label colour" value="{{bt.fg}}" onChange="{{bt.setFg}}"></label><label style="display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0">Corners<input type="range" min="0" max="28" value="{{bt.radius}}" onChange="{{bt.setRadius}}" style="flex: 1 1 0; min-width: 0; margin: 0"></label></div>
+</sc-if>
+</section>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{edit}}" hint-placeholder-val="{{ true }}">
+<header class="panel" style="left: 16px; top: 16px; height: 48px; padding: 0 6px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 32px)">
+<span aria-hidden="true" style="flex: none; width: 34px; height: 34px; border-radius: 8px; background: var(--bar); color: var(--barfg); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"></path></svg></span>
+<button type="button" class="btn quiet" aria-expanded="{{siteOpen}}" onClick="{{toggleSite}}" style="padding: 0 10px; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis">{{site}}</span><svg aria-hidden="true" style="flex: none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{wide}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: var(--muted); padding-right: 10px">Draft saved</span></sc-if>
+</header>
+
+<sc-if value="{{siteOpen}}" hint-placeholder-val="{{ false }}">
+<div class="panel" style="left: 16px; top: 72px; width: 264px; padding: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 3">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; padding-bottom: 8px">Site name<input class="field" value="{{site}}" onChange="{{setSite}}"></label>
+<button type="button" class="row" onClick="{{closePanel}}">Media</button>
+<button type="button" class="row" onClick="{{closePanel}}">Form submissions</button>
+<button type="button" class="row" onClick="{{closePanel}}">Members</button>
+<button type="button" class="row" onClick="{{closePanel}}">Version history</button>
+</div>
+</sc-if>
+
+<div class="panel" style="right: 16px; top: 16px; height: 48px; padding: 0 6px; display: flex; align-items: center; gap: 4px">
+<sc-if value="{{wide}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Screen size" style="display: flex; gap: 2px">
+<button type="button" class="{{dDesk.cls}}" aria-pressed="{{dDesk.on}}" aria-label="Desktop" onClick="{{dDesk.go}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></button>
+<button type="button" class="{{dTab.cls}}" aria-pressed="{{dTab.on}}" aria-label="Tablet" onClick="{{dTab.go}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M11 17.500h2"></path></svg></button>
+<button type="button" class="{{dPhone.cls}}" aria-pressed="{{dPhone.on}}" aria-label="Phone" onClick="{{dPhone.go}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M11.500 17.500h1"></path></svg></button>
+</div>
+<span aria-hidden="true" style="width: 1px; height: 24px; background: var(--line); margin: 0 4px"></span>
+<button type="button" class="icon" aria-label="Undo" disabled="{{noUndo}}" onClick="{{undo}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"></path></svg></button>
+<button type="button" class="icon" aria-label="Redo" disabled="{{noRedo}}" onClick="{{redo}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 5 4 4-4 4M20 9H10a5.500 5.500 0 0 0 0 11h3"></path></svg></button>
+<span aria-hidden="true" style="width: 1px; height: 24px; background: var(--line); margin: 0 4px"></span>
+<button type="button" class="{{themeCls}}" aria-pressed="{{themeOn}}" onClick="{{toggleTheme}}">Theme</button>
+</sc-if>
+<button type="button" class="icon" aria-label="{{flipLabel}}" title="{{flipLabel}}" onClick="{{flip}}"><sc-if value="{{lightOn}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M20 14.200A8.300 8.300 0 0 1 9.800 4a8.300 8.300 0 1 0 10.200 10.200z"></path></svg></sc-if><sc-if value="{{darkOn}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M18.700 5.300 17 7M7 17l-1.700 1.700"></path></svg></sc-if></button>
+<button type="button" class="btn quiet" onClick="{{goPreview}}">Preview</button>
+<button type="button" class="btn ink" aria-expanded="{{pubOpen}}" onClick="{{togglePub}}">Publish</button>
+</div>
+
+<sc-if value="{{leftOpen}}" hint-placeholder-val="{{ true }}">
+<nav class="panel" aria-label="Pages and shapes" style="left: 16px; top: 76px; width: 224px; max-height: calc(100% - 190px); overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding-left: 10px"><h2 style="margin: 0; font-size: 13px; font-weight: 500; color: var(--muted)">Pages</h2><button type="button" class="icon" aria-label="Add a page" onClick="{{addPage}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 2px"><button type="button" class="{{p.cls}}" onClick="{{p.go}}"><sc-if value="{{p.isPage}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 3.500h8l4.500 4.500v12.500H6zM14 3.500V8h4.500"></path></svg></sc-if><sc-if value="{{p.isModal}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 12V5H4v14h6"></path><rect x="12" y="13.500" width="9" height="7" rx="1.200" fill="currentColor"></rect></svg></sc-if><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span><span style="margin-left: auto; color: var(--muted); font-weight: 400; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.path}}</span></button><sc-if value="{{p.here}}" hint-placeholder-val="{{ true }}"><button type="button" class="rowp" aria-label="{{p.setLabel}}" title="{{p.setLabel}}" onClick="{{p.set}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 19 1-4L16.500 4.500l3 3L9 18zM14 7l3 3"></path></svg></button></sc-if></div></sc-for>
+<h2 style="margin: 12px 0 4px; padding: 0 10px; font-size: 13px; font-weight: 500; color: var(--muted)">{{listTitle}}</h2>
+<sc-for list="{{layers}}" as="l" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 2px"><button type="button" class="{{l.cls}}" onClick="{{l.go}}">
+<sc-if value="{{l.single}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="flex: none"><circle cx="12" cy="12" r="4"></circle></svg></sc-if>
+<sc-if value="{{l.rect}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12"></rect></svg></sc-if>
+<sc-if value="{{l.sphere}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.500"></circle><ellipse cx="12" cy="12" rx="8.500" ry="3"></ellipse></svg></sc-if>
+<sc-if value="{{l.free}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13c-2-5 3-9 7-7s9 1 8 7-5 4-8 6-5-1-7-6z"></path></svg></sc-if>
+<sc-if value="{{l.magic}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20 15 9M17 3v4M21 5h-4M19 13v3M9 4v2"></path></svg></sc-if>
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.name}}</span><sc-if value="{{l.draft}}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 400">Draft</span></sc-if></button><sc-if value="{{l.canPin}}" hint-placeholder-val="{{ true }}"><button type="button" class="rowp" aria-pressed="{{l.pinned}}" aria-label="{{l.pinLabel}}" title="{{l.pinLabel}}" onClick="{{l.pin}}"><sc-if value="{{l.pinned}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6l-.8 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500V21"></path></svg></sc-if><sc-if value="{{l.loose}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6l-.8 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500V21"></path><path d="M4 4l16 16"></path></svg></sc-if></button></sc-if></div></sc-for>
+<sc-if value="{{noLayers}}" hint-placeholder-val="{{ false }}"><div style="padding: 4px 10px 8px; color: var(--muted)">Nothing here yet.</div></sc-if>
+</nav>
+</sc-if>
+
+<sc-if value="{{themeOpen}}" hint-placeholder-val="{{ false }}">
+<aside class="panel" aria-label="Site theme" style="right: 16px; top: 76px; width: 264px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Site theme</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; align-items: center; justify-content: space-between">Background<input class="swatch" type="color" value="{{pageBg}}" onChange="{{setBg}}"></label>
+<label style="display: flex; align-items: center; justify-content: space-between">Text<input class="swatch" type="color" value="{{text}}" onChange="{{setText}}"></label>
+<label style="display: flex; align-items: center; justify-content: space-between">Accent<input class="swatch" type="color" value="{{accent}}" onChange="{{setAccent}}"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px">Heading font<select class="field" value="{{fontName}}" onChange="{{setFont}}"><option value="Unbounded">Unbounded</option><option value="Funnel Display">Funnel Display</option><option value="Geist">Geist</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between">Corner radius<span style="color: var(--muted)">{{radius}} px</span></span><input type="range" min="0" max="48" value="{{radius}}" onChange="{{setRadius}}" style="width: 100%; margin: 0; height: 24px"></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span id="mo">Motion</span><div role="group" aria-labelledby="mo" style="display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px"><sc-for list="{{motions}}" as="m" hint-placeholder-count="3"><button type="button" class="{{m.cls}}" aria-pressed="{{m.on}}" onClick="{{m.go}}" style="flex: 1 1 0">{{m.m}}</button></sc-for></div></div>
+</aside>
+</sc-if>
+
+<sc-if value="{{ghostOn}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; left: {{tplX}}px; top: {{tplY}}px; padding: 2px 8px; border-radius: 6px; background: #2A3CFF; color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none">{{ghostSize}}</div></sc-if>
+
+<sc-if value="{{armOpen}}" hint-placeholder-val="{{ false }}">
+<div class="panel" role="group" aria-label="Size template, optional" style="left: {{armX}}px; bottom: 96px; width: max-content; max-width: calc(100% - {{armX}}px - 12px); padding: 5px 5px 5px 14px; display: flex; align-items: center; gap: 10px; z-index: 2">
+<span style="white-space: nowrap">Size <span style="color: var(--muted)">(optional)</span></span>
+<div class="strip" style="min-width: 0; display: flex; gap: 2px; padding: 1px; overflow-x: auto"><sc-for list="{{armList}}" as="z" hint-placeholder-count="8"><button type="button" class="{{z.cls}} flat" title="{{z.dims}}" style="flex: none" aria-pressed="{{z.on}}" onClick="{{z.go}}"><i aria-hidden="true"><b style="width: {{z.gw}}px; height: {{z.gh}}px; border-style: {{z.line}}; border-radius: 2px"></b></i><span>{{z.name}}</span><small>{{z.dims}}</small></button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{addOpen}}" hint-placeholder-val="{{ false }}">
+<div class="panel" role="toolbar" aria-label="Add to the page" style="left: 50%; bottom: 96px; transform: translateX(-50%); width: 460px; max-width: calc(100% - 24px); padding: 5px; display: flex; flex-direction: column; gap: 6px; z-index: 2">
+<div style="display: flex; gap: 2px"><sc-for list="{{adds}}" as="a" hint-placeholder-count="7"><button type="button" class="{{a.cls}}" aria-pressed="{{a.on}}" onClick="{{a.go}}"><sc-if value="{{a.istext}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"></path></svg></sc-if><sc-if value="{{a.isbutton}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"></rect><path d="M8 12h8"></path></svg></sc-if><sc-if value="{{a.isimage}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m4 18 5-4 3 2 4-5 5 5"></path></svg></sc-if><sc-if value="{{a.isvideo}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2"></rect><path d="m15.5 10.5 6-3v9l-6-3"></path></svg></sc-if><sc-if value="{{a.isgif}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="14" height="13" rx="2"></rect><path d="M3.5 15V6a2.5 2.5 0 0 1 2.5-2.500h10M12.500 11l4 2.500-4 2.500z"></path></svg></sc-if><sc-if value="{{a.ispdf}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"></path></svg></sc-if><sc-if value="{{a.is3}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"></path></svg></sc-if>{{a.name}}</button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{placing}}" hint-placeholder-val="{{ false }}">
+<div class="panel" role="status" style="left: 50%; bottom: 96px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; font-size: 14px; text-align: center; pointer-events: none; z-index: 2">{{addHint}}</div>
+</sc-if>
+
+<div role="toolbar" aria-label="Tools" class="strip bar" style="position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--bar); color: var(--barfg); border-radius: 14px; padding: 5px; display: flex; align-items: center; gap: 2px; z-index: 2">
+<button type="button" class="{{tSel.cls}} sm" aria-pressed="{{tSel.on}}" onClick="{{tSel.go}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m5 4 14 6-6 2.500L10.500 19z"></path></svg>Select</button>
+<sc-if value="{{wide}}" hint-placeholder-val="{{ true }}"><button type="button" class="{{tHand.cls}} sm" aria-pressed="{{tHand.on}}" onClick="{{tHand.go}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"></path></svg>Pan</button></sc-if>
+<span aria-hidden="true" style="width: 1px; height: 36px; background: var(--barsoft); margin: 0 4px"></span>
+<button type="button" class="{{tRect.cls}}" aria-pressed="{{tRect.on}}" onClick="{{tRect.go}}"><svg aria-hidden="true" width="26" height="22" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7.500 5h13M7.500 19h13M5 7.500v9M23 7.500v9"></path><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.900"></circle><circle cx="23" cy="5" r="1.900"></circle><circle cx="5" cy="19" r="1.900"></circle><circle cx="23" cy="19" r="1.900"></circle></g></svg>Rectangle</button>
+<button type="button" class="{{tSphere.cls}}" aria-pressed="{{tSphere.on}}" onClick="{{tSphere.go}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="9" ry="3.200"></ellipse><ellipse cx="12" cy="12" rx="3.800" ry="9"></ellipse></svg>Sphere</button>
+<button type="button" class="{{tFree.cls}}" aria-pressed="{{tFree.on}}" onClick="{{tFree.go}}"><svg aria-hidden="true" width="24" height="22" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5.500 14.500C2.500 8 8 3 13 5.200s10.500.8 9.500 7.300-6 4.300-9.300 6.500c-2.600 1.700-4.600.6-5.900-1.200"></path><circle cx="5.700" cy="15" r="1.900" fill="currentColor" stroke="none"></circle></svg>Free form</button>
+<button type="button" class="{{tMagic.cls}}" aria-pressed="{{tMagic.on}}" onClick="{{tMagic.go}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20 14.500 9.500"></path><g fill="currentColor" stroke="none"><circle cx="17.500" cy="6.500" r="2"></circle><circle cx="11.500" cy="4.500" r="1.200"></circle><circle cx="20" cy="12.500" r="1.200"></circle><circle cx="21.500" cy="3" r="1"></circle></g></svg>Magic</button>
+<span aria-hidden="true" style="width: 1px; height: 36px; background: var(--barsoft); margin: 0 4px"></span>
+<button type="button" class="{{tAdd.cls}}" aria-pressed="{{tAdd.on}}" aria-expanded="{{addOpen}}" onClick="{{tAdd.go}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Add</button>
+<button type="button" class="{{tLib.cls}}" aria-pressed="{{tLib.on}}" onClick="{{tLib.go}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.500" y="4" width="10" height="16" rx="1.500"></rect><rect x="16.500" y="4" width="4" height="7" rx="1.500"></rect><rect x="16.500" y="14" width="4" height="6" rx="1.500"></rect></svg>Templates</button>
+</div>
+
+<sc-if value="{{wide}}" hint-placeholder-val="{{ true }}">
+<div class="panel" style="right: 16px; bottom: 16px; height: 44px; padding: 0 4px; display: flex; align-items: center">
+<button type="button" class="icon" aria-label="Zoom out" onClick="{{zOut}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+<button type="button" class="btn quiet" aria-label="Fit the page, now at {{zPct}}" onClick="{{zFit}}" style="min-width: 56px; padding: 0 6px; font-variant-numeric: tabular-nums">{{zPct}}</button>
+<button type="button" class="icon" aria-label="Zoom in" onClick="{{zIn}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{pubOpen}}" hint-placeholder-val="{{ false }}">
+<section class="panel" aria-label="Publish" style="right: 16px; top: 76px; width: 340px; max-width: calc(100% - 32px); padding: 20px; display: flex; flex-direction: column; gap: 16px; z-index: 3">
+<sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2">Publish {{site}}</h2>
+<label style="display: flex; flex-direction: column; gap: 6px">Address<span style="display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); min-height: 44px; padding: 0 12px; font-size: 16px"><input value="{{address}}" onChange="{{setAddress}}" style="flex: 1 1 0; min-width: 0; border: 0; background: transparent; padding: 0; min-height: 40px">.studio.example</span></label>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 12.500 4.500 4.500L19 7.500"></path></svg><span>{{count}}</span></li>
+<sc-if value="{{hasDrafts}}" hint-placeholder-val="{{ false }}"><li style="display: flex; gap: 10px; color: var(--muted)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex: none"><path d="M6 12h12"></path></svg><span>{{draftLine}}</span></li></sc-if>
+<sc-if value="{{hasIdle}}" hint-placeholder-val="{{ false }}"><li style="display: flex; gap: 10px; color: var(--muted)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex: none"><path d="M6 12h12"></path></svg><span>{{idleLine}}</span></li></sc-if>
+<sc-if value="{{hasLost}}" hint-placeholder-val="{{ false }}"><li style="display: flex; gap: 10px; color: var(--muted)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex: none"><path d="M6 12h12"></path></svg><span>{{lostLine}}</span></li></sc-if>
+<sc-if value="{{hasBlanks}}" hint-placeholder-val="{{ false }}"><li style="display: flex; gap: 10px; color: var(--muted)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex: none"><path d="M6 12h12"></path></svg><span>{{blankLine}}</span></li></sc-if>
+<li style="display: flex; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 12.500 4.500 4.500L19 7.500"></path></svg><span>Shapes stack into one column on phones</span></li>
+<li style="display: flex; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 12.500 4.500 4.500L19 7.500"></path></svg><span>3D falls back to a still image without WebGL</span></li>
+</ul>
+<button type="button" class="btn sig" disabled="{{noPub}}" onClick="{{publish}}" style="min-height: 44px">Publish</button>
+</sc-if>
+<sc-if value="{{going}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2">Publishing {{site}}</h2>
+<sc-for list="{{steps}}" as="p" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 6px; color: {{p.c}}">{{p.t}}<div aria-hidden="true" style="height: 4px; background: var(--soft)"><div style="height: 4px; width: {{p.w}}; background: var(--sig); transition: width .6s"></div></div></div></sc-for>
+</sc-if>
+<sc-if value="{{isLive}}" hint-placeholder-val="{{ false }}">
+<h2 role="status" style="margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2">{{site}} is live</h2>
+<div style="font-size: 16px; overflow-wrap: anywhere">{{address}}.studio.example</div>
+<div style="display: flex; gap: 8px"><button type="button" class="btn sig" onClick="{{goPreview}}" style="min-height: 44px; flex: 1 1 0">View site</button><button type="button" class="btn line" onClick="{{copy}}" style="min-height: 44px; flex: 1 1 0">{{copyLabel}}</button></div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{libOpen}}" hint-placeholder-val="{{ false }}">
+<section class="panel" role="dialog" aria-label="Templates" style="left: 50%; top: 50%; transform: translate(-50%, calc(-50% - 36px)); width: min(1080px, calc(100% - 24px)); max-height: calc(100% - 120px); overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; z-index: 4; box-shadow: 0 0 0 200vmax rgba(16,19,28,.34)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<div style="flex: 1 1 320px"><h2 style="margin: 0; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em">Templates</h2><p style="margin: 4px 0 0; font-size: 15px; color: var(--muted)">Each one is made of shapes, so you can move, refill or delete any part.</p></div>
+<div role="group" aria-label="Filter templates" style="display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px"><sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button type="button" class="{{f.cls}}" aria-pressed="{{f.on}}" onClick="{{f.go}}">{{f.f}}</button></sc-for></div>
+<button type="button" class="icon" aria-label="Close templates" onClick="{{closePanel}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 24px 20px">
+<sc-for list="{{cards}}" as="t" hint-placeholder-count="6">
+<button type="button" class="card" onClick="{{t.go}}" onMouseEnter="{{t.over}}" onMouseLeave="{{t.out}}" onFocus="{{t.over}}" onBlur="{{t.out}}">
+<span class="thumb" aria-hidden="true" style="display: block; position: relative; width: 100%; height: 196px; overflow: hidden; border-radius: 10px; background: var(--soft)">
+<sc-if value="{{t.isturn}}"><span style="position: absolute; inset: 0; background: #C9D2FF"><canvas ref="{{ta}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"></canvas></span></sc-if>
+<sc-if value="{{t.isapart}}"><span style="position: absolute; inset: 0; background: #F3D3C4"><canvas ref="{{tb}}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"></canvas></span></sc-if>
+<sc-if value="{{t.isside}}"><span style="position: absolute; inset: 0; background: #10131C"><span class="slide" style="position: absolute; left: 20px; top: 24px; bottom: 24px; width: 150%; display: flex; gap: 10px"><span style="flex: 3; background: #F3B79E; border-radius: 6px"></span><span style="flex: 5; background: #2747C7; border-radius: 6px; position: relative; overflow: hidden"><span style="position: absolute; left: 45%; bottom: -30%; width: 80%; aspect-ratio: 1; border-radius: 50%; background: #F3B79E"></span></span><span style="flex: 3; background: #E7D9A8; border-radius: 6px"></span><span style="flex: 5; background: #2F6B4F; border-radius: 6px; position: relative; overflow: hidden"><span style="position: absolute; left: -20%; top: 30%; width: 70%; aspect-ratio: 1; border-radius: 50%; background: #C9D2FF"></span></span></span></span></sc-if>
+<sc-if value="{{t.isstack}}"><span style="position: absolute; inset: 0; background: #E7D9A8"><span style="position: absolute; left: 20%; right: 20%; top: 12%; height: 70%; background: #D4440F; border-radius: 8px"></span><span class="p2" style="position: absolute; left: 15%; right: 15%; top: 40%; height: 70%; background: #10131C; border-radius: 8px"></span><span class="p3" style="position: absolute; left: 10%; right: 10%; top: 70%; height: 70%; background: #FAFBFD; border-radius: 8px"></span></span></sc-if>
+<sc-if value="{{t.istiles}}"><span style="position: absolute; inset: 0; background: #FAFBFD; padding: 14px; box-sizing: border-box; display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px"><span class="t1" style="grid-row: 1 / 3; background: #2F6B4F; border-radius: 8px"></span><span class="t2" style="grid-column: 2 / 4; background: #C9D2FF; border-radius: 8px"></span><span class="t2" style="background: #D4440F; border-radius: 50%"></span><span class="t1" style="background: #10131C; border-radius: 8px"></span></span></sc-if>
+<sc-if value="{{t.issplit}}"><span style="position: absolute; inset: 0; background: #FAFBFD"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 50%; display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 0 22px; box-sizing: border-box"><span class="h1" style="height: 14px; width: 88%; background: #10131C"></span><span class="h1" style="height: 14px; width: 62%; background: #10131C"></span><span class="h2" style="height: 24px; width: 64px; background: #2747C7; border-radius: 6px; margin-top: 10px"></span></span><span style="position: absolute; right: 0; top: 0; bottom: 0; width: 50%; background: #2747C7; overflow: hidden"><span class="t2" style="position: absolute; left: 22%; top: 24%; width: 90%; aspect-ratio: 1; border-radius: 50%; background: #F3B79E"></span></span></span></sc-if>
+</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 500">{{t.name}}<span style="font-size: 14px; font-weight: 400; color: var(--muted)">{{t.tag}}</span></span><span style="font-size: 14px; color: var(--muted)">{{t.about}}</span></span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{barOn}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: {{barX}}px; top: {{barTop}}px; width: 10px; height: {{barH}}px"><button type="button" aria-label="Scroll the page" onPointerDown="{{barDown}}" onKeyDown="{{barKey}}" style="position: absolute; left: 0; top: {{thumbY}}px; width: 10px; height: {{thumbH}}px; padding: 0; border: 0; border-radius: 5px; background: var(--muted); cursor: grab; touch-action: none"></button></div>
+</sc-if>
+
+<sc-if value="{{preview}}" hint-placeholder-val="{{ false }}">
+<div class="panel" style="left: 50%; top: 16px; transform: translateX(-50%); min-height: 48px; padding: 5px 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; width: max-content; max-width: calc(100% - 24px)">
+<button type="button" class="{{dDesk.cls}}" aria-pressed="{{dDesk.on}}" onClick="{{dDesk.go}}">Desktop</button>
+<button type="button" class="{{dTab.cls}}" aria-pressed="{{dTab.on}}" onClick="{{dTab.go}}">Tablet</button>
+<button type="button" class="{{dPhone.cls}}" aria-pressed="{{dPhone.on}}" onClick="{{dPhone.go}}">Phone</button>
+<span aria-hidden="true" style="width: 1px; height: 24px; background: var(--line); margin: 0 4px"></span>
+<button type="button" class="{{calmCls}}" aria-pressed="{{calm}}" onClick="{{toggleCalm}}">Reduced motion</button>
+<button type="button" class="{{glCls}}" aria-pressed="{{noGL}}" onClick="{{toggleGL}}">No WebGL</button>
+<button type="button" class="btn ink" onClick="{{endPreview}}">Back to editing</button>
+</div>
+</sc-if>
+
+<sc-if value="{{blankPage}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: {{modalX}}px; width: {{modalW}}px; top: 40%; text-align: center; color: #4A5468; font-size: 16px">Nothing on {{pageName}} yet</div></sc-if>
+<sc-if value="{{newOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box">
+<button type="button" tabindex="-1" aria-label="Close" onClick="{{closePanel}}" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(16,19,28,.42); cursor: default"></button>
+<section role="dialog" aria-modal="true" aria-label="New page" style="position: relative; width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 20px 24px 24px; border-radius: 14px; background: var(--panel); color: var(--fg); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start"><h2 style="margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2">What kind of page is this?</h2><button type="button" class="icon" aria-label="Close" onClick="{{closePanel}}" style="margin: -6px -8px 0 0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px"><button type="button" class="{{npPageCls}}" aria-pressed="{{npPage}}" onClick="{{pickPage}}"><span style="display: block; width: 100%; padding: 10px 10px 0; box-sizing: border-box; background: #DCE1EA; border-radius: 8px; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 160 92" style="width: 100%; height: 60px; display: block"><rect x="26" y="8" width="108" height="92" rx="5" fill="#fff" stroke="#AEB7C8"></rect><rect x="36" y="20" width="44" height="8" rx="2" fill="#10131C"></rect><rect x="36" y="33" width="36" height="4" rx="2" fill="#AEB7C8"></rect><rect x="36" y="46" width="22" height="9" rx="3" fill="#2A3CFF"></rect><circle cx="108" cy="38" r="16" fill="#C9D2FF"></circle><rect x="36" y="66" width="88" height="34" rx="3" fill="#E3E8F1"></rect></svg></span><span style="font-size: 16px; font-weight: 500">Standalone page</span><span style="font-size: 14px; line-height: 1.4; color: var(--muted)">Has its own address. Buttons and links take people to it.</span></button><button type="button" class="{{npModalCls}}" aria-pressed="{{npModal}}" onClick="{{pickModal}}"><span style="display: block; width: 100%; padding: 10px 10px 0; box-sizing: border-box; background: #DCE1EA; border-radius: 8px; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 160 92" style="width: 100%; height: 60px; display: block"><rect x="26" y="8" width="108" height="92" rx="5" fill="#8C95A8"></rect><rect x="36" y="20" width="44" height="8" rx="2" fill="#6B748A"></rect><rect x="36" y="66" width="88" height="34" rx="3" fill="#7B8499"></rect><rect x="46" y="26" width="68" height="50" rx="6" fill="#fff"></rect><path d="m103 32 5 5m0-5-5 5" stroke="#10131C" stroke-width="1.600" stroke-linecap="round"></path><rect x="54" y="38" width="34" height="6" rx="2" fill="#10131C"></rect><rect x="54" y="49" width="48" height="4" rx="2" fill="#AEB7C8"></rect><rect x="54" y="60" width="22" height="9" rx="3" fill="#2A3CFF"></rect></svg></span><span style="font-size: 16px; font-weight: 500">Modal</span><span style="font-size: 14px; line-height: 1.4; color: var(--muted)">Opens over the page from a button or link.</span></button></div>
+<label style="display: flex; flex-direction: column; gap: 6px">Name<input class="field" value="{{npName}}" placeholder="{{npHint}}" onChange="{{setNpName}}" style="min-height: 44px; font-size: 16px"></label>
+<sc-if value="{{npReady}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 6px"><div id="npz">Size template <span style="color: var(--muted)">(optional)</span></div><div role="group" aria-labelledby="npz" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px"><sc-for list="{{npSizes}}" as="z" hint-placeholder-count="5"><button type="button" class="{{z.cls}}" aria-pressed="{{z.on}}" onClick="{{z.go}}"><i aria-hidden="true"><b style="width: {{z.gw}}px; height: {{z.gh}}px; border-style: {{z.line}}; border-radius: 2px"></b></i><span>{{z.name}}</span><small>{{z.dims}}</small></button></sc-for></div></div></sc-if>
+<div style="display: flex; justify-content: flex-end; gap: 8px; position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px 24px; background: var(--panel)"><button type="button" class="btn quiet" onClick="{{closePanel}}" style="min-height: 44px">Cancel</button><button type="button" class="btn sig" disabled="{{npWait}}" onClick="{{createPage}}" style="min-height: 44px">{{npCreate}}</button></div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{connectOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box">
+<button type="button" tabindex="-1" aria-label="Close" onClick="{{closePanel}}" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(16,19,28,.42); cursor: default"></button>
+<section role="dialog" aria-modal="true" aria-label="{{conn.title}}" style="position: relative; width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 24px; border-radius: 14px; background: var(--panel); color: var(--fg); display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><h2 style="margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2">{{conn.title}}</h2><p style="margin: 6px 0 0; font-size: 15px; color: var(--muted)">{{conn.ask}}</p></div><button type="button" class="icon" aria-label="Close" onClick="{{closePanel}}" style="margin: -6px -8px 0 0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{conn.list}}" as="p" hint-placeholder-count="2"><button type="button" class="{{p.cls}}" aria-pressed="{{p.on}}" onClick="{{p.go}}"><span aria-hidden="true" style="position: relative; flex: none; width: 84px; height: 56px; overflow: hidden; border-radius: 6px; border: 1px solid var(--line); box-sizing: border-box; background: {{p.thumb.back}}"><span style="position: absolute; left: {{p.thumb.ox}}px; top: {{p.thumb.oy}}px; width: {{p.thumb.w}}px; height: {{p.thumb.h}}px; overflow: hidden; border-radius: {{p.thumb.r}}px; background: #fff"><sc-for list="{{p.thumb.parts}}" as="q" hint-placeholder-count="3"><span style="position: absolute; left: {{q.x}}px; top: {{q.y}}px; width: {{q.w}}px; height: {{q.h}}px; border-radius: {{q.r}}; background: {{q.c}}"></span></sc-for></span></span><span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 16px; font-weight: 500">{{p.name}}</span><span style="font-size: 14px; color: var(--muted)">{{p.meta}}</span></span><sc-if value="{{p.on}}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 14px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 12.500 4.500 4.500L19 7.500"></path></svg>Connected</span></sc-if></button></sc-for><sc-if value="{{conn.empty}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 14px; border-radius: 8px; background: var(--soft); font-size: 15px; line-height: 1.45">{{conn.none}}</p></sc-if></div>
+<button type="button" class="btn line" onClick="{{conn.create}}" style="min-height: 44px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>{{conn.make}}</button>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{setOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box">
+<button type="button" tabindex="-1" aria-label="Close" onClick="{{closePanel}}" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(16,19,28,.42); cursor: default"></button>
+<section role="dialog" aria-modal="true" aria-label="{{setTitle}}" style="position: relative; width: 100%; max-width: 540px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 24px; border-radius: 14px; background: var(--panel); color: var(--fg); display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start"><h2 style="margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2">{{setTitle}}</h2><button type="button" class="icon" aria-label="Close" onClick="{{closePanel}}" style="margin: -6px -8px 0 0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+<label style="display: flex; flex-direction: column; gap: 6px">Name<input class="field" value="{{curName}}" onChange="{{renamePage}}" style="min-height: 44px; font-size: 16px"></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between"><span id="psz">Size template <span style="color: var(--muted)">(optional)</span></span><span style="color: var(--muted)">{{setNow}}</span></div><div role="group" aria-labelledby="psz" style="display: grid; grid-template-columns: {{setCols}}; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px"><sc-for list="{{setSizes}}" as="z" hint-placeholder-count="5"><button type="button" class="{{z.cls}}" aria-pressed="{{z.on}}" onClick="{{z.go}}"><i aria-hidden="true"><b style="width: {{z.gw}}px; height: {{z.gh}}px; border-style: {{z.line}}; border-radius: 2px"></b></i><span>{{z.name}}</span><small>{{z.dims}}</small></button></sc-for></div></div>
+<div style="font-size: 15px; color: var(--muted)">{{curNote}}</div>
+<div style="display: flex; justify-content: space-between; gap: 8px"><sc-if value="{{canDelete}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn line" onClick="{{deletePage}}" style="min-height: 44px">{{deleteLabel}}</button></sc-if><button type="button" class="btn sig" onClick="{{closePanel}}" style="min-height: 44px; margin-left: auto">Done</button></div>
+</section>
+</div>
+</sc-if>
+
+<div role="status" style="position: absolute; left: 50%; bottom: {{toastY}}px; transform: translateX(-50%); pointer-events: none; z-index: 9"><sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}"><div style="background: var(--bar); color: var(--barfg); padding: 10px 16px; border-radius: 8px; font-size: 14px; white-space: nowrap">{{toast}}</div></sc-if></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Studio"},"start":{"editor":"enum","options":["empty","drawn","filled","library","publish","preview","newpage","modal","connect","modalopen","sizes"],"default":"drawn","section":"Studio"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(...a) {
+    super(...a);
+    this.refs_ = {}; this.yawAnim = {}; this.timers = [];
+    this.state = this.seed((this.props || {}).start || 'drawn');
+  }
+  COLOURS = [
+    { name: 'Ember', hex: '#D4440F' }, { name: 'Tide', hex: '#2747C7' },
+    { name: 'Moss', hex: '#2F6B4F' }, { name: 'Chalk', hex: '#C9C6BC' }
+  ];
+  blob() {
+    const p = [];
+    for (let i = 0; i < 60; i++) {
+      const t = i / 60 * Math.PI * 2;
+      const r = 1 + 0.10 * Math.sin(2 * t + 0.7) + 0.075 * Math.sin(3 * t + 2.2) + 0.03 * Math.cos(5 * t);
+      p.push([Math.cos(t) * r, Math.sin(t) * r]);
+    }
+    return this.norm(p).pts;
+  }
+  norm(p) {
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const w = Math.max(1e-6, x1 - x0), h = Math.max(1e-6, y1 - y0);
+    return { x: x0, y: y0, w, h, pts: p.map(q => [(q[0] - x0) / w, (q[1] - y0) / h]) };
+  }
+  sh(id, type, kind, name, x, y, w, h, more) {
+    const s = Object.assign({ id, page: 'home', type, name, x, y, w, h, items: [], pinned: true, fill: null, prompt: '' }, more || {});
+    if (kind) s.items = this.build(kind, s);
+    return s;
+  }
+  ROLES = { title: { size: 36, weight: 500, lh: 1.12, ls: -.025 }, subtitle: { size: 22, weight: 500, lh: 1.25, ls: -.015 }, body: { size: 16, weight: 400, lh: 1.45, ls: 0 } };
+  look_() { return (this.state && this.state.look) || { font: 'Unbounded', radius: 16 }; }
+  text(text, role, o) { return Object.assign({ type: 'text', text, role, font: '', size: this.ROLES[role].size, color: null, align: 'left', wrap: false, w: 240 }, o || {}); }
+  button(label, o) { return Object.assign({ type: 'button', label, look: 'filled', size: 'M', bg: null, fg: null, radius: null, act: 'none', page: '', modal: '', url: 'https://', target: '' }, o || {}); }
+  family(i) { return i.font || (i.role === 'body' ? 'Geist' : this.look_().font); }
+  /* how big an item is, without asking the page */
+  width(t, font, ls) { if (!this.cx) this.cx = document.createElement('canvas').getContext('2d'); this.cx.font = font; return this.cx.measureText(t).width + t.length * ls; }
+  box(i) {
+    if (i.type === 'text') {
+      const R = this.ROLES[i.role], font = R.weight + ' ' + i.size + "px '" + this.family(i) + "', 'Arial Black', sans-serif", ls = R.ls * i.size; let n = 0, mw = 0;
+      (i.text || ' ').split('\n').forEach(line => {
+        const full = this.width(line, font, ls); if (!i.wrap) { n++; mw = Math.max(mw, full); return; }
+        let cur = ''; n++; line.split(' ').forEach(w => { const t = cur ? cur + ' ' + w : w; if (cur && this.width(t, font, ls) > i.w) { n++; cur = w; } else cur = t; });
+      });
+      return { w: i.wrap ? i.w : Math.ceil(mw) + 1, h: Math.ceil(n * i.size * R.lh) };
+    }
+    if (i.type === 'button') { const z = this.BTN[i.size]; return { w: Math.ceil(this.width(i.label || ' ', "500 " + z.f + "px Geist, sans-serif", 0)) + z.p * 2, h: z.h }; }
+    return { w: i.w, h: i.h };
+  }
+  BTN = { S: { h: 36, p: 14, f: 14 }, M: { h: 46, p: 22, f: 16 }, L: { h: 56, p: 30, f: 18 } };
+  room(s) { const f = this.safe(s), m = s.type === 'rect' || s.type === 'magic' ? Math.min(24, s.w * .08, s.h * .08) : 0; return { x: f[0] * s.w + m, y: f[1] * s.h + m, w: f[2] * s.w - m * 2, h: f[3] * s.h - m * 2 }; }
+  /* what Claude makes for each request: plain items, laid out to fit the container */
+  build(kind, s) {
+    const B = this.room(s), g = n => Math.floor(n / 24) * 24, out = [], put = (i, x, y) => out.push(Object.assign(i, { x: Math.round(x), y: Math.round(y) }));
+    const mid = (i, y) => { const b = this.box(i); put(i, B.x + (B.w - b.w) / 2, y); return b.h; };
+    if (kind === 'hero') {
+      const size = Math.round(Math.max(16, Math.min(46, B.w / 13.6))), t = this.text('Small enough to lose.\nLoud enough to find.', 'title', { size }), p = this.text('A pocket speaker with a loop on top, made for places speakers do not usually go.', 'body', { size: 17, wrap: true, w: Math.min(B.w, 336) });
+      const by = B.y + B.h - 46, py = by - 22 - this.box(p).h, ty = py - 16 - this.box(t).h;
+      if (ty > B.y + 36) put(this.text('mote', 'subtitle', { size: 18 }), B.x, B.y);
+      put(t, B.x, Math.max(B.y, ty)); put(p, B.x, Math.max(B.y + this.box(t).h + 12, py));
+      put(this.button('Pre-order Mote', this.seeding || (this.state && this.state.pages.some(q => q.id === 'm1')) ? { act: 'modal', modal: 'm1' } : {}), B.x, by);
+    }
+    if (kind === 'viewer' || kind === 'exploded') {
+      const round = s.type !== 'rect', x = round ? B.x * .8 : B.x, y = round ? B.y * .55 : B.y, w = s.w - x * 2, h = (round ? B.y + B.h : B.y + B.h) - y - 34;
+      put({ type: 'object', mode: kind === 'viewer' ? 'turn' : 'parts', w: Math.round(w), h: Math.round(h) }, x, y);
+      const sw = Math.round(Math.min(w, kind === 'viewer' ? Math.max(90, s.w * .36) : 380));
+      put({ type: 'slider', mode: kind === 'viewer' ? 'turn' : 'parts', w: sw, h: 24 }, (s.w - sw) / 2, y + h + 8);
+    }
+    if (kind === 'colour') {
+      const t = this.text('Pick your colour', 'title', { size: Math.round(Math.max(16, Math.min(34, B.w / 11))) }), n = this.text('Ember', 'body', { size: 17, wrap: true, w: 120, align: 'center', bind: 'colour' });
+      const th = this.box(t).h, k = Math.min(1, (B.h - 12) / (th + 46 + 25 + 36)); let y = B.y + Math.max(0, (B.h - (th + 46 + 25 + 36) * k) / 2);
+      y += mid(t, y) + 18 * k; const sw = { type: 'swatches', w: 238, h: 46 }; mid(sw, y); y += 46 + 18 * k; mid(n, y);
+    }
+    if (kind === 'form') {
+      const t = this.text('Hear it first', 'title', { size: Math.round(Math.max(18, Math.min(34, B.w / 10))) }), th = this.box(t).h, all = th + 18 + 72 + 18 + 46; let y = B.y + Math.max(0, (B.h - all) / 2);
+      put(t, B.x, y); y += th + 18; put({ type: 'field', label: 'Email', w: Math.round(Math.min(B.w, 480)), h: 72 }, B.x, y); y += 90; put(this.button('Join the list', { act: 'form' }), B.x, y);
+    }
+    if (kind === 'track') put({ type: 'track', gone: [], w: s.w, h: s.h }, 0, 0);
+    if (kind === 'stack') put({ type: 'stack', gone: [], w: s.w, h: s.h }, 0, 0);
+    return out.map((i, n) => Object.assign({ id: s.id + '-' + kind + n }, i, i.type === 'object' || i.type === 'slider' ? { link: s.id + kind } : {}));
+  }
+  /* resizing the container scales what is in it */
+  scaled(s, w, h) {
+    const a = w / s.w, b = h / s.h, m = Math.min(a, b);
+    return s.items.map(i => Object.assign({}, i, { x: i.x * a, y: i.y * b }, i.type === 'text' ? { size: Math.max(8, Math.round(i.size * m)), w: i.w * a } : i.type === 'button' || i.type === 'swatches' ? {} : i.type === 'slider' || i.type === 'field' ? { w: i.w * a } : { w: i.w * a, h: i.h * b }));
+  }
+  /* the same container on a narrower screen: shrink it, or stack the items when shrinking would make them unreadable */
+  adapt(s, w) {
+    if (s.type === 'sphere') { const W = Math.min(w, s.w), q = W / s.w; return { w: W, h: s.h * q, q, ox: 0, dx: (w - W) / 2 }; }
+    if (s.type === 'loose' && s.w <= w) return { w, h: s.h, q: 1, ox: 0, dx: 0 };
+    const a = w / s.w; if (a >= .6) { const q = Math.min(1, a); return { w, h: s.h * q, q, ox: (w - s.w * q) / 2, dx: 0 }; }
+    let y = 18; const full = s.items.some(i => i.type === 'track' || i.type === 'stack'), pad = 20, W = w - pad * 2;
+    const its = s.items.slice().sort((m, n) => m.y - n.y || m.x - n.x).map(i => {
+      let o = Object.assign({}, i, { x: pad, y });
+      if (i.type === 'text') o = Object.assign(o, { size: Math.max(15, Math.round(i.size * .68)), wrap: true, w: W });
+      else if (i.type === 'object') o = Object.assign(o, { w: W, h: W * .8 });
+      else if (i.type === 'field') o.w = W;
+      else if (i.type === 'slider') o = Object.assign(o, { w: Math.min(W, i.w), x: (w - Math.min(W, i.w)) / 2 });
+      else if (i.type === 'track' || i.type === 'stack') { o = Object.assign(o, { x: 0, y: y === 18 ? 0 : y, w, h: 320 }); }
+      else if (i.type === 'swatches') o.x = Math.max(0, (w - i.w) / 2);
+      else if (i.type !== 'button') o = Object.assign(o, { w: W, h: W * i.h / i.w });
+      y = o.y + this.box(o).h + 16; return o;
+    });
+    return { w, h: Math.max(80, y + (full ? -16 : 4)), q: 1, ox: 0, dx: 0, its };
+  }
+  lone(id, item, x, y, page) { const b = this.box(item); return this.sh(id, 'loose', null, this.KINDS[item.type], x, y, b.w, b.h, { page, items: [Object.assign({}, item, { id: id + 'i', x: 0, y: 0 })] }); }
+  seed(start) {
+    this.seeding = true;
+    const inModal = [
+      this.lone('m1a', this.text('Pre-orders open soon', 'title', { size: 24 }), 24, 48, 'm1'),
+      this.lone('m1b', this.text('Leave your email and we will write when the first Motes ship.', 'body', { wrap: true, w: 408 }), 24, 96, 'm1'),
+      this.lone('m1c', { type: 'field', label: 'Email', w: 432, h: 72 }, 24, 168, 'm1'),
+      this.lone('m1d', this.button('Tell me when it ships', { act: 'form' }), 24, 264, 'm1')
+    ];
+    const base = [
+      this.sh('s1', 'rect', 'hero', 'Headline', 24, 24, 504, 384),
+      this.sh('s2', 'sphere', 'viewer', 'Speaker', 552, 24, 384, 384)
+    ];
+    const rest = [
+      this.sh('s4', 'rect', 'track', 'Sideways gallery', 24, 816, 912, 360),
+      this.sh('s5', 'rect', 'form', 'Sign-up form', 24, 1200, 912, 312)
+    ];
+    const ask = 'Let people pick a colour, and tint this shape to match';
+    const b = this.sh('s3', 'free', null, 'Free form', 24, 504, 504, 288, { pts: this.blob(), prompt: ask });
+    const done = Object.assign({}, b, { name: 'Colour picker', prompt: '', fill: 'match' }); done.items = this.build('colour', done);
+    const st = {
+      start, tool: 'select', shapes: base.concat([b], rest), sel: 's3', draft: null, busy: null, fresh: null,
+      pages: [{ id: 'home', name: 'Home', path: '/', kind: 'page' }, { id: 'm1', name: 'Pre-order', kind: 'modal', w: 480, h: 336 }], page: 'home', site: 'Mote',
+      view: { x: 456, y: 112, z: 0.8 }, vw: 1440, vh: 900, device: 'desktop',
+      panel: null, themeOpen: false, preview: false, calm: false, noGL: false,
+      look: { bg: '#ffffff', text: '#10131C', accent: '#D4440F', font: 'Unbounded', radius: 16, motion: 'Full' },
+      flip: false, colour: 0, yaw: {}, parts: {}, filter: 'All', hoverT: null, pub: 'ready', step: 0, address: 'mote', copied: false,
+      past: [], future: [], toast: '', email: '', item: null, typing: null, snap: true, dragging: false, pop: null, modal: null, mscroll: 0, np: null, drop: null, put: null, tpl: null, ghost: null
+    };
+    if (start === 'empty') Object.assign(st, { shapes: [], pages: st.pages.slice(0, 1), sel: null, tool: 'rect', site: 'Untitled site', address: 'untitled-site' });
+    if (start === 'filled') Object.assign(st, { shapes: base.concat([done], rest), themeOpen: true, colour: 1 });
+    if (start === 'library') Object.assign(st, { shapes: base.concat([done], rest), sel: null, panel: 'library' });
+    if (start === 'publish') Object.assign(st, { shapes: base.concat([done], rest), sel: null, panel: 'publish' });
+    if (start === 'preview') Object.assign(st, { preview: true, sel: null, colour: 1, view: { x: 240, y: -304, z: 1 }, shapes: [this.sh('s1', 'rect', 'hero', 'Headline', 24, 24, 912, 384), done].concat(rest, [this.sh('s6', 'sphere', 'viewer', 'Speaker', 696, 456, 216, 216, { pinned: false, fill: '#FFFFFF' })]) });
+    if (['newpage', 'modal', 'connect', 'modalopen'].includes(start)) Object.assign(st, { shapes: base.concat([done], rest), sel: null, colour: 1 });
+    if (start === 'newpage') Object.assign(st, { panel: 'newpage', np: { kind: 'modal', name: '' } });
+    if (start === 'sizes') Object.assign(st, { shapes: base.concat([done]), sel: null, colour: 1, tool: 'rect', tpl: 'Square', ghost: { x: 600, y: 456 } });
+    if (start === 'modal') st.page = 'm1';
+    if (start === 'connect') Object.assign(st, { panel: 'connect', sel: 's1', item: base[0].items.find(i => i.type === 'button').id });
+    if (start === 'modalopen') Object.assign(st, { preview: true, modal: 'm1' });
+    if (start !== 'empty') st.shapes = st.shapes.concat(inModal);
+    this.seeding = false; return st;
+  }
+  dark() { return (this.props.theme === 'dark') !== !!this.state.flip; }
+  /* ---------- life ---------- */
+  componentDidMount() {
+    const s = (this.props || {}).start || 'drawn';
+    if (s !== this.state.start) this.setState(this.seed(s));
+    this.onSize = () => this.measure();
+    window.addEventListener('resize', this.onSize);
+    this.measure();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.forceUpdate());
+  }
+  componentDidUpdate() { this.paint(); }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this.onSize);
+    cancelAnimationFrame(this.raf); this.timers.forEach(clearTimeout);
+  }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  measure() {
+    const el = this.refs_.stage; if (!el) return;
+    const vw = el.clientWidth || 1440, vh = el.clientHeight || 900;
+    this.setState(st => { const n = Object.assign({}, st, { vw, vh }); const view = this.fit(n); if (n.start === 'preview' && n.preview && !this.moved) view.y -= 380; return { vw, vh, view }; });
+  }
+  still() {
+    const st = this.state;
+    return st.calm || st.look.motion === 'Off' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  pageOf(st, id) { return st.pages.find(p => p.id === (id || st.page)) || st.pages[0]; }
+  isModal(st) { return this.pageOf(st).kind === 'modal'; }
+  pageW(st) {
+    const p = this.pageOf(st); if (p.kind === 'modal') return Math.min(p.w, st.device === 'phone' ? 358 : st.device === 'tablet' ? 696 : p.w);
+    const w = p.w || 960; return st.device === 'phone' ? Math.min(w, 390) : st.device === 'tablet' ? Math.min(w, 744) : w;
+  }
+  bounds(st) {
+    const narrow = st.vw < 900;
+    return { l: narrow || st.preview ? 12 : 256, r: st.themeOpen && !narrow && !st.preview ? st.vw - 296 : st.vw - 16 };
+  }
+  fit(st) {
+    const b = this.bounds(st), pw = this.pageW(st), av = b.r - b.l;
+    if (this.isModal(st)) { const z = Math.max(.4, Math.min(1, (st.vh - 250) / this.pageOf(st).h, (av - 48) / pw)); return { z, x: Math.round(b.l + (av - pw * z) / 2), y: 126 }; }
+    const z = Math.min(st.preview ? 1 : st.device === 'desktop' ? Math.min(0.8, Math.max(0.5, (st.vh - 190) / 830)) : 0.9, (av - (st.vw < 900 ? 8 : 32)) / pw);
+    return { z, x: Math.round(b.l + (av - pw * z) / 2), y: st.preview ? this.top(st) : 112 };
+  }
+  /* the preview is a window onto the page: top edge, height, and how far it scrolls */
+  top(st) { return st.vw < 900 ? 124 : 76; }
+  frameH(st) { return st.vh - this.top(st) - 16; }
+  KINDS = { text: 'Text', button: 'Button', object: '3D object', slider: 'Slider', swatches: 'Colour swatches', field: 'Email field', track: 'Gallery', stack: 'Card stack', image: 'Image', video: 'Video', gif: 'GIF', pdf: 'PDF', '3d': '3D model' };
+  title(s) { const i = s.type === 'loose' && s.items[0]; return !i ? s.name : i.type === 'text' ? (i.text.split('\n')[0].trim() || 'Text') : i.type === 'button' ? (i.label || 'Button') : this.KINDS[i.type]; }
+  sync(s) { if (s.type !== 'loose' || !s.items[0]) return s; const b = this.box(s.items[0]); return b.w === s.w && b.h === s.h ? s : Object.assign({}, s, b); }
+  tidy(l) { return l.filter(s => s.type !== 'loose' || s.items.length).map(s => this.sync(s)); }
+  real(i) { return !(this.MEDIA.includes(i.type) && !i.file); }
+  MEDIA = ['image', 'video', 'gif', 'pdf', '3d'];
+  full(s) { return s.items.some(i => this.real(i)); }
+  onPage(s) { const p = this.state && this.state.pages.find(q => q.id === s.page), m = p && p.kind === 'modal'; return s.x < ((p && p.w) || 960) && s.x + s.w > 0 && s.y + s.h > 0 && (!m || s.y < p.h); }
+  /* the opened modal, laid over the page in the preview */
+  overlay(st) {
+    if (!st.preview || !st.modal || !st.pages.some(p => p.id === st.modal)) return null;
+    const pw = this.pageW(st), tight = st.device === 'desktop' && this.pageOf(st, st.modal).w > pw - 32, n = Object.assign({}, st, { page: st.modal }, tight ? { device: pw < 728 ? 'phone' : 'tablet' } : {}), list = this.laid(n), w = this.pageW(n), h = this.pageHeight(n, list), z = st.view.z, fh = this.frameH(st) / z, off = (this.top(st) - st.view.y) / z;
+    const max = Math.max(0, h + 48 - fh), x = (this.pageW(st) - w) / 2, y = (max ? 24 - st.mscroll : (fh - h) / 2) + off;
+    return { w, h, x, y, max, name: this.pageOf(n).name, off, fh, list: list.map(s => { const c = [-s.y, s.x + s.w - w, s.y + s.h - h, -s.x].map(v => Math.max(0, v)); return Object.assign({}, s, { x: s.x + x, y: s.y + y, up: 12, crop: c.some(v => v > 0) ? 'inset(' + c.map(v => v + 'px').join(' ') + ')' : 'none' }); }) };
+  }
+  scene(st) { const o = this.overlay(st); return this.laid(st).concat(o ? o.list : []); }
+  at(st) { return st.modal ? st.mscroll : this.top(st) - st.view.y; }
+  named(i) { return i.type === 'text' ? '“' + (i.text.split('\n')[0].trim() || 'Text') + '”' : i.type === 'button' ? '“' + i.label + '”' : this.KINDS[i.type]; }
+  openers(st, id) { return st.shapes.reduce((l, s) => l.concat(s.items.filter(i => (i.act === 'modal' && i.modal === id) || (i.act === 'page' && i.page === id))), []); }
+  broken(st, i) { return (i.act === 'modal' && !st.pages.some(p => p.id === i.modal)) || (i.act === 'page' && !st.pages.some(p => p.id === i.page)) || (i.type === 'button' && (!i.act || i.act === 'none')); }
+  /* ---------- size templates: always optional ---------- */
+  PAGE_SIZES = [['Desktop', 1440, 1024], ['Laptop', 1280, 832], ['Tablet', 744, 1133], ['Phone', 390, 844]];
+  MODAL_SIZES = [['Message', 384, 240], ['Form', 480, 528], ['Showcase', 768, 528], ['Tall', 360, 648]];
+  sizesFor(st, type) {
+    const p = this.pageOf(st), g = n => Math.floor(n / 24) * 24, full = g((p.w || 960) - 48), low = p.kind === 'modal' ? g(p.h - 24) : 9999, vw = Math.min(768, full);
+    const l = type === 'sphere' ? [['Small', 144, 144], ['Medium', 240, 240], ['Large', 384, 384], ['Extra large', 576, 576]]
+      : [['Hero', full, 384], ['Banner', full, 144], ['Half', g((full - 24) / 2), 288], ['Card', 288, 360], ['Square', 288, 288], ['Video', vw, g(vw * 9 / 16 + 12)], ['Portrait', 216, 384]];
+    return l.filter(q => q[1] <= full && q[2] <= low && q[1] >= 144);
+  }
+  chips(list, on, go, none, small) {
+    const W = Math.max(...list.map(q => q[1]), 1), H = Math.max(...list.map(q => q[2]), 1), k = small ? Math.min(26 / W, 16 / H) : Math.min(40 / W, 26 / H), chip = (name, dims, w, h, yes, f) => ({ name, dims, gw: Math.max(5, Math.round(w)), gh: Math.max(4, Math.round(h)), line: name === (none && none[0]) ? 'dashed' : 'solid', on: yes, cls: 'sz' + (yes ? ' on' : ''), go: f });
+    return (none ? [chip(none[0], none[1], small ? 20 : 34, small ? 14 : 24, !list.some(on), e => go(null, e))] : []).concat(list.map(q => chip(q[0], q[1] + ' by ' + q[2], q[1] * k, q[2] * k, !!on(q), e => go(q, e))));
+  }
+  armed(st) { return st.tool !== 'rect' && st.tool !== 'sphere' ? null : st.tpl && st.device === 'desktop' && !st.preview ? this.sizesFor(st, st.tool).find(q => q[0] === st.tpl) || null : null; }
+  /* where a template lands: centred on the pointer, kept inside the page margins when the pointer is over the page */
+  spot(st, pt, q) {
+    const g = this.pageOf(st), pw = g.w || 960, ph = g.kind === 'modal' ? g.h : 1e9, inn = pt.x >= 0 && pt.x <= pw && pt.y >= 0 && pt.y <= ph, cl = (n, a, z) => Math.max(a, Math.min(Math.max(a, z), n));
+    let x = this.snap(pt.x - q[1] / 2), y = this.snap(pt.y - q[2] / 2);
+    if (inn) { x = cl(x, 24, pw - 24 - q[1]); y = cl(y, 24, ph - q[2]); x = Math.floor(x / 24) * 24; y = Math.floor(y / 24) * 24; }
+    return { x, y };
+  }
+  /* what is being drawn: the drag, or the outline of the chosen template */
+  drawn(st) {
+    const q = this.armed(st), d = st.draft; if (!q || !st.ghost || st.panel || (d && d.w >= 72 && d.h >= 72)) return d;
+    return { type: st.tool, x: st.ghost.x, y: st.ghost.y, w: q[1], h: q[2], pts: null };
+  }
+  addShape(s) {
+    s.page = this.state.page;
+    this.commit(l => l.concat([s]), { draft: null, sel: s.id, tool: 'select', panel: null, tpl: null, ghost: null });
+    this.later(() => { const t = this.refs_.ask; if (t) t.focus({ preventScroll: true }); }, 60);
+  }
+  resize(id, q) {
+    const st = this.state, pw = this.pageOf(st).w || 960;
+    this.patch(id, s => { const on = this.onPage(s); return { w: q[1], h: q[2], x: on ? Math.max(0, Math.min(s.x, this.snap(pw - 24 - q[1]))) : s.x, items: this.scaled(s, q[1], q[2]) }; });
+  }
+  resizePage(q) {
+    const st = this.state, p = this.pageOf(st), before = st.shapes.filter(s => s.page === p.id && this.onPage(s)).map(s => s.id), w = q ? q[1] : undefined, h = q ? q[2] : undefined;
+    this.setState(v => { const pages = v.pages.map(g => g.id === p.id ? Object.assign({}, g, { w, h }) : g); return { pages, view: this.fit(Object.assign({}, v, { pages })) }; });
+    const g = Object.assign({}, p, { w: w || 960, h }), off = st.shapes.filter(s => before.includes(s.id) && (s.x >= g.w || (p.kind === 'modal' && s.y >= h))).length;
+    if (off) this.say(off === 1 ? '1 item is now off the page and stays a draft' : off + ' items are now off the page and stay drafts');
+  }
+  newPage(kind, name, q) {
+    const st = this.state, k = st.pages.filter(p => p.kind === kind).length + 1, id = (kind === 'modal' ? 'm' : 'p') + Date.now(), nm = (name || '').trim() || (kind === 'modal' ? 'Modal ' : 'Page ') + k;
+    const slug = nm.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page-' + k;
+    return kind === 'modal' ? { id, name: nm, kind, w: q ? q[1] : 480, h: q ? q[2] : 360 } : Object.assign({ id, name: nm, kind, path: '/' + slug }, q ? { w: q[1], h: q[2] } : {});
+  }
+  goTo(id, extra) { this.refit(Object.assign({ page: id, sel: null, item: null, typing: null, pop: null, panel: null, np: null, put: null, tpl: null, ghost: null, tool: 'select' }, extra || {})); }
+  pageHeight(st, laid) {
+    const low = laid.filter(s => s.pinned || !st.preview).reduce((m, s) => Math.max(m, s.y + s.h), 0), gap = st.device === 'phone' ? 16 : 24;
+    if (this.isModal(st)) return st.device === 'desktop' ? this.pageOf(st).h : low + gap;
+    const own = st.device === 'desktop' && this.pageOf(st).h;
+    if (st.preview) return Math.max(this.frameH(st) / st.view.z, own || 0, low + gap);
+    return st.device === 'desktop' ? Math.max(own || 1200, low + gap) : low + gap || 800;
+  }
+  maxScroll(st) { return Math.max(0, this.pageHeight(st, this.laid(st)) * st.view.z - this.frameH(st)); }
+  scrollTo(n) { this.moved = true; this.setState(st => st.modal ? { mscroll: Math.max(0, Math.min((this.overlay(st) || { max: 0 }).max, n)) } : ({ view: Object.assign({}, st.view, { y: this.top(st) - Math.max(0, Math.min(this.maxScroll(st), n)) }) })); }
+  pin(id) {
+    const s = this.state.shapes.find(q => q.id === id); if (!s) return;
+    this.patch(id, { pinned: !s.pinned });
+    this.say(s.pinned ? this.title(s) + ' now floats. It stays put while the page scrolls.' : this.title(s) + ' is pinned. It scrolls with the page.');
+  }
+  refit(patch) { this.setState(st => { const n = Object.assign({}, st, patch); return Object.assign({}, patch, { view: this.fit(n) }); }); }
+  commit(shapes, extra) {
+    this.setState(st => Object.assign({ past: st.past.concat([st.shapes]).slice(-40), future: [], shapes: this.tidy(typeof shapes === 'function' ? shapes(st.shapes) : shapes) }, extra || {}));
+  }
+  patch(id, p) { this.commit(l => l.map(s => s.id === id ? Object.assign({}, s, typeof p === 'function' ? p(s) : p) : s)); }
+  say(t) { this.setState({ toast: t }); this.later(() => this.setState(s => s.toast === t ? { toast: '' } : null), 2600); }
+  /* ---------- layout ---------- */
+  laid(st) {
+    let list = st.shapes.filter(s => s.page === st.page).map(s => this.sync(s));
+    const desk = st.device === 'desktop', pw = this.pageW(st), z = st.view.z, box = this.isModal(st);
+    if (desk && !st.preview) return list;
+    list = list.filter(s => this.onPage(s) && (!st.preview || this.full(s)));
+    let pins = list.filter(s => s.pinned || box);
+    if (!desk) {
+      const m = st.device === 'phone' ? 16 : 24, w = pw - m * 2; let y = box ? 48 : m;
+      pins = pins.sort((a, b) => a.y - b.y || a.x - b.x).map(s => {
+        const a = this.adapt(s, w), o = Object.assign({}, s, a, { x: m + a.dx, y }); y += a.h + m; return o;
+      });
+    }
+    const fh = st.preview ? this.frameH(st) / z : 900, off = st.preview ? (this.top(st) - st.view.y) / z : 0;
+    const floats = list.filter(s => !s.pinned && !box).map(s => {
+      const k = desk ? 1 : Math.min(1, pw * .46 / s.w), w = s.w * k, h = s.h * k;
+      const x = desk ? s.x : Math.max(12, Math.min(pw - w - 12, (s.x + s.w / 2) / (this.pageOf(st).w || 960) * pw - w / 2));
+      return Object.assign({}, s, { x, w, h, q: k, ox: 0, y: Math.max(12, Math.min(s.y, fh - h - 12)) + off });
+    });
+    return pins.concat(floats);
+  }
+  /* ---------- pointer ---------- */
+  pt(e) {
+    const r = this.refs_.stage.getBoundingClientRect(), v = this.state.view;
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    return { sx, sy, x: (sx - v.x) / v.z, y: (sy - v.y) / v.z };
+  }
+  snap(n) { return Math.round(n / 24) * 24; }
+  grab(e) { try { this.refs_.stage.setPointerCapture(e.pointerId); } catch (_) {} }
+  stageDown = (e) => {
+    if (e.button) return;
+    const st = this.state, p = this.pt(e);
+    if (st.panel === 'site' || st.panel === 'publish') this.setState({ panel: null });
+    if (st.preview && st.modal && e.target.closest && e.target.closest('[data-backdrop]')) { this.setState({ modal: null }); return; }
+    if (st.preview) { this.drag = { m: 'scroll', p, from: this.at(st) }; this.grab(e); return; }
+    if (st.tool === 'hand') { this.drag = { m: 'pan', p, v: st.view }; this.grab(e); return; }
+    if (st.tool === 'select') { if (st.sel) this.setState({ sel: null, item: null, typing: null, pop: null }); return; }
+    if (st.tool === 'add' && !st.put) { this.setState({ tool: 'select' }); return; }
+    if (st.busy) return;
+    if (st.device !== 'desktop') { this.say(st.tool === 'add' ? 'Switch to the desktop size to add items' : 'Switch to the desktop size to draw'); return; }
+    if (st.tool === 'add') { e.preventDefault(); this.drag = { m: 'put', p }; this.grab(e); return; }
+    e.preventDefault();
+    const free = st.tool === 'free' || st.tool === 'magic';
+    this.drag = { m: 'draw', p, pts: [[p.x, p.y]] };
+    this.grab(e);
+    this.setState({ sel: null, draft: { type: st.tool, x: this.snap(p.x), y: this.snap(p.y), w: 0, h: 0, pts: free ? [[p.x, p.y]] : null } });
+  };
+  stageMove = (e) => {
+    const p = this.pt(e); this.cur = p; const d = this.drag;
+    if (!d) { const q = this.armed(this.state); if (q) { const g = this.spot(this.state, p, q), o = this.state.ghost; if (!o || o.x !== g.x || o.y !== g.y) this.setState({ ghost: g }); }
+      if (['rect', 'sphere', 'free', 'magic'].includes(this.state.tool) || this.state.put) this.grid(); return; }
+    const dx = p.x - d.p.x, dy = p.y - d.p.y;
+    if (d.m === 'frame') { const w = Math.max(288, Math.min(912, this.snap(d.w + dx))), h = Math.max(192, Math.min(1200, this.snap(d.h + dy))); this.setState(q => ({ pages: q.pages.map(g => g.id === q.page ? Object.assign({}, g, { w, h }) : g) })); }
+    if (d.m === 'pan') this.setState({ view: Object.assign({}, d.v, { x: d.v.x + p.sx - d.p.sx, y: d.v.y + p.sy - d.p.sy }) });
+    if (d.m === 'scroll') this.scrollTo(d.from - (p.sy - d.p.sy));
+    if (d.m === 'ask') this.setState({ askOff: { id: d.id, x: d.o.x + p.sx - d.p.sx, y: d.o.y + p.sy - d.p.sy } });
+    if (d.m === 'bar') this.scrollTo(d.from + (p.sy - d.p.sy) * d.k);
+    if (d.m === 'turn') this.setState(st => ({ yaw: Object.assign({}, st.yaw, { [d.id]: this.wrap(d.y0 + (p.sx - d.p.sx) * 0.6) }) }));
+    if (d.m === 'draw') {
+      const dr = this.state.draft; if (!dr) return;
+      if (dr.pts) {
+        const l = d.pts[d.pts.length - 1];
+        if (Math.hypot(l[0] - p.x, l[1] - p.y) > 6) { d.pts.push([p.x, p.y]); this.setState({ draft: Object.assign({}, dr, { pts: d.pts.slice() }) }); }
+      } else {
+        let x0 = this.snap(d.p.x), y0 = this.snap(d.p.y), x1 = this.snap(p.x), y1 = this.snap(p.y);
+        if (dr.type === 'sphere') { const m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); x1 = x0 + (x1 < x0 ? -m : m); y1 = y0 + (y1 < y0 ? -m : m); }
+        this.setState({ draft: Object.assign({}, dr, { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }) });
+      }
+    }
+    if (d.m === 'move') {
+      const x = this.snap(d.s.x + dx), y = this.snap(d.s.y + dy);
+      if (x !== d.s.x || y !== d.s.y || d.moved) { if (!d.moved) { d.moved = true; this.mark(); } this.live(d.s.id, { x, y }); }
+    }
+    if (d.m === 'put' && this.state.put !== 'button') {
+      const g = n => this.state.snap ? this.snap(n) : Math.round(n), x0 = g(d.p.x), y0 = g(d.p.y), x1 = g(p.x), y1 = g(p.y);
+      if (this.state.draft || Math.hypot(p.sx - d.p.sx, p.sy - d.p.sy) > 12) this.setState({ draft: { type: 'put', x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) } });
+    }
+    if (d.m === 'item') {
+      if (!d.moved) { if (Math.hypot(p.sx - d.p.sx, p.sy - d.p.sy) < 4 || d.fixed) return; d.moved = true; this.mark(); this.setState({ dragging: true }); }
+      let x = d.i.x + dx, y = d.i.y + dy; if (this.state.snap) { x = this.snap(d.s.x + x) - d.s.x; y = this.snap(d.s.y + y) - d.s.y; }
+      const over = this.under(p, d.s); if (over !== this.state.drop) this.setState({ drop: over });
+      if (over === d.s.id) { x = Math.max(0, Math.min(Math.max(0, d.s.w - d.r.w), x)); y = Math.max(0, Math.min(Math.max(0, d.s.h - d.r.h), y)); }
+      this.setItem(d.s.id, d.i.id, { x: Math.round(x), y: Math.round(y) });
+    }
+    if (d.m === 'isize') {
+      if (!d.moved) { d.moved = true; this.mark(); this.setState({ dragging: true }); }
+      let w = d.r.w + dx, h = d.r.h + dy; if (this.state.snap) { w = this.snap(d.s.x + d.i.x + w) - d.s.x - d.i.x; h = this.snap(d.s.y + d.i.y + h) - d.s.y - d.i.y; }
+      const free = d.s.type === 'loose'; w = Math.round(Math.max(48, Math.min(free ? 1600 : d.s.w - d.i.x, w))); h = Math.round(Math.max(24, Math.min(free ? 1600 : d.s.h - d.i.y, h)));
+      this.setItem(d.s.id, d.i.id, d.i.type === 'text' ? { w, wrap: true } : d.i.type === 'field' || d.i.type === 'slider' ? { w } : { w, h });
+    }
+    if (d.m === 'size') {
+      if (!d.moved) { d.moved = true; this.mark(); }
+      let { x, y, w, h } = d.s, r = x + w, b = y + h;
+      if (d.c.includes('w')) x = Math.min(this.snap(x + dx), r - 96); else r = Math.max(this.snap(r + dx), x + 96);
+      if (d.c.includes('n')) y = Math.min(this.snap(y + dy), b - 96); else b = Math.max(this.snap(b + dy), y + 96);
+      w = r - x; h = b - y;
+      if (d.s.type === 'sphere') { const m = Math.max(w, h); if (d.c.includes('w')) x = r - m; if (d.c.includes('n')) y = b - m; w = h = m; }
+      this.live(d.s.id, { x, y, w, h, items: this.scaled(d.s, w, h) });
+    }
+  };
+  stageUp = () => {
+    const d = this.drag; this.drag = null; if (!d) return;
+    if (d.m === 'item' || d.m === 'isize') {
+      if (d.m === 'item' && d.moved) this.land(d);
+      if (this.state.dragging) this.setState({ dragging: false, drop: null });
+      if (d.m === 'item' && !d.moved) {
+        if (d.i.type === 'text' && d.was) this.type(d.i.id);
+        if (!this.real(d.i)) { const f = this.refs_['f' + d.i.id]; if (f) f.click(); }
+      }
+      return;
+    }
+    if (d.m === 'put') { this.place(this.state.put, d.p, this.state.draft); return; }
+    if (d.m !== 'draw') return;
+    const dr = this.state.draft; if (!dr) return;
+    let s; const id = 'n' + Date.now();
+    const names = { rect: 'Rectangle', sphere: 'Sphere', free: 'Free form', magic: 'Magic' };
+    if (dr.pts) {
+      let n = this.norm(dr.pts);
+      if (dr.pts.length < 8 || n.w < 48 || n.h < 48) n = { x: d.p.x - 180, y: d.p.y - 108, w: 360, h: 216, pts: this.blob() };
+      if (dr.type === 'magic') s = this.sh(id, 'magic', null, names.magic, this.snap(n.x), this.snap(n.y), Math.max(96, this.snap(n.w)), Math.max(96, this.snap(n.h)), { pts: n.pts });
+      else {
+        const k = Math.max(1, Math.floor(n.pts.length / 80));
+        s = this.sh(id, 'free', null, names.free, n.x, n.y, n.w, n.h, { pts: this.smooth(n.pts.filter((_, i) => i % k === 0)) });
+      }
+    } else {
+      const big = dr.w >= 72 && dr.h >= 72;
+      const z = dr.type === 'sphere' ? [240, 240] : [360, 216];
+      const q = !big && this.armed(this.state), o = q && this.spot(this.state, d.p, q);
+      s = q ? this.sh(id, dr.type, null, q[0], o.x, o.y, q[1], q[2]) : this.sh(id, dr.type, null, names[dr.type], dr.x, dr.y, big ? dr.w : z[0], big ? dr.h : z[1]);
+    }
+    this.addShape(s);
+  };
+  smooth(p) {
+    for (let k = 0; k < 2; k++) p = p.map((q, i) => { const a = p[(i + p.length - 1) % p.length], b = p[(i + 1) % p.length]; return [(a[0] + q[0] * 2 + b[0]) / 4, (a[1] + q[1] * 2 + b[1]) / 4]; });
+    return this.norm(p).pts;
+  }
+  mark() { this.setState(st => ({ past: st.past.concat([st.shapes]).slice(-40), future: [] })); }
+  live(id, p) { this.setState(st => ({ shapes: this.tidy(st.shapes.map(s => s.id === id ? Object.assign({}, s, p) : s)) })); }
+  wrap(d) { return ((d + 180) % 360 + 360) % 360 - 180; }
+  shapeDown(s, e) {
+    const st = this.state; if (e.button) return;
+    const ctl = e.target.closest && e.target.closest('input,button,textarea,label,a,[data-scroll]');
+    if (st.preview) {
+      e.stopPropagation(); if (ctl) return;
+      const ob = e.target.closest('[data-turn]'); if (ob && !st.noGL) { this.drag = { m: 'turn', id: ob.dataset.turn, p: this.pt(e), y0: st.yaw[ob.dataset.turn] ?? -28 }; this.grab(e); }
+      else { this.drag = { m: 'scroll', p: this.pt(e), from: this.at(st) }; this.grab(e); }
+      return;
+    }
+    if (st.tool !== 'select') return;
+    if (s.type === 'loose') { this.itemDown(s, s.items[0], e); return; }
+    e.stopPropagation();
+    if (st.sel === s.id && ctl) return;
+    this.setState({ sel: s.id, panel: null, item: null, typing: null, pop: null });
+    if (st.device === 'desktop' && !st.busy) { this.drag = { m: 'move', s, p: this.pt(e) }; this.grab(e); }
+  }
+  /* which container is under the pointer: its own first, then the one on top */
+  under(p, own) {
+    if (own.type !== 'loose' && this.inside(own, p.x, p.y)) return own.id;
+    const l = this.state.shapes.filter(s => s.page === this.state.page && s.type !== 'loose' && s.id !== own.id && this.inside(s, p.x, p.y));
+    const top = l.filter(s => !s.pinned).pop() || l.pop(); return top ? top.id : 'page';
+  }
+  land(d) {
+    const st = this.state, own = st.shapes.find(s => s.id === d.s.id), it = own && own.items.find(i => i.id === d.i.id); if (!it) return;
+    const to = st.drop || own.id; if (to === own.id) return;
+    const wx = own.x + it.x, wy = own.y + it.y, id = 'm' + Date.now(), rest = l => l.map(s => s.id === own.id ? Object.assign({}, s, { items: s.items.filter(i => i.id !== it.id) }) : s);
+    if (to === 'page') {
+      if (own.type === 'loose') { this.setState({ shapes: this.tidy(st.shapes.map(s => s.id === own.id ? Object.assign({}, s, { x: wx, y: wy, items: [Object.assign({}, it, { x: 0, y: 0 })] }) : s)) }); const was = this.onPage(own), now = this.onPage({ page: st.page, x: wx, y: wy, w: own.w, h: own.h }); if (was !== now) this.say(now ? 'Back on the page' : 'Off the page, so it stays a draft'); return; }
+      const b = this.box(it), n = this.sh(id, 'loose', null, this.KINDS[it.type], wx, wy, b.w, b.h, { items: [Object.assign({}, it, { id: id + 'i', x: 0, y: 0 })] }); n.page = st.page;
+      this.setState({ shapes: this.tidy(rest(st.shapes)).concat([n]), sel: id, item: id + 'i' });
+      this.say(this.onPage(n) ? 'Moved onto the page, outside any container' : 'Off the page, so it stays a draft'); return;
+    }
+    const T = st.shapes.find(s => s.id === to), o = Object.assign({}, it, { id: id + 'i' });
+    if (!['text', 'button', 'swatches'].includes(o.type)) { const k = Math.min(1, T.w / o.w, T.h / o.h); o.w = Math.round(o.w * k); o.h = o.type === 'slider' || o.type === 'field' ? o.h : Math.round(o.h * k); }
+    const b = this.box(o); o.x = Math.round(Math.max(0, Math.min(Math.max(0, T.w - b.w), wx - T.x))); o.y = Math.round(Math.max(0, Math.min(Math.max(0, T.h - b.h), wy - T.y)));
+    this.setState({ shapes: this.tidy(rest(st.shapes).map(s => s.id === to ? Object.assign({}, s, { items: s.items.concat([o]) }) : s)), sel: to, item: o.id });
+    this.say('Moved into ' + this.title(T));
+  }
+  itemDown(s, i, e) {
+    const st = this.state; if (e.button || st.preview || st.tool !== 'select' || (st.sel !== s.id && s.type !== 'loose') || st.busy) return;
+    if (e.target.closest('.cut,.grip')) { e.stopPropagation(); return; }
+    e.stopPropagation(); if (st.typing === i.id) return;
+    const own = st.shapes.find(q => q.id === s.id), it = own.items.find(q => q.id === i.id);
+    this.drag = { m: 'item', s: own, i: it, r: this.box(it), p: this.pt(e), was: st.sel === s.id && (st.item === i.id || s.type === 'loose'), fixed: st.device !== 'desktop' }; this.grab(e);
+    this.setState({ sel: s.id, item: i.id, typing: null, pop: null, panel: null });
+  }
+  gripDown(s, i, e) {
+    e.stopPropagation(); e.preventDefault(); if (this.state.device !== 'desktop') return;
+    const own = this.state.shapes.find(q => q.id === s.id), it = own.items.find(q => q.id === i.id);
+    this.drag = { m: 'isize', s: own, i: it, r: this.box(it), p: this.pt(e) }; this.grab(e);
+  }
+  itemKey(s, i, e) {
+    if (e.target !== e.currentTarget) return; const n = this.state.snap ? 24 : 1, m = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[e.key];
+    if (m && s.type === 'loose') { e.preventDefault(); this.patch(s.id, { x: s.x + m[0], y: s.y + m[1] }); return; }
+    if (m) { e.preventDefault(); const b = this.box(i); this.patchItem(s.id, i.id, { x: Math.max(0, Math.min(s.w - b.w, i.x + m[0])), y: Math.max(0, Math.min(s.h - b.h, i.y + m[1])) }); }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.cutItem(s.id, i.id); }
+    if (e.key === 'Enter' && i.type === 'text') { e.preventDefault(); this.type(i.id); }
+  }
+  /* typing: the box shows exactly what is typed, and a new line is only a new line */
+  type(id, all) { if (!all) this.mark(); this.setState({ item: id, typing: id }); this.later(() => { const t = this.refs_.typing; if (t) { t.focus({ preventScroll: true }); if (all) t.select(); else t.setSelectionRange(t.value.length, t.value.length); } }, 40); }
+  typed(s, i) { const st = this.state, own = st.shapes.find(q => q.id === s.id), it = own && own.items.find(q => q.id === i.id); if (st.typing === i.id) this.setState({ typing: null }); if (it && !it.text.trim()) this.live(s.id, { items: own.items.filter(q => q.id !== i.id) }); }
+  patchItem(sid, iid, p) { this.patch(sid, s => ({ items: s.items.map(i => i.id === iid ? Object.assign({}, i, p) : i) })); }
+  /* what a button does on the live page */
+  act(i) {
+    const st = this.state; if (!st.preview) return;
+    if (i.act === 'page') { if (this.broken(st, i)) this.say('No page is connected to this yet'); else this.refit({ page: i.page, modal: null }); }
+    if (i.act === 'modal') { if (this.broken(st, i)) this.say('No modal is connected to this yet'); else this.setState({ modal: i.modal, mscroll: 0 }); }
+    if (i.act === 'close') this.setState({ modal: null });
+    if (i.act === 'link') this.say('Opens ' + i.url);
+    if (i.act === 'shape' && !st.modal) { const t = this.laid(st).find(q => q.id === i.target); if (t) this.scrollTo(t.y * st.view.z - 16); }
+    if (i.act === 'form') this.say('Form sent');
+    if (i.act === 'none') this.say('This button does nothing yet');
+  }
+  sizeDown(c, e) {
+    e.stopPropagation(); e.preventDefault();
+    const s = this.state.shapes.find(q => q.id === this.state.sel); if (!s) return;
+    this.drag = { m: 'size', c, s, p: this.pt(e) }; this.grab(e);
+  }
+  wheel = (e) => {
+    const dx = e.deltaX, dy = e.deltaY, st = this.state, box = e.target.closest && e.target.closest('[data-scroll]');
+    if (box && (st.preview || st.sel)) {
+      if (box.dataset.scroll === 'x' && Math.abs(dx) > Math.abs(dy)) return;
+      if (box.dataset.scroll === 'y' && (dy > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0)) return;
+    }
+    if (st.preview) { this.scrollTo(this.at(st) + dy); return; }
+    this.setState(q => ({ view: Object.assign({}, q.view, { x: q.view.x - dx, y: Math.max(-1600, Math.min(600, q.view.y - dy)) }) }));
+  };
+  frameDown = (e) => { e.preventDefault(); e.stopPropagation(); const p = this.pageOf(this.state); this.drag = { m: 'frame', p: this.pt(e), w: p.w, h: p.h }; this.grab(e); };
+  askDown = (e) => {
+    if (e.button) return; e.preventDefault();
+    const id = this.state.sel, o = this.state.askOff; this.drag = { m: 'ask', id, p: this.pt(e), o: o && o.id === id ? o : { x: 0, y: 0 } }; this.grab(e);
+  };
+  barDown = (e) => {
+    e.preventDefault(); e.stopPropagation(); if (e.currentTarget.focus) e.currentTarget.focus();
+    const st = this.state, fh = this.frameH(st), max = this.maxScroll(st), th = Math.max(48, fh * fh / (fh + max));
+    this.drag = { m: 'bar', p: this.pt(e), from: this.top(st) - st.view.y, k: max / Math.max(1, fh - th) }; this.grab(e);
+  };
+  barKey = (e) => {
+    const st = this.state, now = this.top(st) - st.view.y, fh = this.frameH(st);
+    const to = { ArrowDown: now + 60, ArrowUp: now - 60, PageDown: now + fh * .9, PageUp: now - fh * .9, Home: 0, End: 1e6 }[e.key];
+    if (to !== undefined) { e.preventDefault(); this.scrollTo(to); }
+  };
+  zoom(k) {
+    this.setState(st => {
+      const z = Math.max(0.25, Math.min(2, Math.round((st.view.z + k) * 20) / 20)), b = this.bounds(st);
+      const cx = (b.l + b.r) / 2, cy = st.vh / 2, f = z / st.view.z;
+      return { view: { z, x: cx - (cx - st.view.x) * f, y: cy - (cy - st.view.y) * f } };
+    });
+  }
+  /* ---------- Claude (scripted in this prototype) ---------- */
+  read(t, s) {
+    t = t.toLowerCase();
+    if (/explod|parts|inside|apart/.test(t)) return 'exploded';
+    if (/colou?r|tint|swatch/.test(t)) return 'colour';
+    if (/3d|product|viewer|turntable|spin|rotat|model/.test(t)) return 'viewer';
+    if (/stack/.test(t)) return 'stack';
+    if (/scroll|sideways|galler|carousel/.test(t)) return 'track';
+    if (/form|sign|email|contact|list/.test(t)) return 'form';
+    if (/hero|headline|title|intro/.test(t)) return 'hero';
+    return s.items.length ? null : { rect: 'hero', sphere: 'viewer', free: 'colour', magic: 'stack' }[s.type];
+  }
+  ask = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const st = this.state, s = st.shapes.find(q => q.id === st.sel);
+    if (!s) return;
+    if (st.busy) { clearTimeout(this.job); this.setState({ busy: null }); return; }
+    const t = s.prompt.trim(); if (!t) { const a = this.refs_.ask; if (a) a.focus(); return; }
+    const id = s.id, low = t.toLowerCase(), had = s.items.length > 0, L = st.look; let kind = null, fill, add = null;
+    if (had && /add\b.*button|button/.test(low) && !/headline|hero/.test(low)) add = 'button';
+    else if (had && /add\b.*(text|title|paragraph)/.test(low)) add = 'text';
+    else {
+      const named = { red: '#B3261E', orange: '#D4440F', green: '#2F6B4F', blue: '#2747C7', yellow: '#E7D9A8', pink: '#F3D3C4' }, hit = Object.keys(named).find(k => new RegExp('\\b' + k + '\\b').test(low));
+      if (/transparent|no (background|fill)/.test(low)) fill = null; else if (/tint|match/.test(low)) fill = 'match'; else if (/\b(dark|darker|black)\b/.test(low)) fill = L.text; else if (/\b(light|lighter|white)\b/.test(low)) fill = '#FFFFFF'; else if (hit && /background|fill|make it/.test(low)) fill = named[hit];
+      if (!had || fill === undefined || /picker|gallery|form|headline|3d/.test(low)) kind = this.read(t, s);
+    }
+    this.t0 = performance.now(); this.setState({ busy: id, item: null, typing: null, pop: null }); this.run();
+    this.job = setTimeout(() => {
+      if (!kind && !add && fill === undefined) { this.setState({ busy: null }); this.say('This prototype only knows a few requests. Try: make it dark, add a button, or a gallery.'); return; }
+      const nm = { exploded: 'Exploded view', colour: 'Colour picker', viewer: 'Product viewer', stack: 'Card stack', track: 'Sideways gallery', form: 'Sign-up form', hero: 'Headline' };
+      this.commit(l => l.map(q => {
+        if (q.id !== id) return q;
+        const o = Object.assign({}, q, { prompt: '' });
+        if (q.type === 'magic') o.type = kind === 'viewer' && Math.abs(q.w - q.h) < 100 ? 'sphere' : 'rect';
+        if (fill !== undefined) o.fill = fill;
+        if (kind) { o.name = nm[kind]; o.items = this.build(kind, o); }
+        if (add) o.items = q.items.concat([this.fresh(add, q)]);
+        return o;
+      }), { busy: null, fresh: id });
+      this.later(() => this.setState(x => x.fresh === id ? { fresh: null } : null), 1000);
+    }, this.still() ? 900 : 2400);
+    this.timers.push(this.job);
+  };
+  /* ---------- sub tools ---------- */
+  make(type, w, h) { return type === 'text' ? this.text('Type here', 'body', { size: 20 }) : type === 'button' ? this.button('Button') : { type, url: '', file: '', w: Math.round(w), h: Math.round(h) }; }
+  place(type, p, area) {
+    const st = this.state, id = 'a' + Date.now(), big = area && area.w >= 48 && area.h >= 24, g = n => st.snap ? this.snap(n) : Math.round(n);
+    const i = Object.assign({ id: id + 'i' }, this.make(type, 240, 144)), at = big ? area : { x: g(p.x), y: g(p.y) };
+    if (big && type === 'text') { i.wrap = true; i.w = area.w; } else if (big && type !== 'button') { i.w = area.w; i.h = Math.max(48, area.h); }
+    const to = this.under(p, { type: 'loose', id: '' }), T = st.shapes.find(s => s.id === to), done = { tool: 'select', put: null, draft: null, panel: null, pop: null, typing: null };
+    if (T) {
+      if (this.MEDIA.includes(type)) { const k = Math.min(1, T.w / i.w, T.h / i.h); i.w = Math.round(i.w * k); i.h = Math.round(i.h * k); }
+      const b = this.box(i); i.x = Math.round(Math.max(0, Math.min(Math.max(0, T.w - b.w), at.x - T.x))); i.y = Math.round(Math.max(0, Math.min(Math.max(0, T.h - b.h), at.y - T.y)));
+      this.commit(l => l.map(s => s.id === to ? Object.assign({}, s, { items: s.items.concat([i]) }) : s), Object.assign(done, { sel: to, item: i.id }));
+    } else {
+      const b = this.box(i), n = this.sh(id, 'loose', null, this.KINDS[type], at.x, at.y, b.w, b.h, { items: [Object.assign(i, { x: 0, y: 0 })] }); n.page = st.page;
+      this.commit(l => l.concat([n]), Object.assign(done, { sel: id, item: i.id }));
+      if (!this.onPage(n)) this.say('Off the page, so it stays a draft');
+    }
+    if (type === 'text') this.type(i.id, true);
+  }
+  /* a new item lands in the first free spot on the grid */
+  fresh(type, s) {
+    const B = this.room(s), id = 'i' + Date.now();
+    const i = this.make(type, Math.min(240, B.w), Math.min(144, B.h));
+    const taken = s.items.map(q => Object.assign({ x: q.x, y: q.y }, this.box(q))), up = (o, n) => Math.ceil((o + n) / 24) * 24 - o, full = [i.w, i.h];
+    const fits = (x, y, b) => [[x - 4, y - 4], [x + b.w + 4, y - 4], [x - 4, y + b.h + 4], [x + b.w + 4, y + b.h + 4]].every(c => this.inside(s, s.x + c[0], s.y + c[1])) && !taken.some(q => x < q.x + q.w + 20 && x + b.w + 20 > q.x && y < q.y + q.h + 10 && y + b.h + 10 > q.y);
+    let at = null, b = this.box(i);
+    for (const k of this.MEDIA.includes(type) ? [1, .75, .55, .4] : [1]) {
+      if (k < 1) { i.w = Math.round(full[0] * k); i.h = Math.round(full[1] * k); } b = this.box(i);
+      for (const [ox, oy, ow, oh] of [[B.x, B.y, B.w, B.h], [8, 8, s.w - 16, s.h - 16]]) for (let y = up(s.y, oy); !at && y + b.h <= oy + oh + 1; y += 24) for (let x = up(s.x, ox); x + b.w <= ox + ow + 1; x += 24) if (fits(x, y, b)) { at = { x, y }; break; }
+      if (at) break;
+    }
+    if (!at && this.MEDIA.includes(type)) { i.w = Math.round(full[0] * .55); i.h = Math.round(full[1] * .55); b = this.box(i); }
+    const k = (s.items.length % 4) * 12;
+    return Object.assign({ id }, i, at || { x: Math.round(Math.max(0, Math.min(s.w - b.w, B.x + (B.w - b.w) / 2 + k))), y: Math.round(Math.max(0, Math.min(s.h - b.h, B.y + (B.h - b.h) / 2 + k))) });
+  }
+  add(type) {
+    const s = this.state.shapes.find(q => q.id === this.state.sel); if (!s) return;
+    const it = this.fresh(type, s); this.patch(s.id, { items: s.items.concat([it]) }); this.setState({ item: it.id, typing: null, pop: null });
+    if (type === 'text') this.type(it.id, true);
+  }
+  cutItem(id, iid) {
+    this.patch(id, s => { const out = s.items.find(i => i.id === iid), items = s.items.filter(i => i.id !== iid && !(out.type === 'object' && i.type === 'slider' && i.link === out.link)); return { items }; });
+    this.setState({ item: null, typing: null }); this.say('Item removed. Undo brings it back.');
+  }
+  cutPanel(sid, i, k, all) { const gone = i.gone.concat([k]); if (gone.length >= all) this.cutItem(sid, i.id); else { this.patchItem(sid, i.id, { gone }); this.say('Item removed. Undo brings it back.'); } }
+  setItem(sid, iid, p) { this.live(sid, { items: this.state.shapes.find(s => s.id === sid).items.map(i => i.id === iid ? Object.assign({}, i, p) : i) }); }
+  file(sid, it, f) {
+    if (!f) return; let url = '';
+    try { if (it.type !== 'pdf' && it.type !== '3d') url = URL.createObjectURL(f); } catch (_) {}
+    this.setItem(sid, it.id, { url, file: f.name });
+  }
+  /* ---------- templates ---------- */
+  TRACK = [{ t: 'Kitchen', s: 'On the shelf, over the tap', bg: '#2747C7', fg: '#fff', c: '#F3B79E', l: '58%', b: '-14%', z: '62%' }, { t: 'Bike', s: 'Strapped to the bars', bg: '#F3B79E', fg: '#10131C', c: '#D4440F', l: '-12%', b: '-8%', z: '48%' }, { t: 'Desk', s: 'Next to the cold coffee', bg: '#2F6B4F', fg: '#fff', c: '#C9C6BC', l: '40%', b: '-30%', z: '78%' }, { t: 'Beach', s: 'Half buried, still playing', bg: '#E7D9A8', fg: '#10131C', c: '#2747C7', l: '62%', b: '8%', z: '30%' }];
+  STACK = [{ t: 'Pocket it', s: 'Smaller than a bar of soap.', bg: '#D4440F', fg: '#fff', top: 0 }, { t: 'Hang it', s: 'The loop fits a hook, a strap or a tent pole.', bg: '#10131C', fg: '#fff', top: 44 }, { t: 'Pair it', s: 'Put two in a room and they split left and right.', bg: '#C9D2FF', fg: '#10131C', top: 88 }];
+  TEMPLATES = [
+    { id: 'turn', name: 'Turntable', tag: '3D', about: 'A product visitors can spin' },
+    { id: 'apart', name: 'Taken apart', tag: '3D', about: 'Parts separate to show what is inside' },
+    { id: 'side', name: 'Sideways', tag: 'Scroll', about: 'A row of panels that scrolls across' },
+    { id: 'stack', name: 'Card stack', tag: 'Scroll', about: 'Sections pin and pile up as you scroll' },
+    { id: 'tiles', name: 'Tiles', tag: 'Layout', about: 'Mixed sizes locked to one grid' },
+    { id: 'split', name: 'Split', tag: 'Layout', about: 'Words on one side, product on the other' }
+  ];
+  use(id) {
+    const pw = this.pageOf(this.state).w || 960, f = (pw - 48) / 912, fl = v => Math.floor(v / 24) * 24; let l, low = 24;
+    const n = (k, t, kind, name, x, y, w, h, o) => {
+      if (f > 1) { const a = 24 + (x - 24) * f, b = w * f; if (t === 'sphere') x = this.snap(a + (b - w) / 2); else { x = this.snap(a); w = fl(b); } }
+      if (f < .98) { const W = fl(pw - 48); if (t === 'sphere') { w = h = Math.min(w, W); x = this.snap((pw - w) / 2); } else { x = 24; w = W; h = Math.min(h, 432); } y = low; low += h + 24; }
+      return this.sh(id + k + Date.now(), t, kind, name, x, y, w, h, o);
+    };
+    if (id === 'turn') l = [n(1, 'rect', 'hero', 'Headline', 24, 24, 504, 384), n(2, 'sphere', 'viewer', 'Product viewer', 552, 24, 384, 384), n(3, 'rect', 'colour', 'Colour picker', 24, 432, 912, 264)];
+    if (id === 'apart') l = [n(1, 'rect', 'exploded', 'Exploded view', 24, 24, 912, 480), n(2, 'rect', 'hero', 'Headline', 24, 528, 456, 336), n(3, 'rect', 'form', 'Sign-up form', 504, 528, 432, 336)];
+    if (id === 'side') l = [n(1, 'rect', 'hero', 'Headline', 24, 24, 912, 360), n(2, 'rect', 'track', 'Sideways gallery', 24, 408, 912, 408)];
+    if (id === 'stack') l = [n(1, 'rect', 'hero', 'Headline', 24, 24, 432, 552), n(2, 'rect', 'stack', 'Card stack', 480, 24, 456, 552)];
+    if (id === 'tiles') l = [n(1, 'rect', 'viewer', 'Product viewer', 24, 24, 456, 432, { fill: '#F3D3C4' }), n(2, 'rect', 'hero', 'Headline', 504, 24, 432, 336, { fill: '#10131C' }), n(3, 'rect', 'colour', 'Colour picker', 504, 384, 432, 264, { fill: 'match' }), n(4, 'rect', 'form', 'Sign-up form', 24, 480, 456, 312, { fill: '#E9EDF4' }), n(5, 'rect', 'track', 'Sideways gallery', 504, 672, 432, 264)];
+    if (id === 'split') l = [n(1, 'rect', 'hero', 'Headline', 24, 24, 444, 672), n(2, 'rect', 'viewer', 'Product viewer', 492, 24, 444, 672)];
+    l.forEach(s => { s.page = this.state.page; });
+    const nm = this.TEMPLATES.find(t => t.id === id).name;
+    this.commit(a => a.filter(s => s.page !== this.state.page).concat(l), { panel: null, sel: null, tool: 'select', site: this.state.site === 'Untitled site' ? 'Mote' : this.state.site });
+    this.say(nm + ' is on the page. Select any shape to change it.');
+  }
+  publish = () => {
+    this.setState({ pub: 'going', step: 0 });
+    [1, 2].forEach(i => this.later(() => this.setState({ step: i }), i * 800));
+    this.later(() => { this.setState({ pub: 'live' }); if (!this.still()) { this.wave = performance.now(); this.run(); } }, 2400);
+  };
+  /* ---------- drawing ---------- */
+  run() { cancelAnimationFrame(this.raf); const f = () => { this.grid(); const w = this.wave && performance.now() - this.wave < 1500; if (this.wave && !w) this.wave = 0; if ((this.state.busy && !this.still()) || w) this.raf = requestAnimationFrame(f); else this.grid(); }; this.raf = requestAnimationFrame(f); }
+  inside(s, x, y) {
+    const u = (x - s.x) / s.w, v = (y - s.y) / s.h;
+    if (u < 0 || v < 0 || u > 1 || v > 1) return false;
+    if (s.type === 'sphere') return (u - .5) ** 2 + (v - .5) ** 2 <= .25;
+    if (s.type === 'free' && s.pts) { let c = false; const p = s.pts; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > v) !== (p[j][1] > v) && u < (p[j][0] - p[i][0]) * (v - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
+    return true;
+  }
+  grid() {
+    const c = this.refs_.dots; if (!c) return; const st = this.state, { x: ox, y: oy, z } = st.view, sp = 24 * z;
+    const k = Math.min(2, window.devicePixelRatio || 1), W = st.vw, H = st.vh;
+    if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); }
+    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
+    if (st.preview) return;
+    const dark = this.dark(), pw = this.pageW(st), now = performance.now();
+    const laid = this.laid(st), pageH = this.pageHeight(st, laid), dft = this.drawn(st), act = dft && !dft.pts ? dft : laid.find(s => s.id === (st.busy || st.sel) && (!s.items.length || st.busy === s.id));
+    const trail = st.draft && st.draft.pts, tooling = (['rect', 'sphere', 'free', 'magic'].includes(st.tool) || st.put) && this.cur && !st.draft && st.panel !== 'library';
+    const busy = act && st.busy === act.id, T = (now - (this.t0 || now)) / 1000, wv = this.wave ? (now - this.wave) : -1;
+    if (!act && !trail && !tooling && wv < 0) return;
+    const sig = onPage => dark && !onPage ? '#8390FF' : '#2A3CFF';
+    const i0 = Math.floor(-ox / sp), i1 = Math.ceil((W - ox) / sp), j0 = Math.floor(-oy / sp), j1 = Math.ceil((H - oy) / sp);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const wx = i * 24, wy = j * 24, x = ox + wx * z, y = oy + wy * z; let r = 0, col = null; const on = wx >= 0 && wx <= pw && wy >= 0 && wy <= pageH;
+      if (act && this.inside(act, wx, wy)) {
+        const u = (wx - act.x) / act.w, v = (wy - act.y) / act.h; col = sig(on);
+        if (busy && !this.still()) { const d = Math.hypot((1 - u) * act.w, (v - .3) * act.h); r = 1.4 + 5.2 * Math.pow(Math.max(0, Math.sin(T * 5.2 - d / 62)), 2); }
+        else r = busy ? 3.4 : 1.5 + 2.3 * Math.max(0, 1 - Math.hypot(u - .5, v - .5) * 1.75);
+      }
+      if (trail) { let m = 1e9; for (let q = 0; q < trail.length; q += 2) m = Math.min(m, Math.hypot(trail[q][0] - wx, trail[q][1] - wy)); if (m < 44) { r = Math.max(r, 1 + 4 * (1 - m / 44)); col = sig(on); } }
+      if (tooling) { const d = Math.hypot(this.cur.sx - x, this.cur.sy - y); if (d < 120) { const q = 1 + 2.8 * (1 - d / 120) ** 1.6; if (q > r) { r = q; col = d < sp * .72 ? sig(on) : dark && !on ? '#A4AEC6' : '#566074'; } } }
+      if (wv >= 0) { const d = Math.hypot(ox + pw * z / 2 - x, H / 2 - y), q = 1 - Math.abs(d - wv * 1.05) / 110; if (q > 0) { r = Math.max(r, 1 + 4.4 * q); col = sig(on); } }
+      if (r > 0) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r * Math.max(.7, Math.min(1.3, z / .8)), 0, 6.283); g.fill(); }
+    }
+  }
+  /* the largest box that sits fully inside a curved outline, as fractions of the shape */
+  safe(s) {
+    if (s.type === 'sphere') return [.15, .15, .7, .7];
+    if (s.type !== 'free' || !s.pts) return [0, 0, 1, 1];
+    this.safes = this.safes || new WeakMap(); if (this.safes.has(s.pts)) return this.safes.get(s.pts);
+    const N = 20, unit = { type: 'free', x: 0, y: 0, w: 1, h: 1, pts: s.pts }, ok = [];
+    for (let y = 0; y <= N; y++) { ok.push([]); for (let x = 0; x <= N; x++) ok[y].push(this.inside(unit, x / N, y / N)); }
+    let best = [.2, .2, .6, .6], top = 0;
+    for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) {
+      if (!ok[y0][x0]) continue; let lim = N;
+      for (let y1 = y0; y1 <= N && ok[y1][x0]; y1++) {
+        let x1 = x0; while (x1 < lim && ok[y1][x1 + 1]) x1++; lim = x1;
+        const w = x1 - x0, h = y1 - y0, score = w * h * Math.min(1, h / w * 1.6);
+        if (score > top) { top = score; best = [x0 / N, y0 / N, w / N, h / N]; }
+      }
+    }
+    this.safes.set(s.pts, best); return best;
+  }
+  paint() {
+    this.grid(); const st = this.state, hex = this.COLOURS[st.colour].hex;
+    this.scene(st).forEach(s => {
+      (s.its || s.items).forEach(i => {
+        if (i.type !== 'object') return; const turn = i.mode === 'turn';
+        this.speaker(this.refs_['v' + i.id], turn ? { yaw: st.noGL ? -28 : st.yaw[i.link] ?? -28, pitch: 12, hex, e: 0 } : { yaw: -58, pitch: 14, hex, e: (st.noGL ? 70 : st.parts[i.link] ?? 70) / 100 });
+      });
+    });
+    if (st.panel === 'library') {
+      this.speaker(this.refs_.ta, { yaw: st.hoverT === 'turn' ? 34 : -34, pitch: 12, hex: '#2747C7', e: 0 }, 420);
+      this.speaker(this.refs_.tb, { yaw: -58, pitch: 14, hex: '#D4440F', e: st.hoverT === 'apart' ? 1 : .55 }, 420);
+    }
+  }
+  speaker(c, o, ms) {
+    if (!c || !c.clientWidth) return;
+    const key = JSON.stringify(o) + c.clientWidth + 'x' + c.clientHeight; if (c._k === key) return; 
+    const from = c._o; c._k = key;
+    if (ms && from && !this.still()) {
+      const t0 = performance.now(); cancelAnimationFrame(c._r);
+      const f = () => { let t = Math.min(1, (performance.now() - t0) / ms); t = 1 - (1 - t) ** 3; const m = Object.assign({}, o, { yaw: from.yaw + (o.yaw - from.yaw) * t, e: from.e + (o.e - from.e) * t }); c._o = m; this.render3(c, m); if (t < 1) c._r = requestAnimationFrame(f); };
+      c._r = requestAnimationFrame(f); return;
+    }
+    c._o = o; this.render3(c, o);
+  }
+  rgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+  mix(a, b, t) { const A = this.rgb(a), B = this.rgb(b); return '#' + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, '0')).join(''); }
+  lum(h) { return this.rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }
+  render3(c, { yaw, pitch, hex, e }) {
+    const k = 2, W = c.clientWidth, H = c.clientHeight; c.width = W * k; c.height = H * k;
+    const g = c.getContext('2d'); g.scale(k, k);
+    const S = Math.min(W * (e ? .22 : .42), H * (e ? .33 : .37)), cx = W / 2, cy = H * (e ? .5 : .53);
+    const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    const rot = p => { const x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca; return [x, p[1] * cb - z * sb, p[1] * sb + z * cb]; };
+    const proj = q => { const f = 7 / (7 - q[2]); return [cx + q[0] * S * f, cy - q[1] * S * f]; };
+    const pw = (v, n) => Math.sign(v) * Math.abs(v) ** n, E1 = .62, E2 = .64, C = .58, L = [-.46, .68, .57], Hv = [-.26, .38, .89];
+    const items = [], base = this.rgb(hex), dk = [34, 37, 48], mt = [150, 156, 170];
+    const shade = (n, col, back) => { const d = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]), s = Math.max(0, n[0] * Hv[0] + n[1] * Hv[1] + n[2] * Hv[2]) ** 26, m = back ? .34 : .44 + .68 * d; return 'rgb(' + col.map(v => Math.min(255, Math.round(v * m + (back ? 0 : 70 * s)))).join() + ')'; };
+    const quad = (P, N, col, bias, hollow) => { const R = P.map(rot), n = rot(N); const face = n[2] > -.02; if (!face && !hollow) return; items.push({ d: (R[0][2] + R[1][2] + R[2][2] + R[3][2]) / 4 + (bias || 0), p: R.map(proj), f: shade(n, col, !face) }); };
+    const U = 88, V = 20;
+    [[1, 1], [-1, -1]].forEach(([sg]) => {
+      const oz = sg * e * 1.15;
+      const P = (u, v) => { const s = pw(Math.cos(v), E1); return [s * pw(Math.cos(u), E2), s * pw(Math.sin(u), E2), C * pw(Math.sin(v), E1) * sg + oz]; };
+      const N = (u, v) => { const s = Math.abs(Math.cos(v)) ** (2 - E1); const n = [s * pw(Math.cos(u), 2 - E2), s * pw(Math.sin(u), 2 - E2), pw(Math.sin(v), 2 - E1) / C * sg]; const l = Math.hypot(...n) || 1; return n.map(q => q / l); };
+      const us = i => { const t = i / U * Math.PI * 2; return t - .12 * Math.sin(4 * t); }, vs = j => (j / V) ** 1.15 * Math.PI / 2;
+      for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) quad([P(us(i), vs(j)), P(us(i + 1), vs(j)), P(us(i + 1), vs(j + 1)), P(us(i), vs(j + 1))], N((us(i) + us(i + 1)) / 2, (vs(j) + vs(j + 1)) / 2), base, 0, e > 0);
+    });
+    const cyl = (r, z0, z1, col, rings) => {
+      for (let i = 0; i < 40; i++) {
+        const t = i / 40 * 6.2832, w = (i + 1) / 40 * 6.2832, A = [Math.cos(t), Math.sin(t)], B = [Math.cos(w), Math.sin(w)];
+        quad([[A[0] * r, A[1] * r, z0], [B[0] * r, B[1] * r, z0], [B[0] * r, B[1] * r, z1], [A[0] * r, A[1] * r, z1]], [Math.cos((t + w) / 2), Math.sin((t + w) / 2), 0], col);
+        rings.forEach(([ri, ro, cc, dz], n) => [[z1 + (dz || 0), 1], [z0, -1]].forEach(([zz, s]) => quad([[A[0] * ri, A[1] * ri, zz], [B[0] * ri, B[1] * ri, zz], [B[0] * ro, B[1] * ro, zz], [A[0] * ro, A[1] * ro, zz]], [0, 0, s], cc, .01 * n)));
+      }
+    };
+    if (e > .12) { cyl(.66, e * .42 - .1, e * .42 + .1, dk, [[.56, .66, mt], [.2, .56, dk], [0, .2, [200, 204, 214], .04]]); cyl(.46, -e * .36 - .14, -e * .36 + .14, mt, [[0, .46, [190, 195, 206]]]); }
+    const fz = (x, y) => { const q = (Math.abs(x) ** (2 / E2) + Math.abs(y) ** (2 / E2)) ** (E2 / E1); return C * Math.max(0, 1 - q) ** (E1 / 2); };
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) {
+      const x = (i + (j % 2 ? .5 : 0)) * .115, y = j * .1; if (Math.hypot(x, y) > .62) continue;
+      const n = rot([0, 0, 1]); if (n[2] < .06) continue; const P = []; for (let q = 0; q < 10; q++) { const t = q * .6283, X = x + Math.cos(t) * .03, Y = y + Math.sin(t) * .03; P.push(rot([X, Y, fz(X, Y) + .004 + e * 1.15])); }
+      items.push({ d: P[0][2] + .12, p: P.map(proj), f: 'rgba(16,19,28,.78)', dot: 1 });
+    }
+    for (let i = 0; i < 22; i++) for (let j = 0; j < 8; j++) {
+      const R = .27, r = .05, T = (q, w) => [(R + r * Math.cos(w)) * Math.cos(q), 1.02 + (R + r * Math.cos(w)) * Math.sin(q), r * Math.sin(w) * 1.5 - e * 1.15 - (e ? .3 : 0)];
+      const q0 = i / 22 * 6.2832, q1 = (i + 1) / 22 * 6.2832, w0 = j / 8 * 6.2832, w1 = (j + 1) / 8 * 6.2832, qm = (q0 + q1) / 2, wm = (w0 + w1) / 2;
+      quad([T(q0, w0), T(q1, w0), T(q1, w1), T(q0, w1)], [Math.cos(wm) * Math.cos(qm), Math.cos(wm) * Math.sin(qm), Math.sin(wm)], dk);
+    }
+    g.save(); g.translate(cx, cy + S * 1.22); g.scale(1, .13); const R = S * (e ? 1.9 : 1.15), sh = g.createRadialGradient(0, 0, 0, 0, 0, R); sh.addColorStop(0, 'rgba(16,19,28,.34)'); sh.addColorStop(1, 'rgba(16,19,28,0)'); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, R, 0, 6.2832); g.fill(); g.restore();
+    items.sort((m, n) => m.d - n.d); g.lineWidth = .8; g.lineJoin = 'round';
+    items.forEach(q => { g.beginPath(); q.p.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = q.f; g.fill(); if (!q.dot) { g.strokeStyle = q.f; g.stroke(); } });
+  }
+  ref(k) { this._r = this._r || {}; return this._r[k] || (this._r[k] = el => { this.refs_[k] = el; }); }
+  /* ---------- values ---------- */
+  view(i, s, { on, fg, bg, L, col, st }) {
+    const t = i.type, sel = on && (st.item === i.id || s.type === 'loose'), R = t === 'text' ? this.ROLES[i.role] : null, B = t === 'button' ? this.BTN[i.size] : null, num = k => Math.round(k * 100) / 100;
+    const typing = sel && st.typing === i.id, shown = t === 'text' ? (i.bind === 'colour' ? col.name : i.text) : '', dark = this.lum(bg) <= .3;
+    const base = B ? i.bg || (dark ? '#ffffff' : L.accent) : '', solid = B && i.look === 'filled', live = st.preview;
+    const gone = i.gone || [], some = (list, f) => list.map((q, n) => Object.assign({ k: 'p' + n, cut: () => this.cutPanel(s.id, i, 'p' + n, list.length) }, q)).filter(q => !gone.includes(q.k)).map(f || (q => q));
+    const pickLabel = { image: 'Drop an image here, or click to choose', video: 'Drop a video here, or click to choose', gif: 'Drop a GIF here, or click to choose', pdf: 'Drop a PDF here, or click to choose', '3d': 'Drop a GLB, OBJ or USDZ model, or click to choose' };
+    return {
+      id: i.id, cls: 'item' + (sel ? ' on' : '') + (typing ? ' typing' : ''), x: num(i.x), y: num(i.y), z: sel ? 3 : 1, tab: on && !typing ? 0 : -1, name: this.KINDS[t],
+      w: t === 'text' ? (i.wrap ? num(i.w) + 'px' : 'max-content') : B ? 'max-content' : num(i.w) + 'px', h: R || B ? 'auto' : num(i.h) + 'px',
+      down: e => this.itemDown(s, i, e), key: e => this.itemKey(s, i, e), cut: () => this.cutItem(s.id, i.id), grip: e => this.gripDown(s, i, e), grips: sel && !typing && !B && t !== 'swatches' && st.device === 'desktop', over: e => e.preventDefault(), drop: e => { if (!this.MEDIA.includes(t)) return; e.preventDefault(); this.file(s.id, i, e.dataTransfer.files[0]); },
+      open: on && t !== 'track' && t !== 'stack', panels: on,
+      linked: live && !B && !!i.act && i.act !== 'none', deco: R && i.act && i.act !== 'none' ? 'underline' : 'none', linkName: t === 'text' ? i.text : 'Open ' + this.KINDS[t],
+      isText: !!R, shown: (shown || ' ') + (shown.endsWith('\n') ? '\u200b' : ''), raw: i.text, typing, hide: typing ? 'hidden' : 'visible', ws: i.wrap ? 'pre-wrap' : 'pre', wrapAttr: i.wrap ? 'soft' : 'off', font: R ? "'" + this.family(i) + "', 'Arial Black', sans-serif" : '', size: i.size, weight: R ? R.weight : 400, lh: R ? R.lh : 1.4, ls: R ? R.ls + 'em' : '0', color: i.color || fg, align: i.align || 'left',
+      type: e => this.setItem(s.id, i.id, { text: e.target.value, bind: null }), done: () => this.typed(s, i), typeKey: e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); } }, ta: typing ? this.ref('typing') : this.ref('none'),
+      isBtn: !!B, label: i.label, bh: B ? B.h : 0, bp: B ? B.p : 0, bf: B ? B.f : 0, bbg: solid ? base : 'transparent', bfg: B ? i.fg || (solid ? (this.lum(base) > .3 ? '#10131C' : '#ffffff') : i.bg || fg) : '', bbd: B && i.look === 'outline' ? '1.5px solid ' + (i.bg || fg) : '0', bud: B && i.look === 'link' ? 'underline' : 'none', brad: B ? Math.min(40, i.radius ?? L.radius) : 0, act: () => this.act(i), btab: live ? 0 : -1,
+      isObj: t === 'object', canvas: this.ref('v' + i.id), objName: 'Mote speaker in ' + col.name, turnable: i.mode === 'turn' ? i.link : undefined, objCur: live && i.mode === 'turn' && !st.noGL ? 'grab' : 'inherit',
+      isTurn: t === 'slider' && i.mode === 'turn' && !st.noGL, isPull: t === 'slider' && i.mode === 'parts' && !st.noGL, yaw: st.yaw[i.link] ?? -28, parts: st.parts[i.link] ?? 70,
+      turn: e => { const n = +e.target.value; this.setState(q => ({ yaw: Object.assign({}, q.yaw, { [i.link]: n }) })); }, pull: e => { const n = +e.target.value; this.setState(q => ({ parts: Object.assign({}, q.parts, { [i.link]: n }) })); },
+      isSwatch: t === 'swatches', isField: t === 'field', isTrack: t === 'track', isStack: t === 'stack', track: t === 'track' ? some(this.TRACK) : [], stack: t === 'stack' ? some(this.STACK).map((q, n) => Object.assign({}, q, { top: n * 44 })) : [],
+      isImg: (t === 'image' || t === 'gif') && !!i.url, isVid: t === 'video' && !!i.url, isDoc: !!i.file && !i.url, url: i.url || undefined, file: i.file, isSlot: this.MEDIA.includes(t) && !i.file, slot: pickLabel[t], small: Math.max(9, Math.min(15, (i.w || 200) / 15)),
+      isMedia: this.MEDIA.includes(t), accept: { image: 'image/*', video: 'video/*', gif: 'image/gif', pdf: 'application/pdf', '3d': '.glb,.gltf,.obj,.usdz' }[t], fileRef: this.ref('f' + i.id), pick: e => this.file(s.id, i, e.target.files && e.target.files[0])
+    };
+  }
+  tools(it, sel, st, L, ink) {
+    const none = { tx: {}, bt: {}, tgt: {}, isTextTool: false, isActTool: false, canLink: false, isMediaTool: false, itemTitle: '' }; if (!it) return none;
+    const set = p => this.patchItem(sel.id, it.id, p), live = p => this.setItem(sel.id, it.id, p), seg = on => 'seg' + (on ? ' on' : ''), pick = (list, key) => list.map(([v, t]) => ({ v, t, on: it[key] === v, cls: seg(it[key] === v), go: () => set({ [key]: v }) }));
+    const size = n => Math.max(8, Math.min(200, Math.round(n) || 8)), others = st.shapes.filter(s => s.page === st.page && s.id !== sel.id && this.onPage(s));
+    return {
+      isTextTool: it.type === 'text', canLink: it.type === 'text' || this.MEDIA.includes(it.type), linkOn: !!it.act && it.act !== 'none', linkOpen: st.pop === 'link', toggleLink: () => this.setState({ pop: st.pop === 'link' ? null : 'link' }), isActTool: this.acting(it, st) && !st.dragging, isMediaTool: this.MEDIA.includes(it.type), chooseFile: () => { const f = this.refs_['f' + it.id]; if (f) f.click(); },
+      tx: it.type !== 'text' ? {} : {
+        role: it.role, setRole: e => { const k = e.target.value; set({ role: k, size: this.ROLES[k].size }); }, font: it.font, setFont: e => set({ font: e.target.value }), size: it.size, setSize: e => live({ size: e.target.value === '' ? it.size : size(+e.target.value) }), less: () => set({ size: size(it.size - 2) }), more: () => set({ size: size(it.size + 2) }),
+        color: it.color || ink(sel.fill === 'match' || !sel.fill ? L.bg : sel.fill), setColor: e => live({ color: e.target.value }), left: seg(it.align === 'left'), centre: seg(it.align === 'center'), right: seg(it.align === 'right'), isL: it.align === 'left', isC: it.align === 'center', isR: it.align === 'right', goL: () => set({ align: 'left' }), goC: () => set({ align: 'center' }), goR: () => set({ align: 'right' }),
+        wrap: it.wrap, wrapCls: 'subt pin', wrapHint: it.wrap ? 'Wrapping: long lines break to fit the box. Press to keep lines exactly as typed.' : 'Not wrapping: lines break only where you press Enter. Press to wrap to the box.', wrapLabel: it.wrap ? 'Wrap on' : 'Wrap off', toggleWrap: () => { const b = this.box(it); set(it.wrap ? { wrap: false } : { wrap: true, w: Math.max(80, Math.min(b.w, sel.w - it.x)) }); }
+      },
+      bt: !this.acting(it, st) ? {} : {
+        isBtn: it.type === 'button', title: it.type === 'button' ? 'Button' : 'Link', label: it.label, setLabel: e => live({ label: e.target.value }), looks: pick([['filled', 'Filled'], ['outline', 'Outline'], ['link', 'Text only']], 'look'), sizes: pick([['S', 'Small'], ['M', 'Medium'], ['L', 'Large']], 'size'),
+        bg: it.bg || L.accent, setBg: e => live({ bg: e.target.value }), fg: it.fg || (it.look === 'filled' ? (this.lum(it.bg || L.accent) > .3 ? '#10131C' : '#ffffff') : it.bg || L.text), setFg: e => live({ fg: e.target.value }), radius: Math.min(28, it.radius ?? L.radius), setRadius: e => live({ radius: +e.target.value }),
+        act: it.act || 'none', toLink: it.act === 'link', toShape: it.act === 'shape', toTarget: it.act === 'page' || it.act === 'modal',
+        acts: [['none', 'Do nothing'], ['page', 'Go to a page'], ['modal', 'Open a modal'], ['link', 'Open a web link'], !this.isModal(st) && ['shape', 'Scroll to a shape'], it.type === 'button' && ['form', 'Send the form'], this.isModal(st) && ['close', 'Close this modal']].filter(Boolean).map(([id, name]) => ({ id, name })),
+        setAct: e => { const a = e.target.value; set(a === 'shape' ? { act: a, target: it.target || (others[0] || {}).id || '' } : a === 'link' ? { act: a, url: it.url || 'https://' } : { act: a }); if (a === 'page' || a === 'modal') this.setState({ panel: 'connect' }); },
+        url: it.url || '', setUrl: e => live({ url: e.target.value }), target: it.target || '', shapes: others.map(s => ({ id: s.id, name: this.title(s) })), setTarget: e => set({ target: e.target.value })
+      },
+      ...this.target(it, sel, st)
+    };
+  }
+  acting(it, st) { return !!it && (it.type === 'button' || (st.pop === 'link' && (it.type === 'text' || this.MEDIA.includes(it.type)))); }
+  /* connecting a button or link to a page or a modal */
+  target(it, sel, st) {
+    const kind = it.act === 'modal' ? 'modal' : 'page', word = kind, key = kind, p = st.pages.find(q => q.id === it[key] && q.kind === kind), set = v => this.patchItem(sel.id, it.id, { [key]: v });
+    const list = st.pages.filter(q => q.kind === kind && q.id !== st.page);
+    return {
+      tgt: { label: kind === 'modal' ? 'Modal' : 'Page', has: !!p, none: !p, name: p ? p.name : '', thumb: p ? this.thumb(p, st) : {}, missing: 'No ' + word + ' connected yet', connect: 'Connect a ' + word, change: () => this.setState({ panel: 'connect' }), edit: () => p && this.goTo(p.id), editLabel: kind === 'modal' ? 'Edit modal' : 'Open page' },
+      conn: {
+        title: 'Connect a ' + word, ask: 'Which ' + word + ' should ' + this.named(it) + ' open?', empty: !list.length, none: kind === 'modal' ? 'There are no modals yet. Create one and it will be connected for you.' : 'There are no other pages yet. Create one and it will be connected for you.',
+        list: list.map(q => ({ id: q.id, name: q.name, meta: kind === 'modal' ? q.w + ' by ' + q.h : q.path, thumb: this.thumb(q, st), on: q.id === it[key], cls: 'pick' + (q.id === it[key] ? ' on' : ''), go: () => { set(q.id); this.setState({ panel: null }); this.say(q.name + ' is connected'); } })),
+        make: 'Create a new ' + word, create: () => { const n = this.newPage(kind, ''); this.setState({ pages: st.pages.concat([n]), panel: null }); set(n.id); this.say(n.name + ' is connected. Choose ' + (kind === 'modal' ? 'Edit modal' : 'Open page') + ' to design it.'); }
+      }
+    };
+  }
+  /* a small picture of a page, so people can tell them apart */
+  thumb(p, st) {
+    const m = p.kind === 'modal', W = 84, H = 56, k = m ? Math.min((W - 16) / p.w, (H - 12) / p.h) : W / (p.w || 960), ox = m ? (W - p.w * k) / 2 : 0, oy = m ? (H - p.h * k) / 2 : 0, tint = this.mix(this.COLOURS[st.colour].hex, st.look.bg, .5);
+    return { back: m ? '#8C95A8' : '#fff', r: m ? 4 : 0, ox, oy, w: m ? p.w * k : W, h: m ? p.h * k : H, parts: st.shapes.filter(s => s.page === p.id).slice(0, 14).map(s => { const i = s.items[0] || {}; return { x: s.x * k, y: s.y * k, w: Math.max(3, s.w * k), h: Math.max(2, s.h * k), r: s.type === 'sphere' ? '50%' : s.type === 'free' ? '40%' : '2px', c: s.fill === 'match' ? tint : s.fill || (s.type === 'loose' && i.type === 'button' ? i.bg || st.look.accent : '#AEB7C8') }; }) };
+  }
+  renderVals() {
+    const st = this.state, dark = this.dark(), narrow = st.vw < 900, v = st.view, L = st.look, b = this.bounds(st);
+    const col = this.COLOURS[st.colour], laid = this.laid(st), sel = !st.preview && laid.find(s => s.id === st.sel);
+    const pageW = this.pageW(st), pageH = this.pageHeight(st, laid), known = st.shapes.filter(s => st.pages.some(p => p.id === s.page)), here = known, live = here.filter(s => this.onPage(s) && this.full(s)), drafts = here.filter(s => !this.onPage(s)).length, blanks = here.filter(s => this.onPage(s) && !this.full(s)).length;
+    const topY = this.top(st), fh = this.frameH(st), max = st.preview ? Math.max(0, pageH * v.z - fh) : 0, bar = Math.max(48, fh * fh / (fh + max)), scrolled = topY - v.y;
+    const empty = !laid.length, idle = live.reduce((n, s) => n + s.items.filter(i => this.broken(st, i)).length, 0);
+    const cur = this.pageOf(st), boxed = cur.kind === 'modal', over = this.overlay(st), mods = st.pages.filter(p => p.kind === 'modal'), stands = st.pages.filter(p => p.kind !== 'modal'), lost = mods.filter(m => !this.openers(st, m.id).length), opens = this.openers(st, cur.id), np = st.np || { kind: null, name: '' };
+    const it = sel && sel.type === 'loose' ? (st.shapes.find(q => q.id === sel.id) || sel).items[0] : sel && st.item ? (st.shapes.find(q => q.id === sel.id) || sel).items.find(i => i.id === st.item) : null;
+    const tint = this.mix(col.hex, L.bg, .34), ink = h => this.lum(h) > .3 ? (this.lum(L.text) < .3 ? L.text : '#10131C') : '#ffffff';
+    const shapes = laid.concat(over ? over.list : []).map(s => {
+      const on = sel && sel.id === s.id, busy = st.busy === s.id, blank = !s.items.length, q = s.q || 1;
+      const bg = s.fill === 'match' ? tint : s.fill, fg = bg ? ink(bg) : (this.lum(L.bg) > .3) === (this.lum(L.text) > .3) ? ink(L.bg) : L.text;
+      const o = {
+        id: s.id, name: s.name, z: (s.up || 0) + (on && st.dragging ? 5 : s.pinned ? 1 : 2), crop: s.crop || 'none', dropOn: st.dragging && st.drop === s.id && !on, dropW: s.type === 'free' ? 0 : 3 / v.z, floats: !s.pinned && !st.preview, tagSize: 12 / v.z, tagGap: 5 / v.z, x: s.x, y: s.y, w: s.w, h: s.h, fg,
+        bg: busy || !bg ? 'transparent' : bg, lw: s.w / q - (s.ox || 0) * 2 / q, lh: s.h / q, ox: s.ox || 0, q, guide: st.dragging && st.snap && s.type !== 'loose' && (st.drop ? st.drop === s.id : !!on), gx: -(((s.x % 24) + 24) % 24) - 12, gy: -(((s.y % 24) + 24) % 24) - 12,
+        rad: s.type === 'sphere' ? '50%' : s.type === 'rect' ? L.radius + 'px' : '0',
+        clip: s.type === 'free' ? 'polygon(' + s.pts.map(p => (p[0] * 100).toFixed(2) + '% ' + (p[1] * 100).toFixed(2) + '%').join(',') + ')' : 'none',
+        pe: on || st.preview ? 'auto' : 'none', edit: !!on, show: !busy,
+        line: (on ? 1.75 : 1.25) / v.z, lineCol: (on && s.type !== 'loose') || (st.dragging && st.drop === s.id) ? '#2A3CFF' : blank ? '#566074' : 'transparent', dash: s.type === 'magic' || (blank && !on) ? 'dashed' : 'solid',
+        isFree: s.type === 'free', isBox: s.type !== 'free' && !(on && s.type === 'loose'), freeOn: s.type === 'free' && !st.preview, poly: s.type === 'free' ? s.pts.map(p => (p[0] * 100).toFixed(2) + ',' + (p[1] * 100).toFixed(2)).join(' ') : '',
+        freeLine: st.dragging && st.drop === s.id && !on ? 3 : on ? 1.75 : 1.25, globe: s.type === 'sphere' && blank && !busy,
+        cls: 'fill' + (on ? ' ed' : '') + (st.fresh === s.id && !this.still() ? ' develop' : ''), cursor: st.preview ? 'default' : st.tool === 'select' ? 'move' : 'inherit',
+        down: e => this.shapeDown(s, e), xs: Math.max(20, Math.min(38, 22 / v.z)) / q, open: !!on, over: on || s.type === 'loose' ? 'visible' : 'clip', clipIn: on ? 'none' : s.type === 'free' ? 'polygon(' + s.pts.map(p => (p[0] * 100).toFixed(2) + '% ' + (p[1] * 100).toFixed(2) + '%').join(',') + ')' : 'none',
+        items: busy ? [] : (s.its || s.items).filter(i => !st.preview || this.real(i)).map(i => this.view(i, s, { on, fg, bg: bg || L.bg, L, col, st }))
+      };
+      return o;
+    });
+    /* anchored prompt and sub tools */
+    let R = null, ask = {}, sub = {}; const PW = 372;
+    if (sel) {
+      R = { x: v.x + sel.x * v.z, y: v.y + sel.y * v.z, w: sel.w * v.z, h: sel.h * v.z };
+      const acting = this.acting(it, st), PH = acting ? Math.min((it.type === 'button' ? 372 : 140) + ({ page: 104, modal: 104, link: 70, shape: 70 }[it.act] || 0), st.vh - 190) : sel.prompt || st.busy || sel.items.length ? 176 : 280, maxY = st.vh - 100 - PH; const cl = (n, a, z) => Math.max(a, Math.min(z, n));
+      if (narrow) ask = { x: 12, y: st.vh - 96 - PH, w: st.vw - 24, tether: false };
+      else if (R.x + R.w + 18 + PW <= b.r) ask = { x: R.x + R.w + 18, y: cl(R.y, 76, maxY), w: PW, tether: true, tx: R.x + R.w };
+      else if (R.x - 18 - PW >= b.l) ask = { x: R.x - 18 - PW, y: cl(R.y, 76, maxY), w: PW, tether: true, tx: R.x - 18 };
+      else {
+        const under = R.y + R.h + 14, over = R.y - 80 - PH;
+        ask = { x: cl(R.x + R.w / 2 - PW / 2, b.l, b.r - PW), y: cl(under > maxY && over >= 72 ? over : under, 76, maxY), w: PW, tether: false };
+      }
+      const SW = narrow ? st.vw - 24 : !it ? 690 : it.type === 'text' ? 778 : this.MEDIA.includes(it.type) ? 390 : 250; let sy = R.y - 72; if (sy < 72) sy = !narrow && R.y + R.h + 12 <= st.vh - 170 ? R.y + R.h + 12 : Math.max(72, R.y + 12);
+      sub = { x: cl(R.x + R.w / 2 - SW / 2, narrow ? 12 : b.l, Math.max(12, b.r - SW)), y: cl(sy, 72, st.vh - 170), w: SW };
+      if ((!it || acting) && sub.y < ask.y + PH + 8 && sub.y + 60 > ask.y - 8) {
+        if (!narrow && ask.tx === R.x + R.w && ask.x - SW - 8 >= b.l - 8) sub.x = Math.min(sub.x, ask.x - SW - 8);
+        else if (!narrow && ask.tether && ask.x + PW + 8 + SW <= st.vw - 12) sub.x = Math.max(sub.x, ask.x + PW + 8);
+        else if (ask.y - 68 >= 72) sub.y = ask.y - 68; else sub.y = ask.y + PH + 8;
+      }
+      const off = st.askOff;
+      if (off && off.id === sel.id && !narrow) { ask.x = cl(ask.x + off.x, 8, st.vw - PW - 8); ask.y = cl(ask.y + off.y, 8, st.vh - PH - 8); ask.tether = false; }
+      ask.max = st.vh - ask.y - 92; ask.ty = cl(R.y + 22, ask.y + 12, ask.y + PH - 12);
+    }
+    const blankSel = sel && !sel.items.length;
+    const NM = { rect: 'rectangle', sphere: 'sphere', free: 'free form shape', magic: 'sketch' };
+    const TRY = { rect: ['Headline with a button', 'Gallery that scrolls sideways', 'Sign-up form'], sphere: ['3D product people can spin', 'Product coming apart to show its parts'], free: ['Colour picker that tints this shape', 'Gallery that scrolls sideways'], magic: ['Cards that stack as you scroll', '3D product people can spin'] };
+    const tool = t => ({ on: st.tool === t && !st.panel, cls: 'tool' + (st.tool === t && st.panel !== 'library' ? ' on' : ''), go: () => this.setState({ tool: t, tpl: null, ghost: null, put: null, panel: null, pop: null, sel: t === 'select' || t === 'hand' ? st.sel : null }) });
+    const dr = this.drawn(st), set = p => this.setState(q => ({ look: Object.assign({}, q.look, p) }));
+    const seg = (on) => 'seg' + (on ? ' on' : '');
+    const dev = d => ({ cls: seg(st.device === d), on: st.device === d, go: () => this.refit({ device: d, sel: null }) });
+    return {
+      lightOn: !dark, darkOn: dark, flipLabel: dark ? 'Use light studio' : 'Use dark studio', flip: () => this.setState({ flip: !st.flip }),
+      clip: st.preview ? 'inset(' + topY + 'px ' + Math.max(0, st.vw - v.x - pageW * v.z) + 'px 16px ' + v.x + 'px round 10px)' : 'none', barOn: st.preview && max > 1 && !over, barX: Math.min(st.vw - 12, v.x + pageW * v.z + 6), barTop: topY, barH: fh, thumbH: bar, thumbY: max ? scrolled / max * (fh - bar) : 0, barDown: this.barDown, barKey: this.barKey,
+      isPinned: !!sel && sel.pinned, unPinned: !!sel && !sel.pinned, pinLabel: !sel ? '' : narrow ? 'Pin' : sel.pinned ? 'Pinned' : 'Floating', pinHint: !sel ? '' : sel.pinned ? 'Pinned: scrolls with the page. Press to make it float.' : 'Floating: stays put while the page scrolls. Press to pin it.', pinSel: () => this.pin(sel.id),
+      mode: 'st ' + (dark ? 'dark' : 'light') + (narrow ? ' narrow' : '') + (st.preview ? '' : ' editing'), site: st.site, stage: this.ref('stage'), dots: this.ref('dots'), askRef: this.ref('ask'), ta: this.ref('ta'), tb: this.ref('tb'),
+      stageDown: this.stageDown, stageMove: this.stageMove, stageUp: this.stageUp, wheel: this.wheel, leave: () => { this.cur = null; if (st.ghost) this.setState({ ghost: null }); this.grid(); },
+      cursor: st.preview ? 'default' : st.tool === 'hand' ? 'grab' : st.tool === 'select' || (st.tool === 'add' && !st.put) ? 'default' : 'crosshair',
+      vx: v.x, vy: v.y, vz: v.z, sp: 24 * v.z, dx: v.x - 12 * v.z, dy: v.y - 12 * v.z, pageW, pageH, pageBg: L.bg, pageDots: st.preview ? 'none' : 'radial-gradient(circle, rgba(16,19,28,.26) 1.4px, transparent 1.95px)',
+      labelY: v.y - 26, pageName: cur.name, pageNote: boxed ? (!opens.length ? 'Nothing opens this modal yet' : opens.length === 1 ? 'Opened by ' + this.named(opens[0]) : 'Opened by ' + opens.length + ' items') : cur.h ? cur.w + ' by ' + cur.h : '', pageR: boxed ? Math.min(32, L.radius) : 0,
+      listTitle: boxed ? 'In this modal' : 'On this page', boxed: boxed && !st.preview, ghostX: pageW - 48, frameX: v.x + pageW * v.z, frameY: v.y + pageH * v.z, frameGrip: boxed && !st.preview && st.device === 'desktop' && !sel, frameDown: this.frameDown, frameSize: boxed ? cur.w + ' by ' + cur.h : '', boxHint: boxed && empty && !dr && !st.preview, boxHintX: v.x + pageW * v.z / 2, boxHintY: v.y + pageH * v.z / 2, boxHintW: Math.min(340, pageW * v.z - 32), font: "'" + L.font + "', 'Arial Black', sans-serif", text: L.text, accent: L.accent, radius: L.radius,
+      edit: !st.preview, wide: !narrow, leftOpen: !st.preview && !narrow, emptyHint: empty && !dr && !st.preview && !boxed, hintX: v.x + pageW * v.z / 2, hintW: Math.min(420, st.vw - 48, Math.max(150, pageW * v.z - 24)), hintY: Math.min(v.y + 190, st.vh * .42),
+      shapes, hasSel: !!sel, showSub: !!sel && !st.busy, R: R || { x: 0, y: 0, w: 0, h: 0 }, ask, sub, sized: !!sel && !it && st.device === 'desktop' && !st.busy,
+      hNW: e => this.sizeDown('nw', e), hNE: e => this.sizeDown('ne', e), hSW: e => this.sizeDown('sw', e), hSE: e => this.sizeDown('se', e),
+      askTitle: !sel ? '' : st.busy ? 'Claude is filling this ' + NM[sel.type] : sel.items.length ? 'Ask Claude for a change' : 'Ask Claude to fill this ' + NM[sel.type],
+      askHint: !sel ? '' : sel.items.length ? 'Make it dark, add a button, or swap it for a gallery' : sel.type === 'magic' ? 'Say what this should become. Claude picks the shape.' : 'Describe what goes in this shape',
+      prompt: sel ? sel.prompt : '', onPrompt: e => this.live(sel.id, { prompt: e.target.value }), onKey: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.ask(); } }, submit: this.ask, askDown: this.askDown,
+      askBtn: st.busy ? 'Stop' : sel && sel.items.length ? 'Change shape' : 'Fill shape', askBtnCls: 'btn ' + (st.busy ? 'quiet' : 'sig'), busy: !!st.busy, tries: !!sel && !st.busy && !sel.prompt && !!blankSel,
+      tryList: sel && TRY[sel.type] ? TRY[sel.type].map(t => ({ t, go: () => { this.live(sel.id, { prompt: t }); this.later(() => this.refs_.ask && this.refs_.ask.focus(), 30); } })) : [],
+      size: sel ? Math.round(sel.w) + ' by ' + Math.round(sel.h) : '',
+      addText: () => this.add('text'), addButton: () => this.add('button'), addImage: () => this.add('image'), addVideo: () => this.add('video'), addGif: () => this.add('gif'), addPdf: () => this.add('pdf'), add3d: () => this.add('3d'),
+      hasPrompt: !!sel && !it, showAdd: !!sel && !st.busy && !it, showItem: !!it && !st.busy && !st.dragging, tether: !!ask.tether && !st.dragging && (!it || this.acting(it, st)),
+      sizeOpen: !!sel && !it && sel.type !== 'loose' && st.pop === 'size' && !st.busy, toggleSize: () => { if (st.device !== 'desktop') { this.say('Switch to the desktop size to resize'); return; } this.setState({ pop: st.pop === 'size' ? null : 'size' }); },
+      sizeY: sub.y + 66 + 232 > st.vh - 88 ? Math.max(72, sub.y - 238) : sub.y + 66, sizeX: Math.max(12, Math.min(sub.x + Math.max(0, sub.w - 420), st.vw - 432)),
+      sizeList: sel && sel.type !== 'loose' ? this.chips(this.sizesFor(st, sel.type), q => Math.round(sel.w) === q[1] && Math.round(sel.h) === q[2], q => this.resize(sel.id, q)) : [],
+      armOpen: (st.tool === 'rect' || st.tool === 'sphere') && st.device === 'desktop' && !st.preview && !st.panel && !st.draft,
+      armX: narrow ? 12 : Math.max(b.l, (st.vw - (st.tool === 'sphere' ? 570 : 816)) / 2), toastY: ['rect', 'sphere', 'add'].includes(st.tool) && !st.preview && !st.panel ? 152 : 100, hintLong: pageW * v.z > 300, hintPad: pageW * v.z > 300 ? 28 : 8, hintSize: pageW * v.z > 300 ? 24 : 18,
+      armList: st.tool === 'rect' || st.tool === 'sphere' ? this.chips(this.sizesFor(st, st.tool), q => q[0] === st.tpl, (q, e) => {
+        if (q && e.detail === 0) { const c = { x: ((b.l + b.r) / 2 - v.x) / v.z, y: (st.vh * .42 - v.y) / v.z }, o = this.spot(st, c, q); this.addShape(this.sh('n' + Date.now(), st.tool, null, q[0], o.x, o.y, q[1], q[2])); return; }
+        this.setState({ tpl: q && q[0] !== st.tpl ? q[0] : null, ghost: null });
+      }, ['Any size', 'Drag to draw'], true) : [],
+      ghostOn: !!dr && dr !== st.draft, tplX: dr ? v.x + dr.x * v.z : 0, tplY: dr ? v.y + (dr.y + dr.h) * v.z + 8 : 0, ghostSize: dr ? dr.w + ' by ' + dr.h : '',
+      npSizes: np.kind ? this.chips(np.kind === 'modal' ? this.MODAL_SIZES : this.PAGE_SIZES, q => q[0] === np.size, q => this.setState({ np: Object.assign({}, np, { size: q && q[0] !== np.size ? q[0] : null }) }), ['No template', np.kind === 'modal' ? '480 by 360' : '960 wide']) : [],
+      setSizes: boxed ? this.chips(this.MODAL_SIZES, q => q[1] === cur.w && q[2] === cur.h, q => this.resizePage(q)) : this.chips(this.PAGE_SIZES, q => q[1] === cur.w && q[2] === cur.h, q => this.resizePage(q), ['No template', '960 wide']), setCols: boxed ? 'repeat(4, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))', setNow: boxed ? cur.w + ' by ' + cur.h : '',
+      fillOpen: !!sel && !it && st.pop === 'fill', toggleFill: () => this.setState({ pop: st.pop === 'fill' ? null : 'fill' }), popY: sub.y + 66 > st.vh - 190 ? sub.y - 118 : sub.y + 66, popX: Math.min(sub.x + Math.max(0, sub.w - 360), st.vw - 300),
+      noFill: !!sel && !sel.fill, hasFill: !!sel && !!sel.fill, fill: !sel || !sel.fill ? '#ffffff' : sel.fill === 'match' ? tint : sel.fill, clearFill: () => { this.patch(sel.id, { fill: null }); }, noneCls: 'seg' + (sel && !sel.fill ? ' on' : ''),
+      setFill: e => this.live(sel.id, { fill: e.target.value }), fills: ['#FFFFFF', L.text, L.accent, '#C9D2FF', '#F3D3C4', '#E7D9A8', '#2F6B4F'].map(h => ({ h, label: 'Background ' + h, go: () => this.patch(sel.id, { fill: h }) })),
+      snapOn: st.snap, freeOn: !st.snap, snapLabel: st.snap ? 'Snap' : 'Free', snapHint: st.snap ? 'Snapping to the grid. Press to drag freely.' : 'Dragging freely. Press to snap to the grid.', toggleSnap: () => this.setState({ snap: !st.snap }),
+      hasBack: !!sel && sel.type !== 'loose', loosePin: !!sel && sel.type === 'loose', back: () => this.setState({ item: null, typing: null, pop: null }), cutSel: () => this.cutItem(sel.id, it.id), ...this.tools(it, sel, st, L, ink),
+      modalOpen: !!over, mo: over ? { x: over.x, y: over.y, w: over.w, h: over.h, r: Math.min(32, L.radius), by: over.off, bh: over.fh, cx: over.x + over.w - 48, cy: over.y + 4, name: over.name, blank: !over.list.length, note: 'Nothing in ' + over.name + ' yet' } : {}, closeModal: () => this.setState({ modal: null }), halt: e => e.stopPropagation(), modalX: v.x, modalW: pageW * v.z,
+      blankPage: st.preview && !laid.length, remove: () => this.commit(l => l.filter(s => s.id !== st.sel), { sel: null, item: null }),
+      drBox: !!dr && !dr.pts, drFree: !!dr && !!dr.pts, dr: dr ? { x: dr.x, y: dr.y, w: dr.w, h: dr.h, rad: dr.type === 'sphere' ? '50%' : L.radius + 'px', line: 1.75 / v.z, d: dr.pts ? dr.pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') : '', dash: dr.type === 'magic' ? (4 / v.z) + ' ' + (6 / v.z) : '0', fill: dr.type === 'magic' ? 'none' : 'rgba(42,60,255,.06)' } : {},
+      tSel: tool('select'), tHand: tool('hand'), tRect: tool('rect'), tSphere: tool('sphere'), tFree: tool('free'), tMagic: tool('magic'),
+      tAdd: { cls: 'tool' + (st.tool === 'add' && st.panel !== 'library' ? ' on' : ''), on: st.tool === 'add', go: () => this.setState(st.tool === 'add' && !st.put ? { tool: 'select', put: null } : { tool: 'add', put: null, sel: null, item: null, typing: null, pop: null, panel: null }) },
+      addOpen: st.tool === 'add' && !st.put && !st.preview && st.panel !== 'library', placing: st.tool === 'add' && !!st.put && !st.preview && !st.draft, addHint: st.put === 'button' ? 'Click on the page or in a container to place the button' : 'Click to place the ' + ({ text: 'text', image: 'image', video: 'video', gif: 'GIF', pdf: 'PDF', '3d': '3D model' }[st.put] || 'item') + ', or drag to set its size',
+      adds: ['text', 'button', 'image', 'video', 'gif', 'pdf', '3d'].map(t => ({ name: { '3d': '3D' }[t] || this.KINDS[t], on: st.put === t, cls: 'subt' + (st.put === t ? ' on' : ''), ['is' + t]: true, is3: t === '3d',
+        go: e => { if (e.detail === 0 && st.device === 'desktop') { this.place(t, { x: ((b.l + b.r) / 2 - v.x) / v.z - 60, y: (st.vh * .42 - v.y) / v.z }); return; } this.setState({ put: t }); } })),
+      tLib: { cls: 'tool wide' + (st.panel === 'library' ? ' on' : ''), on: st.panel === 'library', go: () => { if (boxed && st.panel !== 'library') { this.say('Templates are for standalone pages'); return; } this.setState({ put: null, tool: 'select', panel: st.panel === 'library' ? null : 'library', sel: null }); } },
+      dDesk: dev('desktop'), dTab: dev('tablet'), dPhone: dev('phone'),
+      pages: st.pages.map(p => ({ name: p.name, path: p.kind === 'modal' ? 'Modal' : p.path, isModal: p.kind === 'modal', isPage: p.kind !== 'modal', cls: 'row' + (p.id === st.page ? ' on' : ''), here: p.id === st.page, setLabel: 'Settings for ' + p.name, set: () => this.setState({ panel: 'pageset', sel: null, item: null, pop: null }), go: () => this.goTo(p.id) })),
+      addPage: () => this.setState({ panel: 'newpage', np: { kind: null, name: '' }, sel: null, item: null, typing: null, pop: null, put: null, tool: 'select' }),
+      newOpen: st.panel === 'newpage' && !st.preview, npPage: np.kind === 'page', npModal: np.kind === 'modal', npPageCls: 'kind' + (np.kind === 'page' ? ' on' : ''), npModalCls: 'kind' + (np.kind === 'modal' ? ' on' : ''), npName: np.name, npReady: !!np.kind, npWait: !np.kind, npHint: np.kind === 'modal' ? 'Modal ' + (mods.length + 1) : 'Page ' + (stands.length + 1), npCreate: np.kind === 'modal' ? 'Create modal' : 'Create page',
+      pickPage: () => this.setState({ np: Object.assign({}, np, { kind: 'page', size: np.kind === 'page' ? np.size : null }) }), pickModal: () => this.setState({ np: Object.assign({}, np, { kind: 'modal', size: np.kind === 'modal' ? np.size : null }) }), setNpName: e => this.setState({ np: Object.assign({}, np, { name: e.target.value }) }),
+      createPage: () => { if (!np.kind) return; const n = this.newPage(np.kind, np.name, (np.kind === 'modal' ? this.MODAL_SIZES : this.PAGE_SIZES).find(q => q[0] === np.size)); this.goTo(n.id, { pages: st.pages.concat([n]) }); this.say(n.kind === 'modal' ? n.name + ' is ready. Connect a button or link to open it.' : n.name + ' is ready'); },
+      setOpen: st.panel === 'pageset' && !st.preview, setTitle: boxed ? 'Modal settings' : 'Page settings', curName: cur.name, curNote: boxed ? (opens.length ? 'Opened by ' + opens.map(i => this.named(i)).slice(0, 3).join(', ') : 'Nothing opens this modal yet') : 'Address: ' + cur.path, renamePage: e => { const name = e.target.value; this.setState({ pages: st.pages.map(p => p.id === cur.id ? Object.assign({}, p, { name }) : p) }); }, canDelete: cur.id !== 'home', deleteLabel: boxed ? 'Delete modal' : 'Delete page', deletePage: () => { this.goTo('home', { pages: st.pages.filter(p => p.id !== cur.id) }); this.say(cur.name + ' is deleted'); },
+      connectOpen: st.panel === 'connect' && !!it && !st.preview,
+      layers: laid.map(s => ({ name: this.title(s), single: s.type === 'loose', rect: s.type === 'rect', sphere: s.type === 'sphere', free: s.type === 'free', magic: s.type === 'magic', cls: 'row' + (sel && sel.id === s.id ? ' on' : ''), draft: !this.onPage(s), canPin: this.onPage(s), pinned: s.pinned, loose: !s.pinned, pinLabel: s.pinned ? this.title(s) + ' is pinned. Make it float.' : this.title(s) + ' floats. Pin it.', pin: () => this.pin(s.id), go: () => this.setState({ sel: s.id, tool: 'select', item: null, typing: null, pop: null }) })), noLayers: empty,
+      undo: () => st.past.length && this.setState({ shapes: st.past[st.past.length - 1], past: st.past.slice(0, -1), future: [st.shapes].concat(st.future), sel: null }), redo: () => st.future.length && this.setState({ shapes: st.future[0], future: st.future.slice(1), past: st.past.concat([st.shapes]), sel: null }), noUndo: !st.past.length, noRedo: !st.future.length,
+      zOut: () => this.zoom(-.1), zIn: () => this.zoom(.1), zFit: () => this.refit({}), zPct: Math.round(v.z * 100) + '%',
+      siteOpen: st.panel === 'site', toggleSite: () => this.setState({ panel: st.panel === 'site' ? null : 'site' }), closePanel: () => this.setState({ panel: null }), setSite: e => this.setState({ site: e.target.value }),
+      themeOpen: st.themeOpen && !st.preview, themeCls: 'btn quiet' + (st.themeOpen ? ' on' : ''), themeOn: st.themeOpen, toggleTheme: () => this.refit({ themeOpen: !st.themeOpen, panel: null }),
+      setBg: e => set({ bg: e.target.value }), setText: e => set({ text: e.target.value }), setAccent: e => set({ accent: e.target.value }), setRadius: e => set({ radius: +e.target.value }), setFont: e => set({ font: e.target.value }), fontName: L.font,
+      motions: ['Off', 'Subtle', 'Full'].map(m => ({ m, cls: seg(L.motion === m), on: L.motion === m, go: () => set({ motion: m }) })),
+      preview: st.preview, goPreview: () => this.refit({ preview: true, page: boxed ? 'home' : st.page, put: null, toast: '', sel: null, item: null, typing: null, modal: boxed ? cur.id : null, mscroll: 0, pop: null, panel: null, tool: 'select' }), endPreview: () => this.refit({ preview: false, modal: null, calm: false, noGL: false, device: 'desktop' }),
+      calmCls: 'btn quiet' + (st.calm ? ' on' : ''), calm: st.calm, toggleCalm: () => this.setState({ calm: !st.calm }), glCls: 'btn quiet' + (st.noGL ? ' on' : ''), noGL: st.noGL, toggleGL: () => this.setState({ noGL: !st.noGL }),
+      swatches: this.COLOURS.map((c, i) => ({ name: c.name, hex: c.hex, on: i === st.colour, ring: i === st.colour ? '2px solid currentColor' : 'none', go: () => this.setState({ colour: i }) })), colourName: col.name,
+      email: st.email, setEmail: e => this.setState({ email: e.target.value }), stop: e => e.preventDefault(),
+      libOpen: st.panel === 'library' && !st.preview, filters: ['All', '3D', 'Scroll', 'Layout'].map(f => ({ f, cls: seg(st.filter === f), on: st.filter === f, go: () => this.setState({ filter: f }) })),
+      cards: this.TEMPLATES.filter(t => st.filter === 'All' || t.tag === st.filter).map(t => ({ name: t.name, tag: t.tag, about: t.about, isturn: t.id === 'turn', isapart: t.id === 'apart', isside: t.id === 'side', isstack: t.id === 'stack', istiles: t.id === 'tiles', issplit: t.id === 'split', go: () => this.use(t.id), over: () => this.setState({ hoverT: t.id }), out: () => this.setState({ hoverT: null }) })),
+      pubOpen: st.panel === 'publish' && !st.preview, togglePub: () => this.setState({ tool: 'select', put: null, panel: st.panel === 'publish' ? null : 'publish', sel: null, pub: st.pub === 'going' ? 'going' : 'ready' }), ready: st.pub === 'ready', going: st.pub === 'going', isLive: st.pub === 'live', publish: this.publish, noPub: !live.length,
+      address: st.address, setAddress: e => this.setState({ address: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }), copy: () => { try { navigator.clipboard.writeText('https://' + st.address + '.studio.example'); } catch (_) {} this.setState({ copied: true }); this.later(() => this.setState({ copied: false }), 1800); }, copyLabel: st.copied ? 'Copied' : 'Copy link',
+      hasIdle: idle > 0, idleLine: idle === 1 ? '1 button or link is not connected' : idle + ' buttons or links are not connected', count: (stands.length === 1 ? '1 page' : stands.length + ' pages') + (mods.length ? mods.length === 1 ? ' and 1 modal' : ' and ' + mods.length + ' modals' : ''), hasLost: lost.length > 0, lostLine: lost.length === 1 ? 'Nothing opens ' + lost[0].name + ' yet' : lost.length + ' modals are not opened by anything', hasBlanks: blanks > 0, blankLine: blanks === 1 ? '1 empty item is left out' : blanks + ' empty items are left out', hasDrafts: drafts > 0, draftLine: drafts === 1 ? '1 item off the page stays a draft' : drafts + ' items off the page stay drafts', steps: ['Building pages', 'Optimising media', 'Going live'].map((t, i) => ({ t, w: i < st.step ? '100%' : i === st.step ? '55%' : '0%', c: i <= st.step ? 'var(--fg)' : 'var(--muted)' })),
+      toast: st.toast, hasToast: !!st.toast
+    };
+  }
+}
+
+</script>
+</body>
+</html>

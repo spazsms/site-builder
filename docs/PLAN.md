@@ -16,20 +16,20 @@ The core idea: **a site is a JSON document**. The builder edits that document, t
 - Roles and permissions (owner, admin, editor, viewer), drafts, version history, publish and rollback
 - Static export, so a published site can be served by any web server or framework
 
-**Not in v1** (designed for, built later): multi-tenant workspaces, billing, custom domains, a template marketplace, free-form canvas editing like Webflow.
+**Not in v1** (designed for, built later): multi-tenant workspaces, billing, custom domains, a template marketplace. Free-form canvas editing was also left out of v1; it is planned as v2 in [v2/PLAN.md](v2/PLAN.md).
 
 ## Decisions to confirm
 
 The plan below assumes the recommended option in each row. Changing one changes the phases it touches, so settle these before Phase 0.
 
-| Decision                | Recommended                                                                        | Alternative                    | Why the recommendation                                                                                                                                                                                           |
-| ----------------------- | ---------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product shape           | One site per install with an admin panel, data model tenant-ready                  | Multi-tenant SaaS from day one | Ships months sooner; a `workspaceId` on every record makes the SaaS step a feature, not a rewrite                                                                                                                |
-| Editing model           | Section-based (stack and configure sections)                                       | Free-form canvas               | Keeps every site well designed and responsive; canvas editors are a product in themselves                                                                                                                        |
-| Frontend                | React Router v8 (framework mode) + React + TypeScript + TanStack Query + shadcn/ui | Next.js (App Router)           | Vite-based and runtime-agnostic: the studio ships as static SPA files any backend can serve, public pages prerender for SEO, and TanStack Query handles the studio's caching and autosave                        |
-| First reference backend | Supabase (Postgres, auth, storage)                                                 | Node (Hono) + Postgres         | Fastest path to real auth, storage and data. The Hono and Laravel reference APIs were dropped on 2026-12-09: the contract and the conformance suite prove portability, and Supabase is the one reference backend |
-| Hosting                 | Vercel or Netlify for apps; static export anywhere                                 | Self-hosted Docker             | Zero-ops start; Docker images come with the reference API. Note: Vercel's free Hobby plan is non-commercial only                                                                                                 |
-| 3D assets for demos     | Placeholder models built in code + CC0 assets                                      | Bought or commissioned models  | No licensing risk in templates                                                                                                                                                                                   |
+| Decision                | Recommended                                                                                            | Alternative                    | Why the recommendation                                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product shape           | One site per install with an admin panel, data model tenant-ready                                      | Multi-tenant SaaS from day one | Ships months sooner; a `workspaceId` on every record makes the SaaS step a feature, not a rewrite                                                                                                                                             |
+| Editing model           | Section-based (stack and configure sections) in v1; free-form canvas pages next to section pages in v2 | Sections only                  | Sections keep a site well designed and responsive. The owner added the canvas on 2026-12-19, after v1 shipped. Its cost is that a layout can look poor on a phone, so the narrow layout is automatic and tested: see [v2/PLAN.md](v2/PLAN.md) |
+| Frontend                | React Router v8 (framework mode) + React + TypeScript + TanStack Query + shadcn/ui                     | Next.js (App Router)           | Vite-based and runtime-agnostic: the studio ships as static SPA files any backend can serve, public pages prerender for SEO, and TanStack Query handles the studio's caching and autosave                                                     |
+| First reference backend | Supabase (Postgres, auth, storage)                                                                     | Node (Hono) + Postgres         | Fastest path to real auth, storage and data. The Hono and Laravel reference APIs were dropped on 2026-12-09: the contract and the conformance suite prove portability, and Supabase is the one reference backend                              |
+| Hosting                 | Vercel or Netlify for apps; static export anywhere                                                     | Self-hosted Docker             | Zero-ops start; Docker images come with the reference API. Note: Vercel's free Hobby plan is non-commercial only                                                                                                                              |
+| 3D assets for demos     | Placeholder models built in code + CC0 assets                                                          | Bought or commissioned models  | No licensing risk in templates                                                                                                                                                                                                                |
 
 ## Product scope
 
@@ -41,6 +41,8 @@ Four roles cover v1. Permissions are checked on the server by the backend; the b
 | Edit copy, images, section settings       | Yes   | Yes              | Yes    | No     |
 | Add, remove, reorder sections and pages   | Yes   | Yes              | Yes    | No     |
 | Upload and replace 3D models and media    | Yes   | Yes              | Yes    | No     |
+| Draw and edit shapes and modals (v2)      | Yes   | Yes              | Yes    | No     |
+| Ask Claude to fill a shape (v2)           | Yes   | Yes              | Yes    | No     |
 | Change theme, fonts, global settings, SEO | Yes   | Yes              | No     | No     |
 | Publish and roll back                     | Yes   | Yes              | No     | No     |
 | Manage users and roles                    | Yes   | Yes (not owners) | No     | No     |
@@ -332,15 +334,22 @@ site-builder/
 
 Thirteen weeks to v1 for one developer working with Claude Code. Each phase ends at a gate you can check, and each leaves something usable behind. A phase doesn't start until the previous gate passes.
 
-| Phase                    | Weeks    | Deliverables                                                                                 | Exit gate                                                                         | Status      |
-| ------------------------ | -------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
-| 0 · Foundations          | 1        | Monorepo, CI, CLAUDE.md, skills; site schema v1 + sample document                            | CI green on typecheck and tests                                                   | Done        |
-| 1 · Renderer + 3D blocks | 2–4      | Renderer, three-kit, scroll engine; orbit, journey, reveal, parallax, motion, content blocks | **Demo site renders, every viewpoint passes** (milestone: sellable site template) | Done        |
-| 2 · Builder MVP          | 5–7      | Studio editor, generated inspector, live preview, viewpoint capture                          | **Demo rebuilt in the studio, no code** (milestone: usable builder)               | Done        |
-| 3 · Backend contract     | 8–10     | OpenAPI, SDK, conformance, roles; Supabase backend (Hono and Laravel dropped, 2026-12-09)    | Supabase passes conformance                                                       | Done        |
-| 4 · Publish + assets     | 11–12    | Versions, publish, rollback, static export, asset pipeline service, forms                    | Publish, roll back and export a real site                                         | Done        |
-| 5 · Hardening            | 13       | Accessibility, performance, security, docs, three starter templates                          | All quality gates green, tag v1                                                   | Done        |
-| Later · SaaS             | after v1 | Workspaces, billing, custom domains, template marketplace                                    | —                                                                                 | Not started |
+| Phase                                             | Weeks    | Deliverables                                                                                 | Exit gate                                                                         | Status      |
+| ------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
+| 0 · Foundations                                   | 1        | Monorepo, CI, CLAUDE.md, skills; site schema v1 + sample document                            | CI green on typecheck and tests                                                   | Done        |
+| 1 · Renderer + 3D blocks                          | 2–4      | Renderer, three-kit, scroll engine; orbit, journey, reveal, parallax, motion, content blocks | **Demo site renders, every viewpoint passes** (milestone: sellable site template) | Done        |
+| 2 · Builder MVP                                   | 5–7      | Studio editor, generated inspector, live preview, viewpoint capture                          | **Demo rebuilt in the studio, no code** (milestone: usable builder)               | Done        |
+| 3 · Backend contract                              | 8–10     | OpenAPI, SDK, conformance, roles; Supabase backend (Hono and Laravel dropped, 2026-12-09)    | Supabase passes conformance                                                       | Done        |
+| 4 · Publish + assets                              | 11–12    | Versions, publish, rollback, static export, asset pipeline service, forms                    | Publish, roll back and export a real site                                         | Done        |
+| 5 · Hardening                                     | 13       | Accessibility, performance, security, docs, three starter templates                          | All quality gates green, tag v1                                                   | Done        |
+| [6 · Foundations](v2/phase-6.md)                  | v2       | Canvas decision, design export, schema version 3, drafts kept out of the site                | Version 3 documents load, save and export on every backend                        | Not started |
+| [7 · Drawing canvas pages](v2/phase-7.md)         | v2       | `packages/canvas`: text, buttons, media, floating shapes and modals on the public site       | The canvas fixture passes the site gates at five widths                           | Not started |
+| [8 · The canvas editor](v2/phase-8.md)            | v2       | Drawing, moving, resizing and filling shapes in the studio                                   | A page is built by mouse and by keyboard alone                                    | Not started |
+| [9 · Pages, modals and publishing](v2/phase-9.md) | v2       | New pages, modals, connections, forms, theme, preview and publish checks                     | A page with a form in a modal is published and rolled back on Supabase            | Not started |
+| [10 · 3D and scrolling items](v2/phase-10.md)     | v2       | 3D objects, sliders, swatches, sideways and stacked panels                                   | All work on the site, with a still or plain version                               | Not started |
+| [11 · The prompt box, without AI](v2/phase-11.md) | v2       | The prompt box with scripted answers behind `fillShape`                                      | Works on memory and json-file, hidden on Supabase                                 | Not started |
+| [12 · Templates and release](v2/phase-12.md)      | v2       | Canvas templates, docs, release gates                                                        | The exit gate in [v2/PLAN.md](v2/PLAN.md)                                         | Not started |
+| Later · SaaS                                      | after v1 | Workspaces, billing, custom domains, template marketplace                                    | —                                                                                 | Not started |
 
 ## Running it in Claude Code
 
@@ -394,13 +403,13 @@ These are CI gates, not aspirations: a PR that breaks one doesn't merge.
 
 ## Risks and mitigations
 
-| Risk                                         | Impact                               | Mitigation                                                                                                            |
-| -------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| 3D is slow on low-end phones                 | Visitors bounce; poor search ranking | Copy renders first; device tiering (full / light / static poster); hard model budgets; adaptive pixel ratio           |
-| Scope creep toward a free-form canvas editor | The builder never ships              | Section-based editing is a v1 decision; flexibility comes from more blocks and props, not a canvas                    |
-| Route loaders or queries bypass the SDK      | "Backend-ready" stops being true     | Loaders and TanStack Query hooks call SDK functions only, never fetch or a database directly; conformance suite in CI |
-| Schema changes break existing sites          | Published sites fail to render       | `schemaVersion` + tested migrations; unknown blocks render a placeholder, never crash                                 |
-| Large or broken model uploads                | Slow pages, crashed previews         | Validate and compress in the pipeline; size warnings in the studio; poster fallback                                   |
-| Model licensing                              | Legal exposure for templates         | Templates use code-built placeholders and CC0 assets; licence field on every asset                                    |
-| Fast-moving 3D and animation libraries       | Upgrade breakage                     | Exact version pins, Dependabot PRs, visual screenshot tests catch regressions                                         |
-| One developer carrying the whole roadmap     | Timeline slips                       | Phases are independently useful: after Phase 1 there's a working site template, after Phase 2 a usable builder        |
+| Risk                                     | Impact                               | Mitigation                                                                                                                                   |
+| ---------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3D is slow on low-end phones             | Visitors bounce; poor search ranking | Copy renders first; device tiering (full / light / static poster); hard model budgets; adaptive pixel ratio                                  |
+| The canvas editor (v2) grows without end | v2 never ships; v1 sites break       | v1 shipped with sections only. v2 is limited to the steps in [v2/PLAN.md](v2/PLAN.md); section pages keep their editor and are not converted |
+| Route loaders or queries bypass the SDK  | "Backend-ready" stops being true     | Loaders and TanStack Query hooks call SDK functions only, never fetch or a database directly; conformance suite in CI                        |
+| Schema changes break existing sites      | Published sites fail to render       | `schemaVersion` + tested migrations; unknown blocks render a placeholder, never crash                                                        |
+| Large or broken model uploads            | Slow pages, crashed previews         | Validate and compress in the pipeline; size warnings in the studio; poster fallback                                                          |
+| Model licensing                          | Legal exposure for templates         | Templates use code-built placeholders and CC0 assets; licence field on every asset                                                           |
+| Fast-moving 3D and animation libraries   | Upgrade breakage                     | Exact version pins, Dependabot PRs, visual screenshot tests catch regressions                                                                |
+| One developer carrying the whole roadmap | Timeline slips                       | Phases are independently useful: after Phase 1 there's a working site template, after Phase 2 a usable builder                               |

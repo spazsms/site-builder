@@ -1,11 +1,11 @@
 ---
 name: phase-section
-description: Run one lettered section of a phase work-step doc (docs/phase-N.md) from start to pull request - branch, implement every step with its check, commit per step, then push and open one PR. Use when asked to "do section X", "do step N" or continue a phase in this repo.
+description: Run one section of a phase work-step doc (a lettered group in docs/phase-N.md, or a whole docs/v2/phase-N.md) from start to pull request - branch, implement every step with its check, commit per step, then push and open one PR. Use when asked to "do section X", "do step N" or continue a phase in this repo.
 ---
 
 # Run a phase section
 
-A section is one lettered group of steps in `docs/phase-N.md`. One section is one branch, one commit per step, one pull request. The user reviews and merges.
+A section is one lettered group of steps in `docs/phase-N.md`. In `docs/v2/phase-N.md` (phases 6 to 12) the whole phase is one section: its file names the branch, and "How to run a step" and "Decisions" are in `docs/v2/PLAN.md`. One section is one branch, one commit per step, one pull request. The user reviews and merges.
 
 ## Before the first step
 
@@ -21,7 +21,7 @@ A section is one lettered group of steps in `docs/phase-N.md`. One section is on
 3. Build the smallest change that meets the step. Reuse what exists (read the notes). Write the test with the logic. Pin new dependencies to exact versions with `npm install -w <workspace> --save-exact <pkg>`, and record library versions in the doc's Decisions.
 4. Prove the step's Check for real, not only with unit tests. For UI, dev-server or browser behaviour, start the app (`npm run dev -w apps/<app>`), drive it with Playwright from the scratchpad directory, and look at the screenshots. Stop the dev server afterwards (`pkill -f "react-router dev"`). Never commit screenshots or scratch scripts.
 5. Run `npm run check` and `npm run format:check`. Both must be green before the commit. Fix lint at the cause, not with disable comments.
-6. Tick the step's box in the phase doc and add one line under "Notes" for later steps: names, exports, gotchas, shortcuts taken. Run `npx prettier --write docs/phase-N.md`.
+6. Tick the step's box in the phase doc and add one line under "Notes" for later steps: names, exports, gotchas, shortcuts taken. Run `npx prettier --write` on the phase doc.
 7. Commit the step with its doc change: `feat(<scope>): <summary> (phase N, step M)` as a Conventional Commit. Add the attribution trailer the session requires.
 
 If a step cannot meet its check, stop and report. Do not commit it as done and do not tick it.

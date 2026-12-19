@@ -1,9 +1,9 @@
 # Site Builder
 
-Section-based builder for 3D/motion marketing sites. A site is a JSON document (packages/schema).
+Builder for 3D/motion marketing sites. A page is either a stack of sections (v1) or a free-form canvas of shapes (v2, in progress). A site is a JSON document (packages/schema).
 The builder edits it, the renderer renders it, backends store it via the SDK contract.
 
-Full plan, decisions, phases and exit criteria: docs/PLAN.md. Read it before starting a phase.
+Full plan, decisions, phases and exit criteria: docs/PLAN.md, and docs/v2/PLAN.md for phases 6 to 12 (it wins on canvas pages). Read the one that applies before starting a phase.
 
 ## Rules
 
@@ -22,7 +22,7 @@ Full plan, decisions, phases and exit criteria: docs/PLAN.md. Read it before sta
 
 ## Git workflow for phase work
 
-Follow the git-workflow skill (Conventional Commits and branch names). A section is one lettered group of steps in docs/phase-N.md.
+Follow the git-workflow skill (Conventional Commits and branch names). A section is one lettered group of steps in docs/phase-N.md. In docs/v2/phase-N.md the whole phase is one section, and the file names its branch.
 
 - Before a section's first step: switch to main, `git pull --ff-only`, then create `feat/phase-<n>-<section-name>`. If the previous section's pull request is still open, say so and wait for the merge.
 - Commit each finished step on that branch, only after its check and `npm run check` pass.
