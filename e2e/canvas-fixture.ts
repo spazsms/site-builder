@@ -132,11 +132,73 @@ export function canvasFixture({ twice = false }: { twice?: boolean } = {}): Site
         h: 40,
       },
     ),
+    // The end of a long page: the floating shape below has to stay on screen all the way down.
+    shape(
+      "end",
+      [
+        text("end-text", "The end.", {
+          ...at("end-text", 0, 0, 280, 40),
+          role: "body",
+          size: 24,
+          font: null,
+        }),
+      ],
+      { type: "loose", x: 24, y: 3000, w: 280, h: 40 },
+    ),
+    shape(
+      "float",
+      [
+        {
+          ...buttonItem("float-button", { type: "modal", modalId: "preorder" }),
+          label: "Order now",
+          x: 16,
+          y: 8,
+        } as Item,
+      ],
+      { x: 756, y: 720, w: 180, h: 64, pinned: false, fill: "#2747c7" },
+    ),
   ];
   const page = base.pages[0]!;
+  // A modal that holds a title, a few words and a button that closes it.
+  const modal = {
+    id: "preorder",
+    name: "Pre-order",
+    frame: {
+      w: 480,
+      h: 360,
+      shapes: [
+        shape(
+          "signup",
+          [
+            text("modal-title", "Pre-orders open soon", {
+              ...at("modal-title", 24, 48, 408, 40),
+              size: 24,
+            }),
+            text("modal-body", "Leave your email and we will write when the first Motes ship.", {
+              ...at("modal-body", 24, 112, 408, 72),
+              role: "body",
+              size: 17,
+              font: null,
+              wrap: true,
+            }),
+            {
+              ...buttonItem("not-now", { type: "close" }),
+              label: "Not now",
+              look: "outline",
+              fg: null,
+              x: 24,
+              y: 264,
+            } as Item,
+          ],
+          { x: 0, y: 0, w: 480, h: 360 },
+        ),
+      ],
+    },
+  };
   return {
     ...base,
-    pages: [{ ...page, canvas: { w: 960, h: 1200, shapes } }],
+    modals: [modal],
+    pages: [{ ...page, canvas: { w: 960, h: 3200, shapes } }],
     assets: {
       ast_photo: { kind: "image", url: "/assets/parallax-far.svg", bytes: 1, originalBytes: 1 },
       ast_speaker: { kind: "model", url: "/assets/kestrel.glb", bytes: 1, originalBytes: 1 },

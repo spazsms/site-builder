@@ -15,6 +15,8 @@ import { canvasFonts } from "./fonts";
 const base = canvasSite();
 const withShapes = (...shapes: ReturnType<typeof shape>[]): SiteDocument => ({
   ...base,
+  // No modals: their own buttons are not what these tests look at.
+  modals: [],
   pages: [
     {
       ...base.pages[0]!,
@@ -55,9 +57,7 @@ describe("headings", () => {
 
   it("gives a modal's titles level 2 only", () => {
     const doc = withShapes(shape("s", [title("a", "TITLE", 0)]));
-    const html = renderToStaticMarkup(
-      <FrameView doc={doc} frame={doc.pages[0]!.canvas!} topLevel={false} />,
-    );
+    const html = renderToStaticMarkup(<FrameView doc={doc} frame={doc.pages[0]!.canvas!} modal />);
     expect(html).not.toContain("<h1");
     expect(html).toMatch(/<h2[^>]*>TITLE/);
   });
@@ -112,7 +112,11 @@ describe("actions", () => {
   });
 
   it("keeps a button that opens a modal that exists, for the script to wire", () => {
-    const html = page(withShapes(shape("s", [button({ type: "modal", modalId: "preorder" })])));
+    const doc = {
+      ...withShapes(shape("s", [button({ type: "modal", modalId: "preorder" })])),
+      modals: base.modals,
+    };
+    const html = page(doc);
     expect(html).toMatch(/<button [^>]*data-action="modal"[^>]*data-target="preorder"/);
     expect(html).not.toMatch(/<button [^>]*disabled/);
   });

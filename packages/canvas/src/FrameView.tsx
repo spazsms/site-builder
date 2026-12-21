@@ -177,7 +177,17 @@ function ItemView({
   );
 }
 
-function ShapeView({ shape, z, context }: { shape: Shape; z: number; context: Context }) {
+function ShapeView({
+  shape,
+  z,
+  context,
+  floating,
+}: {
+  shape: Shape;
+  z: number;
+  context: Context;
+  floating: boolean;
+}) {
   const fill = shape.fill === "match" ? "var(--cv-match)" : (shape.fill ?? undefined);
   const clip = (shape.type === "free" || shape.type === "sketch") && shape.points.length >= 3;
   return (
@@ -185,8 +195,10 @@ function ShapeView({ shape, z, context }: { shape: Shape; z: number; context: Co
       id={shapeAnchor(shape.id)}
       className="cv-shape"
       data-type={shape.type}
-      data-tablet={narrowMode(shape, 744)}
-      data-phone={narrowMode(shape, 390)}
+      // A floating shape is not in the column: it only scales (see canvas.css).
+      data-float={floating || undefined}
+      data-tablet={floating ? undefined : narrowMode(shape, 744)}
+      data-phone={floating ? undefined : narrowMode(shape, 390)}
       style={vars({
         ...place(shape, z),
         "--fill": fill,
@@ -228,33 +240,38 @@ export function firstTitle(frame: Frame): string | null {
 export function FrameView({
   doc,
   frame,
-  grows = true,
-  topLevel = true,
+  modal = false,
 }: {
   doc: SiteDocument;
   frame: Frame;
   /** The studio draws the editing layer over the frame (step 8). */
   editing?: boolean;
-  /** A page grows down with its shapes; a modal keeps its own height. */
-  grows?: boolean;
-  /** False in a modal: its titles are all `h2`, since the page behind has the `h1`. */
-  topLevel?: boolean;
+  /**
+   * A modal keeps its own height, has no `h1` (the page behind has it), draws every shape pinned,
+   * and goes to the narrow layout as soon as the screen is narrower than it, with no scaling down.
+   */
+  modal?: boolean;
 }) {
-  const context: Context = { doc, frame, h1: topLevel ? firstTitle(frame) : null };
+  const context: Context = { doc, frame, h1: modal ? null : firstTitle(frame) };
+  const shapes = readingOrder(frame.shapes);
+  const view = (shape: Shape, floating: boolean) => (
+    <ShapeView
+      key={shape.id}
+      shape={shape}
+      z={frame.shapes.indexOf(shape) + 1}
+      context={context}
+      floating={floating}
+    />
+  );
   return (
-    <div className="cv-frame" style={vars({ "--from": desktopFrom(frame.w) })}>
+    <div className="cv-frame" style={vars({ "--from": modal ? frame.w : desktopFrom(frame.w) })}>
       <div
         className="cv-stage"
-        style={vars({ "--fw": frame.w, "--fh": grows ? frameHeight(frame) : frame.h })}
+        style={vars({ "--fw": frame.w, "--fh": modal ? frame.h : frameHeight(frame) })}
       >
-        {readingOrder(frame.shapes).map((shape) => (
-          <ShapeView
-            key={shape.id}
-            shape={shape}
-            z={frame.shapes.indexOf(shape) + 1}
-            context={context}
-          />
-        ))}
+        {shapes.filter((shape) => modal || shape.pinned).map((shape) => view(shape, false))}
+        {/* The floating layer: above the pinned shapes, and fixed to the screen. */}
+        {!modal && shapes.filter((shape) => !shape.pinned).map((shape) => view(shape, true))}
       </div>
     </div>
   );

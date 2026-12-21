@@ -107,7 +107,7 @@ function FrameView(props: {
   doc: SiteDocument;
   frame: Frame;
   editing?: boolean;
-  grows?: boolean; // default true; a modal passes false and keeps frame.h
+  modal?: boolean; // keeps frame.h, no h1, every shape pinned, narrow layout below frame.w (no scaling down)
 }): ReactNode;
 
 // packages/contract/src/fill.ts (step 19)

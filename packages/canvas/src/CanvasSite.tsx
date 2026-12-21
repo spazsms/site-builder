@@ -8,6 +8,7 @@ import {
 } from "@site-builder/renderer";
 import type { Page, SiteDocument } from "@site-builder/schema";
 import { firstTitle, FrameView } from "./FrameView";
+import { ModalHost } from "./ModalHost";
 
 /** What the studio preview forces, so the fallbacks can be seen. */
 export interface Flags {
@@ -42,6 +43,7 @@ export function CanvasSite({
                 )}
                 <FrameView doc={doc} frame={page.canvas} />
               </main>
+              <ModalHost doc={doc} />
             </FormProvider>
           </AssetProvider>
         </NoWebglContext>
