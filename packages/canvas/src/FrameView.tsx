@@ -1,7 +1,7 @@
-import { useAsset } from "@site-builder/renderer";
 import type { Frame, Item, Shape, SiteDocument } from "@site-builder/schema";
 import type { CSSProperties, ReactNode } from "react";
 import { resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
+import { GifView, PdfView, useMedia, VideoView } from "./media";
 import { desktopFrom, frameHeight, inkOn, narrowMode, readingOrder } from "./geometry";
 
 /** A custom property holds a number, as `--x: 24`: React leaves those without a unit. */
@@ -132,7 +132,7 @@ function ImageView({
   eager: boolean;
   action: ResolvedAction;
 }) {
-  const asset = useAsset(item.assetId ?? "");
+  const asset = useMedia(item.assetId, ["image", "gif"]);
   if (!asset) return null;
   return (
     <Linked action={action} name={item.alt.trim() ? undefined : "Open link"}>
@@ -173,6 +173,19 @@ function ItemView({
       {item.type === "image" && action && (
         <ImageView item={item} eager={shape.y + item.y < EAGER_BELOW} action={action} />
       )}
+      {item.type === "gif" && action && (
+        <GifView
+          item={item}
+          eager={shape.y + item.y < EAGER_BELOW}
+          wrap={(picture) => (
+            <Linked action={action} name={item.alt.trim() ? undefined : "Open link"}>
+              {picture}
+            </Linked>
+          )}
+        />
+      )}
+      {item.type === "video" && <VideoView item={item} />}
+      {item.type === "pdf" && <PdfView item={item} />}
     </div>
   );
 }

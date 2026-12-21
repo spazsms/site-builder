@@ -25,6 +25,8 @@ export function buildCsp({ hashes, formOrigin, meta = false }: CspOptions): stri
     "style-src-attr": ["'unsafe-inline'"],
     "connect-src": ["'self'", ...(formOrigin ? [formOrigin] : [])],
     "img-src": ["'self'", "data:", "blob:"],
+    // A video item plays a file of the site's own; nothing else may load as media.
+    "media-src": ["'self'"],
     "worker-src": ["'self'", "blob:"],
     "object-src": ["'none'"],
     "base-uri": ["'none'"],

@@ -196,3 +196,67 @@ for (const width of [1280, 390]) {
     });
   });
 }
+
+test.describe("GIF, video and PDF", () => {
+  test("a video has controls, plays from the site's own files and starts silent", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const video = page.locator("video.cv-video");
+    await video.scrollIntoViewIfNeeded();
+    await expect(video).toHaveAttribute("controls", "");
+    // It does not start by itself.
+    await page.waitForTimeout(500);
+    expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+    await video.evaluate((element: HTMLVideoElement) => element.play());
+    await expect
+      .poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime))
+      .toBeGreaterThan(0.1);
+    // Any policy violation (media-src) fails the test through the `csp` fixture.
+  });
+
+  test("a PDF is served as a PDF that may not be sniffed, and its card links to it", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    const link = page.getByRole("link", { name: /Mote spec sheet/ });
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener");
+    const response = await request.get((await link.getAttribute("href"))!);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("application/pdf");
+    expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+    expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
+  test("a GIF plays, and a button stops it on its first frame", async ({ page }) => {
+    await page.goto("/");
+    const gif = page.locator(".cv-gif");
+    await gif.scrollIntoViewIfNeeded();
+    await expect(gif.locator("img")).toBeVisible();
+    await gif.getByRole("button", { name: "Pause animation" }).click();
+    await expect(gif.getByRole("img", { name: /sliding/ })).toHaveJSProperty("tagName", "CANVAS");
+    await expect(gif.locator("img")).toHaveCount(0);
+    await gif.getByRole("button", { name: "Play animation" }).click();
+    await expect(gif.locator("img")).toBeVisible();
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+    test("a GIF stops on its first frame by itself", async ({ page }) => {
+      await page.goto("/");
+      const gif = page.locator(".cv-gif");
+      await gif.scrollIntoViewIfNeeded();
+      await expect(gif.getByRole("img", { name: /sliding/ })).toHaveJSProperty("tagName", "CANVAS");
+      await expect(gif.getByRole("button", { name: "Play animation" })).toBeVisible();
+      // The canvas holds a picture: the first frame has a dark background and a border.
+      const drawn = await gif.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+        return data.some((value) => value > 0);
+      });
+      expect(drawn).toBe(true);
+    });
+  });
+});

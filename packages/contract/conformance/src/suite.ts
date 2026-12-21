@@ -45,6 +45,37 @@ const PNG = Uint8Array.from(
   (c) => c.charCodeAt(0),
 );
 
+const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+/** One small file of each type that is stored as sent: the bytes decide the type, not the name. */
+const AS_SENT = [
+  {
+    kind: "gif",
+    type: "image/gif",
+    name: "loop.gif",
+    bytes: Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) =>
+      c.charCodeAt(0),
+    ),
+  },
+  {
+    kind: "video",
+    type: "video/mp4",
+    name: "clip.mp4",
+    bytes: Uint8Array.from([0, 0, 0, 24, ...ascii("ftypisom"), 0, 0, 2, 0, ...ascii("isomiso2")]),
+  },
+  {
+    kind: "video",
+    type: "video/webm",
+    name: "clip.webm",
+    bytes: Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x82, 0x84, ...ascii("webm")]),
+  },
+  {
+    kind: "pdf",
+    type: "application/pdf",
+    name: "Spec Sheet.pdf",
+    bytes: Uint8Array.from(ascii("%PDF-1.4\n%%EOF\n")),
+  },
+] as const;
+
 /** A GLB that compresses well: a flat grid of 128 x 128 vertices. */
 async function gridModel() {
   const size = 128;
@@ -216,6 +247,43 @@ export function describeConformance(target: ConformanceTarget) {
         // Without a pipeline the file is stored as sent.
         if (!target.pipeline) expect(asset.bytes).toBe(PNG.length);
         expect(await target.as("viewer").listAssets(id)).toContainEqual(asset);
+      });
+
+      it.each(AS_SENT)("uploads a $type file and stores it as sent", async (sent) => {
+        const asset = await uploadFile(
+          target.as("editor"),
+          id,
+          file(sent.bytes, sent.name, sent.type),
+        );
+        expect(asset).toMatchObject({
+          kind: sent.kind,
+          contentType: sent.type,
+          bytes: sent.bytes.length,
+          originalBytes: sent.bytes.length,
+        });
+        expect(await target.as("viewer").listAssets(id)).toContainEqual(asset);
+        // A backend that serves the file itself serves it as what it is. Supabase Storage sends no
+        // `X-Content-Type-Options` on a public file, so `nosniff` is the export's job (its
+        // `_headers`); the exact type and the bytes check are what stand between a file and a guess.
+        if (asset.url.startsWith("http")) {
+          const served = await fetch(asset.url);
+          expect(served.headers.get("content-type")).toBe(sent.type);
+          expect(new Uint8Array(await served.arrayBuffer())).toEqual(sent.bytes);
+        }
+      });
+
+      it("refuses an HTML file named as a GIF, video or PDF with 415", async () => {
+        for (const [name, type] of [
+          ["a.gif", "image/gif"],
+          ["a.mp4", "video/mp4"],
+          ["a.webm", "video/webm"],
+          ["a.pdf", "application/pdf"],
+        ] as const) {
+          const html = file("<html><script>alert(1)</script></html>", name, type);
+          const error = await uploadFile(owner(), id, html).catch((e: unknown) => e);
+          expect(error, name).toBeInstanceOf(UploadError);
+          expect((error as UploadError).status).toBe(415);
+        }
       });
 
       it.runIf(target.pipeline)("uploads a model and the pipeline makes it smaller", async () => {

@@ -80,7 +80,9 @@ serve(4_096, async (body, req) => {
     originalBytes: file.bytes.length,
     contentType: file.contentType,
   };
-  if (pipeline.url && pipeline.token && file.contentType !== "image/svg+xml") {
+  // GIF, video and PDF are stored as sent, like an SVG: the pipeline only knows models and images.
+  const optimised = file.kind === "model" || file.kind === "image";
+  if (pipeline.url && pipeline.token && optimised && file.contentType !== "image/svg+xml") {
     // The file is stored as sent only when no pipeline is configured. A configured pipeline that
     // fails fails the upload: nothing unoptimised slips into `assets`.
     const source = await service.storage.from("uploads").createSignedUrl(upload.path, 300);

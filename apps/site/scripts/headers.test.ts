@@ -15,6 +15,11 @@ describe("buildCsp", () => {
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
+  it("plays video from the site itself and nowhere else", () => {
+    expect(csp).toContain("media-src 'self';");
+    expect(csp).not.toMatch(/media-src[^;]*(https?:|\*)/);
+  });
+
   it("lets the page call only itself and the form backend", () => {
     expect(csp).toContain("connect-src 'self' https://api.example.com;");
     expect(buildCsp({ hashes: [] })).toContain("connect-src 'self';");

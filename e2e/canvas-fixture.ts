@@ -132,6 +132,33 @@ export function canvasFixture({ twice = false }: { twice?: boolean } = {}): Site
         h: 40,
       },
     ),
+    shape(
+      "media",
+      [
+        {
+          ...at("gif", 24, 24, 384, 216),
+          type: "gif",
+          assetId: "ast_gif",
+          alt: "A square sliding across a dark frame",
+          action: { type: "none" },
+        },
+        {
+          ...at("video", 432, 24, 384, 216),
+          type: "video",
+          assetId: "ast_video",
+          label: "A square sliding across a dark frame, as a video",
+          action: { type: "none" },
+        },
+        {
+          ...at("pdf", 24, 264, 456, 72),
+          type: "pdf",
+          assetId: "ast_pdf",
+          label: "Mote spec sheet",
+          action: { type: "none" },
+        },
+      ],
+      { x: 24, y: 1056, w: 912, h: 360, fill: "#efe7da" },
+    ),
     // The end of a long page: the floating shape below has to stay on screen all the way down.
     shape(
       "end",
@@ -204,6 +231,19 @@ export function canvasFixture({ twice = false }: { twice?: boolean } = {}): Site
       ast_speaker: { kind: "model", url: "/assets/kestrel.glb", bytes: 1, originalBytes: 1 },
       ast_poster: { kind: "image", url: "/assets/kestrel-poster.jpg", bytes: 1, originalBytes: 1 },
       ast_panel: { kind: "image", url: "/assets/parallax-mid.svg", bytes: 1, originalBytes: 1 },
+      ast_gif: {
+        kind: "gif",
+        url: "/assets/canvas-fixture.gif",
+        bytes: 14545,
+        originalBytes: 14545,
+      },
+      ast_video: {
+        kind: "video",
+        url: "/assets/canvas-fixture.webm",
+        bytes: 3036,
+        originalBytes: 3036,
+      },
+      ast_pdf: { kind: "pdf", url: "/assets/canvas-fixture.pdf", bytes: 600, originalBytes: 600 },
     },
   };
 }

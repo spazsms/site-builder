@@ -32,6 +32,9 @@ const csp = policy({
   "connect-src": ["'self'", ...(supabase ? [supabase] : []), preview],
   // Media thumbnails come from the site (/uploads, /assets) or from Supabase storage.
   "img-src": ["'self'", "data:", "blob:", preview, ...(supabase ? [supabase] : [])],
+  // A video in the media library plays from the site (/uploads, /assets) or from Supabase storage.
+  // No PDF is embedded (a card links to it), so `frame-src` stays the preview alone.
+  "media-src": ["'self'", preview, ...(supabase ? [supabase] : [])],
   "frame-src": [preview],
   "worker-src": ["'self'", "blob:"],
   "object-src": ["'none'"],

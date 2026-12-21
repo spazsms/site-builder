@@ -2704,6 +2704,9 @@ components:
           enum:
             - model
             - image
+            - gif
+            - video
+            - pdf
         url:
           type: string
           minLength: 1

@@ -1,7 +1,7 @@
 -- The backend review of phase 5 (see migrations/20261213110000_security_review.sql).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 -- 1. Functions a client must not call.
 select is(
@@ -86,8 +86,18 @@ select is(
 -- 3. The public bucket.
 select is(
   (select allowed_mime_types from storage.buckets where id = 'assets'),
-  array['model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'],
+  array[
+    'model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp', 'image/svg+xml',
+    'image/gif', 'video/mp4', 'video/webm', 'application/pdf'
+  ],
   'the assets bucket takes only the types the upload check produces'
+);
+
+-- 4. The kinds of an asset: the new ones are allowed, and nothing else is.
+select is(
+  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'assets_kind_check'),
+  $$CHECK ((kind = ANY (ARRAY['model'::text, 'image'::text, 'gif'::text, 'video'::text, 'pdf'::text])))$$,
+  'an asset is a model, an image, a GIF, a video or a PDF'
 );
 
 select * from finish();

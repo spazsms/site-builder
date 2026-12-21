@@ -411,7 +411,7 @@ The site document is described on its [own page](/reference/site-document/).
 | Field | Type | Default | Limits | Description |
 | --- | --- | --- | --- | --- |
 | `id` | `Id` | required |  |  |
-| `kind` | `"model" \| "image"` | required |  |  |
+| `kind` | `"model" \| "image" \| "gif" \| "video" \| "pdf"` | required |  |  |
 | `url` | `string` | required | at least 1 characters |  |
 | `bytes` | `integer` | required | at least 0 |  |
 | `originalBytes` | `integer` | required | at least 0 |  |
