@@ -51,7 +51,43 @@ const TYPES = [
     is: (b: Uint8Array) => ascii(b, 0, "RIFF") && ascii(b, 8, "WEBP"),
   },
   { type: "image/svg+xml", kind: "image", ext: "svg", is: looksLikeSvg },
+  // The next four are stored as sent: the pipeline does not touch them.
+  {
+    type: "image/gif",
+    kind: "gif",
+    ext: "gif",
+    is: (b: Uint8Array) => ascii(b, 0, "GIF87a") || ascii(b, 0, "GIF89a"),
+  },
+  {
+    type: "video/mp4",
+    kind: "video",
+    ext: "mp4",
+    // An ISO base media file: a box of type "ftyp" whose brand is a video one. The same box starts
+    // AVIF, HEIC and audio files, so the brand decides.
+    is: (b: Uint8Array) => ascii(b, 4, "ftyp") && MP4_BRANDS.some((brand) => ascii(b, 8, brand)),
+  },
+  {
+    type: "video/webm",
+    kind: "video",
+    ext: "webm",
+    // An EBML header, whose DocType says "webm" (a Matroska file has the same start).
+    is: (b: Uint8Array) =>
+      starts(b, 0x1a, 0x45, 0xdf, 0xa3) &&
+      Array.from({ length: 48 }, (_, i) => i + 4).some((at) => ascii(b, at, "webm")),
+  },
+  {
+    type: "application/pdf",
+    kind: "pdf",
+    ext: "pdf",
+    is: (b: Uint8Array) => ascii(b, 0, "%PDF-"),
+  },
 ] as const;
+
+const MP4_BRANDS = ["isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V "];
+
+/** The kinds the asset pipeline compresses. The others are stored as the person sent them. */
+const isOptimised = (kind: string): kind is "model" | "image" =>
+  kind === "model" || kind === "image";
 
 const GENERIC = new Set(["", "application/octet-stream"]);
 
@@ -69,7 +105,10 @@ export function prepareUpload(name: string, declaredType: string, bytes: Uint8Ar
   const found = TYPES.find((candidate) => candidate.is(bytes));
   const declared = declaredType.split(";")[0]!.trim().toLowerCase();
   if (!found || !(GENERIC.has(declared) || declared === found.type)) {
-    throw new UploadError(415, "Upload a GLB model, or a PNG, JPEG, WebP or SVG image.");
+    throw new UploadError(
+      415,
+      "Upload a GLB model, a PNG, JPEG, WebP, SVG or GIF image, an MP4 or WebM video, or a PDF.",
+    );
   }
   const slug =
     name
@@ -107,7 +146,9 @@ export async function optimiseUpload(
   optimise?: OptimiseFile,
 ) {
   const originalBytes = file.bytes.length;
-  if (!optimise || file.contentType === "image/svg+xml") return { ...file, originalBytes };
+  if (!optimise || file.contentType === "image/svg+xml" || !isOptimised(file.kind)) {
+    return { ...file, originalBytes };
+  }
   try {
     const { bytes, contentType } = await optimise({ kind: file.kind, bytes: file.bytes });
     return { ...file, bytes, contentType, originalBytes };

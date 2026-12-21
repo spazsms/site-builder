@@ -65,7 +65,10 @@ describe("schemas", () => {
       createdAt: at,
     };
     expect(ok(StoredAssetSchema, asset)).toBe(true);
-    expect(ok(StoredAssetSchema, { ...asset, kind: "video" })).toBe(false);
+    for (const kind of ["image", "gif", "video", "pdf"]) {
+      expect(ok(StoredAssetSchema, { ...asset, kind })).toBe(true);
+    }
+    expect(ok(StoredAssetSchema, { ...asset, kind: "audio" })).toBe(false);
     expect(ok(StoredAssetSchema, { ...asset, originalBytes: undefined })).toBe(false);
   });
 

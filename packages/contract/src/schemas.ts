@@ -56,7 +56,7 @@ export const SignedUploadSchema = z.object({
  */
 export const StoredAssetSchema = z.object({
   id: IdSchema,
-  kind: z.enum(["model", "image"]),
+  kind: z.enum(["model", "image", "gif", "video", "pdf"]),
   url: z.string().min(1),
   bytes: z.number().int().nonnegative(),
   originalBytes: z.number().int().nonnegative(),

@@ -9,7 +9,7 @@ import { createMemoryProvider } from "./memory";
 import { createJsonFileProvider, createSiteDataMiddleware } from "./node";
 import { ApiError, createRestProvider } from "./index";
 import { NotFoundError, ValidationError } from "./errors";
-import { prepareUpload, UploadError, uploadFile } from "./upload";
+import { optimiseUpload, prepareUpload, UploadError, uploadFile } from "./upload";
 
 const id = blank.site.id;
 const glb = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 12, 0, 0, 0]);
@@ -32,6 +32,112 @@ describe("prepareUpload", () => {
     expect(() => prepareUpload("a.png", "image/png", svg)).toThrow(UploadError);
     expect(() => prepareUpload("a.glb", "image/png", glb)).toThrow(UploadError);
     expect(() => prepareUpload("a.png", "", new Uint8Array())).toThrow(UploadError);
+  });
+});
+
+const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+const gif = new Uint8Array([...ascii("GIF89a"), 1, 0, 1, 0, 0, 0, 0]);
+const mp4 = new Uint8Array([0, 0, 0, 24, ...ascii("ftypisom"), 0, 0, 2, 0, ...ascii("isomiso2")]);
+const avif = new Uint8Array([0, 0, 0, 24, ...ascii("ftypavif"), 0, 0, 0, 0, ...ascii("avifmif1")]);
+const ebml = (docType: string) =>
+  new Uint8Array([
+    0x1a,
+    0x45,
+    0xdf,
+    0xa3,
+    0x9f,
+    0x42,
+    0x82,
+    docType.length + 128,
+    ...ascii(docType),
+  ]);
+const webm = ebml("webm");
+const pdf = new Uint8Array([...ascii("%PDF-1.4\n"), 0x25, 0xe2, 0xe3, 0xcf, 0xd3]);
+
+describe("GIF, video and PDF uploads", () => {
+  it("accepts each by its bytes and gives it a kind of its own", () => {
+    expect(prepareUpload("loop.gif", "", gif)).toMatchObject({
+      kind: "gif",
+      contentType: "image/gif",
+    });
+    expect(prepareUpload("clip.mp4", "video/mp4", mp4)).toMatchObject({
+      kind: "video",
+      contentType: "video/mp4",
+    });
+    expect(prepareUpload("clip.webm", "", webm)).toMatchObject({
+      kind: "video",
+      contentType: "video/webm",
+    });
+    expect(prepareUpload("Spec Sheet.PDF", "application/pdf", pdf)).toMatchObject({
+      kind: "pdf",
+      contentType: "application/pdf",
+    });
+    expect(prepareUpload("Spec Sheet.PDF", "", pdf).key).toMatch(/^[0-9a-f]{8}-spec-sheet\.pdf$/);
+    expect(prepareUpload("loop.gif", "", gif).bytes).toBe(gif);
+  });
+
+  it("refuses an HTML file named .pdf or .gif with 415", () => {
+    const html = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+    for (const [name, type] of [
+      ["a.pdf", "application/pdf"],
+      ["a.gif", "image/gif"],
+      ["a.mp4", "video/mp4"],
+      ["a.webm", ""],
+    ] as const) {
+      expect(() => prepareUpload(name, type, html), name).toThrow(UploadError);
+      try {
+        prepareUpload(name, type, html);
+      } catch (error) {
+        expect((error as UploadError).status).toBe(415);
+      }
+    }
+  });
+
+  it("refuses a file that only looks like one, or whose declared type disagrees", () => {
+    // Other ISO base media files (AVIF) and other EBML files (Matroska) share the start.
+    expect(() => prepareUpload("a.mp4", "", avif)).toThrow(UploadError);
+    expect(() => prepareUpload("a.webm", "", ebml("matroska"))).toThrow(UploadError);
+    expect(() => prepareUpload("a.pdf", "image/gif", pdf)).toThrow(UploadError);
+    expect(() => prepareUpload("a.gif", "application/pdf", gif)).toThrow(UploadError);
+  });
+
+  it("stores them as sent: the pipeline is not asked", async () => {
+    const seen: string[] = [];
+    const optimise = (file: { kind: string; bytes: Uint8Array }) => {
+      seen.push(file.kind);
+      return Promise.resolve({ bytes: file.bytes, contentType: "x/x" });
+    };
+    for (const [name, bytes] of [
+      ["a.gif", gif],
+      ["a.mp4", mp4],
+      ["a.webm", webm],
+      ["a.pdf", pdf],
+    ] as const) {
+      const stored = await optimiseUpload(prepareUpload(name, "", bytes), optimise);
+      expect(stored.bytes).toBe(bytes);
+      expect(stored.originalBytes).toBe(bytes.length);
+    }
+    expect(seen).toEqual([]);
+    await optimiseUpload(prepareUpload("a.png", "", png), optimise);
+    expect(seen).toEqual(["image"]);
+  });
+
+  it("accepts the real files the canvas fixture uses", async () => {
+    const dir = new URL("../../../apps/site/public/assets/", import.meta.url);
+    for (const [name, kind] of [
+      ["canvas-fixture.gif", "gif"],
+      ["canvas-fixture.webm", "video"],
+      ["canvas-fixture.pdf", "pdf"],
+    ] as const) {
+      const bytes = new Uint8Array(await readFile(new URL(name, dir)));
+      expect(prepareUpload(name, "", bytes).kind, name).toBe(kind);
+    }
+  });
+
+  it("refuses a file over 50 MB with 413", () => {
+    const big = new Uint8Array(50_000_001);
+    big.set(pdf);
+    expect(() => prepareUpload("big.pdf", "", big)).toThrow(/50 MB/);
   });
 });
 

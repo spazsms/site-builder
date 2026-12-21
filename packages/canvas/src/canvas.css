@@ -1,0 +1,516 @@
+/*
+ * A canvas frame: shapes at their own place in px, scaled to the width the frame gets. All of it is
+ * static CSS, since the site's policy blocks <style> elements: the page only sets custom
+ * properties in `style` attributes (--x --y --w --h --z, and --fs, --fill, --clip, --from).
+ *
+ * --k is the length of one frame px. It is 1px up to the frame's own width and shrinks below it, so
+ * a 1440 px page still fits a 1280 px laptop.
+ *
+ * Below `desktopFrom(frame.w)` (--from) the shapes become one column in reading order. The frame
+ * sets its font size to --from, so one query, `(width < 1em)`, tells every frame its own limit:
+ * em in a container query is the size of the container itself. A shape either scales as it is
+ * (`shrink`) or stacks its items (`reflow`), as `narrowMode` decided for a tablet (data-tablet,
+ * from 600 px) and for a phone (data-phone, under 600 px).
+ */
+.cv-frame {
+  container-type: inline-size;
+  font-size: calc(var(--from) * 1px);
+  /* The tint that a "match" fill takes until step 17 lets a swatch choose it. */
+  --cv-match: color-mix(in oklab, var(--site-accent, #2747c7) 22%, var(--site-bg, #fff));
+}
+
+.cv-stage {
+  --k: min(1px, calc(100cqw / var(--fw)));
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--fw) * var(--k));
+  height: calc(var(--fh) * var(--k));
+  margin-inline: auto;
+  font-size: 1rem;
+}
+
+.cv-shape {
+  position: absolute;
+  left: calc(var(--x) * var(--k));
+  top: calc(var(--y) * var(--k));
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+  z-index: var(--z);
+  box-sizing: border-box;
+  background: var(--fill, transparent);
+  color: var(--fg, inherit);
+  clip-path: var(--clip, none);
+}
+.cv-shape[data-type="rect"] {
+  border-radius: var(--site-radius, 16px);
+}
+.cv-shape[data-type="sphere"] {
+  border-radius: 50%;
+}
+/* A loose item stands on the page with no box of its own. */
+.cv-shape[data-type="loose"] {
+  background: none;
+}
+
+.cv-item {
+  position: absolute;
+  left: calc(var(--x) * var(--k));
+  top: calc(var(--y) * var(--k));
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+  z-index: var(--z);
+}
+/* Text and buttons are as big as they are, not as big as the box they were drawn in. */
+.cv-item:is([data-type="text"], [data-type="button"]) {
+  width: max-content;
+  height: auto;
+}
+.cv-item[data-type="text"][data-wrap="true"] {
+  width: calc(var(--w) * var(--k));
+}
+.cv-item:is([data-type="image"], [data-type="gif"]) > :is(.cv-image, .cv-link) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cv-image {
+  object-fit: cover;
+}
+
+/* A GIF and its pause button; a video; a card for a PDF. */
+.cv-gif {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.cv-gif > .cv-link,
+.cv-gif .cv-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cv-gif-toggle {
+  position: absolute;
+  right: calc(8 * var(--k));
+  bottom: calc(8 * var(--k));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max(28px, calc(36 * var(--k)));
+  height: max(28px, calc(36 * var(--k)));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(16 19 28 / 0.7);
+  color: #fff;
+  cursor: pointer;
+}
+.cv-gif-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.cv-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: calc(var(--site-radius, 16px) / 2);
+  background: #000;
+}
+.cv-pdf {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--k));
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: calc(12 * var(--k)) calc(18 * var(--k));
+  border: 1px solid color-mix(in oklab, currentColor 25%, transparent);
+  border-radius: calc(var(--site-radius, 16px) / 1.5);
+  color: inherit;
+  font-size: calc(15 * var(--k));
+  text-decoration: none;
+}
+.cv-pdf:hover .cv-pdf-name {
+  text-decoration: underline;
+}
+.cv-pdf:focus-visible {
+  outline: 2px solid var(--site-accent, currentColor);
+  outline-offset: 2px;
+}
+.cv-pdf-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(44 * var(--k));
+  height: calc(52 * var(--k));
+  border-radius: 6px;
+  background: var(--site-accent, #d4440f);
+  color: var(--site-bg, #fff);
+  font-size: calc(12 * var(--k));
+  font-weight: 700;
+}
+.cv-pdf-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cv-pdf-name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.cv-pdf-meta {
+  font-size: 0.87em;
+}
+
+.cv-link {
+  color: inherit;
+}
+.cv-text .cv-link {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.cv-text {
+  margin: 0;
+  color: var(--c, inherit);
+  font-family: var(--ff, inherit);
+  font-size: calc(var(--fs) * var(--k));
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  white-space: pre;
+  text-align: left;
+}
+.cv-text[data-wrap="true"] {
+  white-space: pre-wrap;
+}
+.cv-text[data-align="center"] {
+  text-align: center;
+}
+.cv-text[data-align="right"] {
+  text-align: right;
+}
+.cv-text[data-role="title"] {
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.cv-text[data-role="subtitle"] {
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+/* The three sizes of a button, in frame px: height, padding at each side and text size. */
+.cv-button {
+  --bh: 46;
+  --bp: 22;
+  --bf: 16;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: calc(var(--bh) * var(--k));
+  padding: 0 calc(var(--bp) * var(--k));
+  border: calc(1.5 * var(--k)) solid var(--line, transparent);
+  border-radius: min(40px, calc(var(--r) * var(--k)));
+  background: var(--bg, transparent);
+  color: var(--fg, inherit);
+  font: inherit;
+  font-size: calc(var(--bf) * var(--k));
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cv-button[data-size="s"] {
+  --bh: 36;
+  --bp: 14;
+  --bf: 14;
+}
+.cv-button[data-size="l"] {
+  --bh: 56;
+  --bp: 30;
+  --bf: 18;
+}
+.cv-button[data-look="link"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cv-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.cv-button:focus-visible,
+.cv-link:focus-visible {
+  outline: 2px solid var(--site-accent, currentColor);
+  outline-offset: 2px;
+}
+
+.cv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Floating shapes: fixed to the screen, above the pinned ones ---- */
+
+.cv-shape[data-float] {
+  position: fixed;
+  /* Where it was drawn, but never off the screen. */
+  left: calc(50% - var(--fw) * var(--k) / 2 + var(--x) * var(--k));
+  top: clamp(12px, calc(var(--y) * var(--k)), calc(100vh - var(--h) * var(--k) - 12px));
+  top: clamp(12px, calc(var(--y) * var(--k)), calc(100dvh - var(--h) * var(--k) - 12px));
+  z-index: calc(1000 + var(--z));
+}
+
+/* ---- Modals ---- */
+
+.cv-modal {
+  box-sizing: border-box;
+  width: min(calc(var(--mw) * 1px), calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden auto;
+  border: 0;
+  border-radius: var(--site-radius, 16px);
+  background: var(--site-bg, #fff);
+  color: var(--site-ink, #10131c);
+}
+.cv-modal::backdrop {
+  background: rgb(16 19 28 / 0.55);
+}
+/* The page behind a modal does not scroll. */
+body:has(.cv-modal[open]) {
+  overflow: hidden;
+}
+/* Its body fills the dialog, so a click on the dialog itself can only be on its backdrop. */
+.cv-modal-body {
+  width: 100%;
+}
+.cv-modal-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2000;
+  height: 0;
+}
+.cv-modal-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.cv-modal-close:focus-visible {
+  outline: 2px solid var(--site-accent, currentColor);
+}
+
+/* ---- Narrow: one column ---- */
+
+@container (width < 1em) {
+  .cv-stage {
+    --mar: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mar);
+    width: auto;
+    height: auto;
+    padding: var(--mar);
+  }
+  /* Text may always wrap here: a line that does not fit would run off the screen. */
+  .cv-text {
+    white-space: pre-wrap;
+  }
+  .cv-shape {
+    position: relative;
+    left: auto;
+    top: auto;
+  }
+}
+
+/* A floating shape only shrinks, to at most 46% of the width, and keeps its side of the page. */
+@container (width < 1em) {
+  .cv-shape[data-float] {
+    --k: min(1px, calc(100cqw * 0.46 / var(--w)));
+    left: clamp(
+      12px,
+      calc((var(--x) + var(--w) / 2) / var(--fw) * 100cqw - var(--w) * var(--k) / 2),
+      calc(100% - var(--w) * var(--k) - 12px)
+    );
+  }
+}
+
+@container (width < 1em) and (width < 600px) {
+  .cv-stage {
+    --mar: 16px;
+  }
+}
+
+/* shrink: the shape as it is, scaled to the column and centred, as tall as its content needs. */
+@container (width < 1em) and (width >= 600px) {
+  .cv-shape[data-tablet="shrink"] {
+    --k: min(1px, calc((100cqw - 2 * var(--mar)) / var(--w)));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: center;
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+  .cv-shape[data-tablet="shrink"] > .cv-item {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    left: auto;
+    top: auto;
+    margin-left: calc(var(--x) * var(--k));
+    margin-top: calc(var(--y) * var(--k));
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+  .cv-shape[data-tablet="shrink"] > .cv-item:is([data-type="text"], [data-type="button"]) {
+    min-height: 0;
+    max-width: calc(100% - var(--x) * var(--k));
+  }
+
+  .cv-shape[data-tablet="shrink"] > .cv-item:not(:is([data-type="text"], [data-type="button"])) {
+    height: calc(var(--h) * var(--k));
+    min-height: 0;
+  }
+}
+@container (width < 1em) and (width < 600px) {
+  .cv-shape[data-phone="shrink"] {
+    --k: min(1px, calc((100cqw - 2 * var(--mar)) / var(--w)));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: center;
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+  .cv-shape[data-phone="shrink"] > .cv-item {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    left: auto;
+    top: auto;
+    margin-left: calc(var(--x) * var(--k));
+    margin-top: calc(var(--y) * var(--k));
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+  .cv-shape[data-phone="shrink"] > .cv-item:is([data-type="text"], [data-type="button"]) {
+    min-height: 0;
+    max-width: calc(100% - var(--x) * var(--k));
+  }
+
+  .cv-shape[data-phone="shrink"] > .cv-item:not(:is([data-type="text"], [data-type="button"])) {
+    height: calc(var(--h) * var(--k));
+    min-height: 0;
+  }
+}
+
+/* reflow: the items one under the other, 16 px apart inside 20 px of padding. */
+@container (width < 1em) and (width >= 600px) {
+  .cv-shape[data-tablet="reflow"] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: auto;
+    height: auto;
+    padding: 20px;
+    --k: 1px;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+  }
+  .cv-shape[data-tablet="reflow"] .cv-text {
+    font-size: calc(var(--fs) * 1px);
+  }
+  .cv-shape[data-tablet="reflow"] .cv-text[data-role="title"] {
+    font-size: max(15px, calc(var(--fs) * 0.68px));
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="button"]) {
+    align-self: flex-start;
+  }
+  .cv-shape[data-tablet="reflow"]
+    > .cv-item:is([data-type="image"], [data-type="gif"], [data-type="video"]) {
+    aspect-ratio: var(--w) / var(--h);
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item[data-type="object"] {
+    aspect-ratio: 5 / 4;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="track"], [data-type="stack"]) {
+    height: 320px;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="slider"], [data-type="swatches"]) {
+    align-self: center;
+    max-width: 100%;
+  }
+}
+@container (width < 1em) and (width < 600px) {
+  .cv-shape[data-phone="reflow"] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: auto;
+    height: auto;
+    padding: 20px;
+    --k: 1px;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+  }
+  .cv-shape[data-phone="reflow"] .cv-text {
+    font-size: calc(var(--fs) * 1px);
+  }
+  .cv-shape[data-phone="reflow"] .cv-text[data-role="title"] {
+    font-size: max(15px, calc(var(--fs) * 0.68px));
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="button"]) {
+    align-self: flex-start;
+  }
+  .cv-shape[data-phone="reflow"]
+    > .cv-item:is([data-type="image"], [data-type="gif"], [data-type="video"]) {
+    aspect-ratio: var(--w) / var(--h);
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item[data-type="object"] {
+    aspect-ratio: 5 / 4;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="track"], [data-type="stack"]) {
+    height: 320px;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="slider"], [data-type="swatches"]) {
+    align-self: center;
+    max-width: 100%;
+  }
+}

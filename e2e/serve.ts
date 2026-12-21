@@ -12,6 +12,12 @@ const types: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
   ".glb": "model/gltf-binary",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".pdf": "application/pdf",
 };
 
 /** Types a host would compress. Models and images are already compact. */
