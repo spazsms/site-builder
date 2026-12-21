@@ -17,6 +17,7 @@
     "@fontsource-variable/manrope": "5.3.2",
     "@react-router/node": "8.5.4",
     "@site-builder/blocks": "1.0.0",
+    "@site-builder/canvas": "1.0.0",
     "@site-builder/editor-kit": "1.0.0",
     "@site-builder/renderer": "1.0.0",
     "@site-builder/schema": "1.0.0",

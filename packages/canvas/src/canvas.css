@@ -1,0 +1,252 @@
+/*
+ * A canvas frame: shapes at their own place in px, scaled to the width the frame gets. All of it is
+ * static CSS, since the site's policy blocks <style> elements: the page only sets custom
+ * properties in `style` attributes (--x --y --w --h --z, and --fs, --fill, --clip, --from).
+ *
+ * --k is the length of one frame px. It is 1px up to the frame's own width and shrinks below it, so
+ * a 1440 px page still fits a 1280 px laptop.
+ *
+ * Below `desktopFrom(frame.w)` (--from) the shapes become one column in reading order. The frame
+ * sets its font size to --from, so one query, `(width < 1em)`, tells every frame its own limit:
+ * em in a container query is the size of the container itself. A shape either scales as it is
+ * (`shrink`) or stacks its items (`reflow`), as `narrowMode` decided for a tablet (data-tablet,
+ * from 600 px) and for a phone (data-phone, under 600 px).
+ */
+.cv-frame {
+  container-type: inline-size;
+  font-size: calc(var(--from) * 1px);
+  /* The tint that a "match" fill takes until step 17 lets a swatch choose it. */
+  --cv-match: color-mix(in oklab, var(--site-accent, #2747c7) 22%, var(--site-bg, #fff));
+}
+
+.cv-stage {
+  --k: min(1px, calc(100cqw / var(--fw)));
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--fw) * var(--k));
+  height: calc(var(--fh) * var(--k));
+  margin-inline: auto;
+  font-size: 1rem;
+}
+
+.cv-shape {
+  position: absolute;
+  left: calc(var(--x) * var(--k));
+  top: calc(var(--y) * var(--k));
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+  z-index: var(--z);
+  box-sizing: border-box;
+  background: var(--fill, transparent);
+  clip-path: var(--clip, none);
+}
+.cv-shape[data-type="rect"] {
+  border-radius: var(--site-radius, 16px);
+}
+.cv-shape[data-type="sphere"] {
+  border-radius: 50%;
+}
+/* A loose item stands on the page with no box of its own. */
+.cv-shape[data-type="loose"] {
+  background: none;
+}
+
+.cv-item {
+  position: absolute;
+  left: calc(var(--x) * var(--k));
+  top: calc(var(--y) * var(--k));
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+  z-index: var(--z);
+}
+
+.cv-text {
+  margin: 0;
+  color: var(--c, inherit);
+  font-size: calc(var(--fs) * var(--k));
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  white-space: pre;
+  text-align: left;
+}
+.cv-text[data-wrap="true"] {
+  white-space: pre-wrap;
+}
+.cv-text[data-align="center"] {
+  text-align: center;
+}
+.cv-text[data-align="right"] {
+  text-align: right;
+}
+.cv-text[data-role="title"] {
+  font-family: var(--site-font-heading);
+  font-weight: 700;
+}
+
+.cv-button {
+  display: inline-block;
+  font-size: calc(16 * var(--k));
+}
+
+/* ---- Narrow: one column ---- */
+
+@container (width < 1em) {
+  .cv-stage {
+    --mar: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mar);
+    width: auto;
+    height: auto;
+    padding: var(--mar);
+  }
+  /* Text may always wrap here: a line that does not fit would run off the screen. */
+  .cv-text {
+    white-space: pre-wrap;
+  }
+  .cv-shape {
+    position: relative;
+    left: auto;
+    top: auto;
+  }
+}
+
+@container (width < 1em) and (width < 600px) {
+  .cv-stage {
+    --mar: 16px;
+  }
+}
+
+/* shrink: the shape as it is, scaled to the column and centred, as tall as its content needs. */
+@container (width < 1em) and (width >= 600px) {
+  .cv-shape[data-tablet="shrink"] {
+    --k: min(1px, calc((100cqw - 2 * var(--mar)) / var(--w)));
+    display: grid;
+    align-self: center;
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+  .cv-shape[data-tablet="shrink"] > .cv-item {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    left: auto;
+    top: auto;
+    margin-left: calc(var(--x) * var(--k));
+    margin-top: calc(var(--y) * var(--k));
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+}
+@container (width < 1em) and (width < 600px) {
+  .cv-shape[data-phone="shrink"] {
+    --k: min(1px, calc((100cqw - 2 * var(--mar)) / var(--w)));
+    display: grid;
+    align-self: center;
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+  .cv-shape[data-phone="shrink"] > .cv-item {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    left: auto;
+    top: auto;
+    margin-left: calc(var(--x) * var(--k));
+    margin-top: calc(var(--y) * var(--k));
+    height: auto;
+    min-height: calc(var(--h) * var(--k));
+  }
+}
+
+/* reflow: the items one under the other, 16 px apart inside 20 px of padding. */
+@container (width < 1em) and (width >= 600px) {
+  .cv-shape[data-tablet="reflow"] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: auto;
+    height: auto;
+    padding: 20px;
+    --k: 1px;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+  }
+  .cv-shape[data-tablet="reflow"] .cv-text {
+    font-size: calc(var(--fs) * 1px);
+  }
+  .cv-shape[data-tablet="reflow"] .cv-text[data-role="title"] {
+    font-size: max(15px, calc(var(--fs) * 0.68px));
+  }
+  .cv-shape[data-tablet="reflow"] .cv-button {
+    font-size: 16px;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="button"]) {
+    align-self: flex-start;
+  }
+  .cv-shape[data-tablet="reflow"]
+    > .cv-item:is([data-type="image"], [data-type="gif"], [data-type="video"], [data-type="pdf"]) {
+    aspect-ratio: var(--w) / var(--h);
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item[data-type="object"] {
+    aspect-ratio: 5 / 4;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="track"], [data-type="stack"]) {
+    height: 320px;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="slider"], [data-type="swatches"]) {
+    align-self: center;
+    max-width: 100%;
+  }
+}
+@container (width < 1em) and (width < 600px) {
+  .cv-shape[data-phone="reflow"] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: auto;
+    height: auto;
+    padding: 20px;
+    --k: 1px;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+  }
+  .cv-shape[data-phone="reflow"] .cv-text {
+    font-size: calc(var(--fs) * 1px);
+  }
+  .cv-shape[data-phone="reflow"] .cv-text[data-role="title"] {
+    font-size: max(15px, calc(var(--fs) * 0.68px));
+  }
+  .cv-shape[data-phone="reflow"] .cv-button {
+    font-size: 16px;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="button"]) {
+    align-self: flex-start;
+  }
+  .cv-shape[data-phone="reflow"]
+    > .cv-item:is([data-type="image"], [data-type="gif"], [data-type="video"], [data-type="pdf"]) {
+    aspect-ratio: var(--w) / var(--h);
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item[data-type="object"] {
+    aspect-ratio: 5 / 4;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="track"], [data-type="stack"]) {
+    height: 320px;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="slider"], [data-type="swatches"]) {
+    align-self: center;
+    max-width: 100%;
+  }
+}

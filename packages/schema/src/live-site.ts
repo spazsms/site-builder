@@ -11,7 +11,7 @@ export function liveSite(doc: SiteDocument): SiteDocument {
     ...frame,
     shapes: frame.shapes.flatMap((shape) => {
       const items = shape.items.filter((item) => !isEmptyMedia(item, doc));
-      return touches(shape, frame, grows) && items.length > 0 ? [{ ...shape, items }] : [];
+      return isOnFrame(shape, frame, grows) && items.length > 0 ? [{ ...shape, items }] : [];
     }),
   });
   const pages = doc.pages.map((page) =>
@@ -25,8 +25,12 @@ export function liveSite(doc: SiteDocument): SiteDocument {
   return { ...doc, pages, modals, assets };
 }
 
-/** A page grows down with its shapes, so only a modal has a bottom edge to be off. */
-const touches = (shape: Shape, frame: Frame, grows: boolean) =>
+/**
+ * Whether any of a shape is on its frame. A page grows down with its shapes (`grows`), so only a
+ * modal has a bottom edge to be off. The renderer and the editor use this rule too, so what the
+ * studio calls a draft is what the site leaves out.
+ */
+export const isOnFrame = (shape: Shape, frame: Frame, grows = false) =>
   shape.x < frame.w &&
   shape.x + shape.w > 0 &&
   shape.y + shape.h > 0 &&

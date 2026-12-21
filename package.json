@@ -31,6 +31,7 @@
     "e2e": "npm run build && playwright test -c e2e",
     "e2e:site": "npm run build && playwright test -c e2e --project=desktop --project=phone",
     "e2e:export": "node e2e/export.ts",
+    "e2e:canvas": "node e2e/canvas.ts",
     "lhci": "node e2e/lhci.ts",
     "size": "node e2e/size.ts",
     "licenses": "node e2e/licenses.ts",

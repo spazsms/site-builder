@@ -1,4 +1,5 @@
 import { blockLabels } from "@site-builder/blocks";
+import { CanvasSite } from "@site-builder/canvas";
 import { connectPreview, type Bridge, type PreviewMessage } from "@site-builder/editor-kit";
 import { cameraControl, SiteRenderer, trackProgress } from "@site-builder/renderer";
 import type { Page, SiteDocument } from "@site-builder/schema";
@@ -120,7 +121,11 @@ export default function PreviewPage() {
   const type = page.sections.find((section) => section.id === selected)?.type;
   return (
     <>
-      <SiteRenderer doc={doc} page={page} registry={registry} flags={flags} />
+      {page.canvas ? (
+        <CanvasSite doc={doc} page={page} flags={flags} />
+      ) : (
+        <SiteRenderer doc={doc} page={page} registry={registry} flags={flags} />
+      )}
       <SelectionOverlay
         sectionId={selected}
         label={(type && blockLabels[type]) || type || ""}

@@ -82,10 +82,10 @@ function liveSite(doc: SiteDocument): SiteDocument; // without drafts, empty ite
 
 // packages/canvas/src/geometry.ts (step 4)
 function snap(value: number, on: boolean): number; // 24 px grid, else whole px
-function isOnFrame(shape: Shape, frame: Frame): boolean;
+function isOnFrame(shape: Shape, frame: Frame, grows?: boolean): boolean; // defined in packages/schema (live-site.ts), re-exported; grows: a page, not a modal
 function readingOrder<T extends { x: number; y: number }>(list: T[]): T[]; // by y, then x
-function frameHeight(frame: Frame): number; // grows with its shapes; at least 1200 in the editor
-function narrowMode(shape: Shape, width: 390 | 744): "shrink" | "reflow";
+function frameHeight(frame: Frame, min?: number): number; // grows with its shapes; the editor passes min 1200
+function narrowMode(shape: Shape, width: 390 | 744): "shrink" | "reflow"; // a sphere always shrinks
 function desktopFrom(w: number): 0 | 600 | 768 | 1024 | 1152 | 1280 | 1536;
 function moveShape(shape: Shape, dx: number, dy: number, snapOn: boolean): Shape;
 function resizeShape(
@@ -103,7 +103,12 @@ function CanvasSite(props: {
   submitForm?: SubmitForm;
   flags?: Flags;
 }): ReactNode;
-function FrameView(props: { doc: SiteDocument; frame: Frame; editing?: boolean }): ReactNode;
+function FrameView(props: {
+  doc: SiteDocument;
+  frame: Frame;
+  editing?: boolean;
+  grows?: boolean; // default true; a modal passes false and keeps frame.h
+}): ReactNode;
 
 // packages/contract/src/fill.ts (step 19)
 type FillRequest = {
@@ -144,7 +149,7 @@ function applyFill(shape: Shape, result: FillResult, newId: () => string): Shape
 
 Built in step 4. The frame is a CSS container, so the same stylesheet works in the studio and on the site:
 
-- **Desktop:** from `desktopFrom(frame.w)` up, which is the smallest listed value that is at least `frame.w * 0.8` (0 when `frame.w` is 400 or less). Between that width and `frame.w` everything scales down together, so a 1440 px page still fits a 1280 px laptop.
+- **Desktop:** from `desktopFrom(frame.w)` up, which is the smallest listed value that is at least `frame.w * 0.8` (0 when `frame.w` is 400 or less). It is never above `frame.w`: where the smallest listed value is, the largest listed value at most `frame.w * 0.8` stands in (1000 gives 768, not 1024). Between that width and `frame.w` everything scales down together, so a 1440 px page still fits a 1280 px laptop.
 - **Tablet and phone:** below it, and phone below 600 px. Pinned shapes become one column in reading order. The margin is 24 px on a tablet and 16 px on a phone.
 - **`shrink` or `reflow`:** `shrink` scales a shape as it is. It applies when the scale is at least 0.6 and the shape's smallest text stays at 14 px or more. Otherwise the items stack, 16 px apart inside 20 px padding, titles scale by 0.68 down to 15 px at the least, and the height follows the content. The 14 px rule is added to the design, which lets body text shrink to under 10 px.
 - Spheres keep their ratio and are centred. Floating shapes shrink to at most 46% of the width.

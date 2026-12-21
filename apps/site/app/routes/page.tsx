@@ -1,3 +1,4 @@
+import { CanvasSite } from "@site-builder/canvas";
 import { SiteRenderer } from "@site-builder/renderer";
 import { data } from "react-router";
 import { useMemo } from "react";
@@ -24,5 +25,9 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export default function SitePage({ loaderData }: Route.ComponentProps) {
   const { doc, page } = loaderData;
   const submitForm = useMemo(() => createSubmitForm(doc.site.id), [doc.site.id]);
-  return <SiteRenderer doc={doc} page={page} registry={registry} submitForm={submitForm} />;
+  return page.canvas ? (
+    <CanvasSite doc={doc} page={page} submitForm={submitForm} />
+  ) : (
+    <SiteRenderer doc={doc} page={page} registry={registry} submitForm={submitForm} />
+  );
 }

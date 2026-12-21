@@ -1,0 +1,136 @@
+// The canvas page that phase 7 draws: one of every shape the page can hold. Later steps add the
+// items they draw (links, media, floating shapes, modals). `npm run e2e:export` publishes it.
+import type { Item, Shape, SiteDocument } from "../packages/schema/src/index.ts";
+import {
+  buttonItem,
+  canvasSite,
+  imageItem,
+  shape,
+  textItem,
+} from "../packages/schema/testing/canvas.ts";
+
+const at = (id: string, x: number, y: number, w: number, h: number) => ({ id, x, y, w, h });
+
+/** `twice`: every text is twice as long, to see that nothing is cut off or overlaps. */
+export function canvasFixture({ twice = false }: { twice?: boolean } = {}): SiteDocument {
+  const say = (text: string) => (twice ? `${text} ${text}` : text);
+  const text = (id: string, value: string, more: Partial<Extract<Item, { type: "text" }>> = {}) =>
+    ({ ...textItem(id, say(value)), ...more }) as Item;
+
+  const base = canvasSite();
+  const shapes: Shape[] = [
+    shape(
+      "headline",
+      [
+        text("title", "Small enough to lose.", { ...at("title", 24, 24, 456, 96), wrap: true }),
+        text(
+          "body",
+          "A pocket speaker with a loop on top, made for places speakers do not usually go.",
+          {
+            ...at("body", 24, 144, 336, 96),
+            role: "body",
+            size: 17,
+            wrap: true,
+            font: null,
+          },
+        ),
+        { ...buttonItem("order", { type: "modal", modalId: "preorder" }), x: 24, y: 312 },
+      ],
+      { x: 24, y: 24, w: 504, h: 384, fill: "#efe7da" },
+    ),
+    shape(
+      "speaker",
+      [
+        {
+          ...at("object", 48, 48, 288, 288),
+          type: "object",
+          assetId: "ast_speaker",
+          posterId: "ast_poster",
+          label: "Speaker",
+          mode: "turn",
+        },
+      ],
+      {
+        type: "sphere",
+        x: 552,
+        y: 24,
+        w: 384,
+        h: 384,
+        fill: "#d4e0f7",
+      },
+    ),
+    shape(
+      "wide",
+      [
+        text("wide-title", "Made to ride along", {
+          ...at("wide-title", 24, 24, 400, 56),
+          size: 32,
+          color: "#ffffff",
+        }),
+        { ...imageItem("wide-image", "ast_photo"), ...at("wide-image", 24, 104, 864, 120) },
+        {
+          ...buttonItem("wide-button", { type: "none" }),
+          fg: "#ffffff",
+          x: 24,
+          y: 244,
+          w: 160,
+          h: 46,
+        } as Item,
+      ],
+      { x: 24, y: 432, w: 912, h: 312, fill: "#10131c" },
+    ),
+    shape(
+      "badge",
+      [
+        text("badge-title", "Ember", {
+          ...at("badge-title", 40, 100, 180, 48),
+          size: 28,
+          color: "#ffffff",
+        }),
+      ],
+      {
+        type: "free",
+        x: 24,
+        y: 768,
+        w: 360,
+        h: 240,
+        fill: "#d4440f",
+        points: [
+          [0, 0.1],
+          [1, 0],
+          [0.85, 1],
+          [0.05, 0.9],
+        ],
+      },
+    ),
+    shape(
+      "note",
+      [
+        text("note-text", "Ships in spring.", {
+          ...at("note-text", 0, 0, 280, 40),
+          role: "body",
+          size: 24,
+          font: null,
+        }),
+      ],
+      {
+        type: "loose",
+        x: 480,
+        y: 840,
+        w: 280,
+        h: 40,
+      },
+    ),
+  ];
+  const page = base.pages[0]!;
+  return {
+    ...base,
+    pages: [{ ...page, canvas: { w: 960, h: 1200, shapes } }],
+    assets: {
+      ast_photo: { kind: "image", url: "/assets/parallax-far.svg", bytes: 1, originalBytes: 1 },
+      ast_speaker: { kind: "model", url: "/assets/kestrel.glb", bytes: 1, originalBytes: 1 },
+      ast_poster: { kind: "image", url: "/assets/kestrel-poster.jpg", bytes: 1, originalBytes: 1 },
+      ast_panel: { kind: "image", url: "/assets/parallax-mid.svg", bytes: 1, originalBytes: 1 },
+    },
+  };
+}
