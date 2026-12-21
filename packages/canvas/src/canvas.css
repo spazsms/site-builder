@@ -38,6 +38,7 @@
   z-index: var(--z);
   box-sizing: border-box;
   background: var(--fill, transparent);
+  color: var(--fg, inherit);
   clip-path: var(--clip, none);
 }
 .cv-shape[data-type="rect"] {
@@ -59,12 +60,38 @@
   height: calc(var(--h) * var(--k));
   z-index: var(--z);
 }
+/* Text and buttons are as big as they are, not as big as the box they were drawn in. */
+.cv-item:is([data-type="text"], [data-type="button"]) {
+  width: max-content;
+  height: auto;
+}
+.cv-item[data-type="text"][data-wrap="true"] {
+  width: calc(var(--w) * var(--k));
+}
+.cv-item:is([data-type="image"], [data-type="gif"]) > :is(.cv-image, .cv-link) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cv-image {
+  object-fit: cover;
+}
+
+.cv-link {
+  color: inherit;
+}
+.cv-text .cv-link {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 
 .cv-text {
   margin: 0;
   color: var(--c, inherit);
+  font-family: var(--ff, inherit);
   font-size: calc(var(--fs) * var(--k));
-  line-height: 1.2;
+  font-weight: 400;
+  line-height: 1.45;
   overflow-wrap: break-word;
   white-space: pre;
   text-align: left;
@@ -79,13 +106,72 @@
   text-align: right;
 }
 .cv-text[data-role="title"] {
-  font-family: var(--site-font-heading);
-  font-weight: 700;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.cv-text[data-role="subtitle"] {
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
+/* The three sizes of a button, in frame px: height, padding at each side and text size. */
 .cv-button {
-  display: inline-block;
-  font-size: calc(16 * var(--k));
+  --bh: 46;
+  --bp: 22;
+  --bf: 16;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: calc(var(--bh) * var(--k));
+  padding: 0 calc(var(--bp) * var(--k));
+  border: calc(1.5 * var(--k)) solid var(--line, transparent);
+  border-radius: min(40px, calc(var(--r) * var(--k)));
+  background: var(--bg, transparent);
+  color: var(--fg, inherit);
+  font: inherit;
+  font-size: calc(var(--bf) * var(--k));
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cv-button[data-size="s"] {
+  --bh: 36;
+  --bp: 14;
+  --bf: 14;
+}
+.cv-button[data-size="l"] {
+  --bh: 56;
+  --bp: 30;
+  --bf: 18;
+}
+.cv-button[data-look="link"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cv-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.cv-button:focus-visible,
+.cv-link:focus-visible {
+  outline: 2px solid var(--site-accent, currentColor);
+  outline-offset: 2px;
+}
+
+.cv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---- Narrow: one column ---- */
@@ -122,6 +208,7 @@
   .cv-shape[data-tablet="shrink"] {
     --k: min(1px, calc((100cqw - 2 * var(--mar)) / var(--w)));
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-self: center;
     height: auto;
     min-height: calc(var(--h) * var(--k));
@@ -138,11 +225,16 @@
     height: auto;
     min-height: calc(var(--h) * var(--k));
   }
+  .cv-shape[data-tablet="shrink"] > .cv-item:is([data-type="text"], [data-type="button"]) {
+    min-height: 0;
+    max-width: calc(100% - var(--x) * var(--k));
+  }
 }
 @container (width < 1em) and (width < 600px) {
   .cv-shape[data-phone="shrink"] {
     --k: min(1px, calc((100cqw - 2 * var(--mar)) / var(--w)));
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-self: center;
     height: auto;
     min-height: calc(var(--h) * var(--k));
@@ -158,6 +250,10 @@
     margin-top: calc(var(--y) * var(--k));
     height: auto;
     min-height: calc(var(--h) * var(--k));
+  }
+  .cv-shape[data-phone="shrink"] > .cv-item:is([data-type="text"], [data-type="button"]) {
+    min-height: 0;
+    max-width: calc(100% - var(--x) * var(--k));
   }
 }
 
@@ -184,9 +280,6 @@
   }
   .cv-shape[data-tablet="reflow"] .cv-text[data-role="title"] {
     font-size: max(15px, calc(var(--fs) * 0.68px));
-  }
-  .cv-shape[data-tablet="reflow"] .cv-button {
-    font-size: 16px;
   }
   .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="button"]) {
     align-self: flex-start;
@@ -228,9 +321,6 @@
   }
   .cv-shape[data-phone="reflow"] .cv-text[data-role="title"] {
     font-size: max(15px, calc(var(--fs) * 0.68px));
-  }
-  .cv-shape[data-phone="reflow"] .cv-button {
-    font-size: 16px;
   }
   .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="button"]) {
     align-self: flex-start;

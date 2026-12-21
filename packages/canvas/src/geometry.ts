@@ -97,3 +97,15 @@ export function resizeShape(
   }
   return { ...shape, x: east ? fixedX : fixedX - w, y: south ? fixedY : fixedY - h, w, h };
 }
+
+/** The relative luminance of a `#rrggbb` colour, from 0 (black) to 1 (white). */
+export function luminance(hex: string): number {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+    const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The text colour that reads on `hex`: white on a dark colour, near-black on a light one. */
+export const inkOn = (hex: string) => (luminance(hex) > 0.3 ? "#10131c" : "#ffffff");

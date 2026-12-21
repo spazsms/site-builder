@@ -4,6 +4,7 @@ import { data } from "react-router";
 import { useMemo } from "react";
 import { registry } from "../lib/registry";
 import { createSubmitForm } from "../lib/submit-form";
+import { fontPreloads } from "../lib/fonts";
 import { getSite } from "../lib/site-data";
 import type { Route } from "./+types/page";
 
@@ -19,7 +20,16 @@ export async function loader({ params }: Route.LoaderArgs) {
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [];
   const { title, description } = loaderData.page.seo;
-  return [{ title }, { name: "description", content: description }];
+  // Each page preloads only the fonts it draws with: a preload is fetched whether or not it is used.
+  const fonts = fontPreloads(loaderData.doc, loaderData.page).map((href) => ({
+    tagName: "link" as const,
+    rel: "preload",
+    href,
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "",
+  }));
+  return [{ title }, { name: "description", content: description }, ...fonts];
 }
 
 export default function SitePage({ loaderData }: Route.ComponentProps) {

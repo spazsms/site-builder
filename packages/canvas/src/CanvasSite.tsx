@@ -7,7 +7,7 @@ import {
   type SubmitForm,
 } from "@site-builder/renderer";
 import type { Page, SiteDocument } from "@site-builder/schema";
-import { FrameView } from "./FrameView";
+import { firstTitle, FrameView } from "./FrameView";
 
 /** What the studio preview forces, so the fallbacks can be seen. */
 export interface Flags {
@@ -36,6 +36,10 @@ export function CanvasSite({
           <AssetProvider assets={doc.assets}>
             <FormProvider submit={submitForm}>
               <main id="main-content" tabIndex={-1}>
+                {/* A page with no title of its own still has an h1, for screen readers. */}
+                {firstTitle(page.canvas) === null && (
+                  <h1 className="cv-sr-only">{page.seo.title}</h1>
+                )}
                 <FrameView doc={doc} frame={page.canvas} />
               </main>
             </FormProvider>

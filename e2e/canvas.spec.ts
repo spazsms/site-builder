@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import { test } from "./site.ts";
 
@@ -78,3 +79,32 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+// Moderate findings that still fail: contrast, and the structure a screen reader navigates by.
+const MODERATE_RULES = ["color-contrast", "heading-order", "page-has-heading-one", "region"];
+
+for (const width of [1280, 390]) {
+  test(`has no accessibility violations at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const failing = violations.filter(
+      ({ id, impact }) =>
+        impact === "serious" || impact === "critical" || MODERATE_RULES.includes(id),
+    );
+    expect(
+      failing.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(", ")}`),
+    ).toEqual([]);
+  });
+}
+
+test("the page has one h1 and loads only the fonts it uses", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toHaveCount(1);
+  const preloads = await page
+    .locator('link[rel="preload"][as="font"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  // The theme is Unbounded and Geist: nothing else is preloaded.
+  expect(preloads.map((href) => /(unbounded|geist)/.test(href ?? ""))).toEqual([true, true]);
+});
