@@ -2,6 +2,30 @@
 
 All notable changes. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
 
+## 2.0.0
+
+Canvas pages, next to the section pages of 1.0.0.
+
+### Studio
+
+- Canvas editor: shapes on a 24 px grid, by mouse, touch or keyboard, with size templates, snapping, floating shapes and drafts beside the page.
+- Items: text edited in place, buttons, images, video, GIF, PDF, 3D objects with sliders and colour swatches, email fields, sideways galleries and card stacks.
+- Modals, button actions, a page theme panel, preview at three widths and publish checks.
+- A library of six page templates, and a prompt box with scripted answers (no AI is connected; hidden on Supabase).
+- `.gltf`, `.obj` and `.usdz` models are converted to GLB in the browser.
+
+### Site and backend
+
+- Canvas pages reflow on tablets and phones, and every item works by keyboard, with reduced motion and without WebGL.
+- A new starter template, `canvas`.
+- GIF, MP4, WebM and PDF uploads.
+
+### Changed
+
+- The site document is schema version 3. Version 1 and 2 documents are migrated when they are read, so a backend or tool that reads documents must accept version 3.
+- `SiteDataProvider` has one new optional method, `fillShape`.
+- Supabase needs the new migrations.
+
 ## 1.0.0
 
 First release. A site is one JSON document: the studio edits it, the renderer draws it, a backend stores it.

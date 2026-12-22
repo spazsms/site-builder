@@ -1,10 +1,11 @@
 # Site Builder
 
-Build scroll-driven 3D and motion marketing sites from ready-made sections. A site is one JSON document: the studio edits it, the renderer draws it, and a backend only has to store it.
+Build scroll-driven 3D and motion marketing sites from ready-made sections, or on a free-form canvas. A site is one JSON document: the studio edits it, the renderer draws it, and a backend only has to store it.
 
 ![The studio: the page list and sections on the left, a live preview in the centre, and the settings of the selection on the right.](docs/images/studio.png)
 
-- **Sections, not a canvas.** Stack and configure blocks: orbit showcase, fly-through journey, text-behind-object reveal, parallax, split text, counters, pricing, FAQ, forms and more.
+- **Sections.** Stack and configure blocks: orbit showcase, fly-through journey, text-behind-object reveal, parallax, split text, counters, pricing, FAQ, forms and more.
+- **Canvas pages.** Draw shapes on a grid, fill them with text, media and 3D, and connect buttons to pages and modals.
 - **3D that degrades.** Every scene block has a poster and a still layout for visitors with no WebGL or with reduced motion. Copy is in the HTML before any script runs.
 - **Edit, publish, roll back.** Drafts, version history, role-based access and a publish diff in the studio.
 - **Static export.** `npm run export` writes plain files, with a strict Content Security Policy, that any web server can host.
@@ -19,6 +20,7 @@ Build scroll-driven 3D and motion marketing sites from ready-made sections. A si
 | `apps/docs`                 | The documentation (Astro Starlight), with reference pages generated from the code.          |
 | `packages/schema`           | The Zod site document, its migrations and JSON Schema.                                      |
 | `packages/blocks`           | One folder per block: schema, component, inspector, fallback, tests.                        |
+| `packages/canvas`           | Draws canvas pages and modals, in the studio and on the site.                               |
 | `packages/renderer`         | `SiteRenderer`, the block registry, theme variables and the scroll engine.                  |
 | `packages/three-kit`        | Shared 3D: scene view, camera rigs, device tiers, models built in code.                     |
 | `packages/editor-kit`       | The studio's inspector helpers and the message bridge to the preview.                       |
@@ -28,7 +30,7 @@ Build scroll-driven 3D and motion marketing sites from ready-made sections. A si
 | `packages/security-headers` | Content Security Policy and header helpers.                                                 |
 | `packages/ui`               | shadcn/ui components and the theme-to-variables mapping.                                    |
 | `backends/supabase`         | Migrations, row-level security, storage buckets and edge functions.                         |
-| `templates`                 | Starter sites: `demo`, `journey`, `reveal` and an empty `blank`.                            |
+| `templates`                 | Starter sites: `demo`, `journey`, `reveal`, `canvas` and an empty `blank`.                  |
 | `e2e`                       | Playwright specs and the gate scripts (size, Lighthouse, export, release-check).            |
 
 ## Quick start
@@ -52,7 +54,7 @@ npm run export -- --adapter=json-file --site=site_blank --out=../site-export
 python3 -m http.server 8080 --directory ../site-export
 ```
 
-The other starter templates are `journey` and `reveal`. Add `--force` to replace a draft that already has sections.
+The other starter templates are `journey`, `reveal` and `canvas`. Add `--force` to replace a draft that already has sections.
 
 ## Commands
 
@@ -69,7 +71,7 @@ The other starter templates are `journey` and `reveal`. Add `--force` to replace
 
 Start with [Getting started](apps/docs/src/content/docs/guides/getting-started.md), or run `npm run dev -w apps/docs` and read it in the browser. The guides cover [using the studio](apps/docs/src/content/docs/guides/using-the-studio.md), [export and deploy](apps/docs/src/content/docs/guides/export-and-deploy.md), [backends](apps/docs/src/content/docs/guides/backends.md), [writing a block](apps/docs/src/content/docs/guides/writing-a-block.md) and [writing an adapter](apps/docs/src/content/docs/guides/writing-an-adapter.md).
 
-The design and the decisions behind it are in [docs/PLAN.md](docs/PLAN.md).
+The design and the decisions behind it are in [docs/PLAN.md](docs/PLAN.md), and for canvas pages in [docs/v2/PLAN.md](docs/v2/PLAN.md).
 
 ## Contributing and security
 

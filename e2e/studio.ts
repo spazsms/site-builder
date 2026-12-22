@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ON_SUPABASE, rpcAsOwner } from "./supabase.ts";
@@ -69,3 +69,15 @@ export const canvasDraft = (shapes: object[] = [], modals: object[] = []) => ({
     },
   ],
 });
+
+/** Presses Tab until `target` has the focus: what a keyboard user does to reach a control. */
+export async function tabTo(page: Page, target: Locator, limit = 150) {
+  // `evaluate` waits for a missing element until the test times out, with no word of which.
+  await target.waitFor({ timeout: 10_000 });
+  for (let press = 0; press < limit; press++) {
+    // `count` never waits, where `evaluate` hangs on an element that has just gone.
+    if (await target.and(page.locator(":focus")).count()) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab did not reach ${target.toString()} in ${limit} presses`);
+}

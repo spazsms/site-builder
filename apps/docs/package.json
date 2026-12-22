@@ -1,6 +1,6 @@
 {
   "name": "@site-builder/docs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -22,9 +22,9 @@
     "yaml": "2.9.1"
   },
   "dependencies": {
-    "@site-builder/blocks": "1.0.0",
-    "@site-builder/contract": "1.0.0",
-    "@site-builder/schema": "1.0.0",
+    "@site-builder/blocks": "2.0.0",
+    "@site-builder/contract": "2.0.0",
+    "@site-builder/schema": "2.0.0",
     "zod": "4.6.7"
   }
 }

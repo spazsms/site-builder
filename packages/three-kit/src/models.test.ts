@@ -14,6 +14,7 @@ const PARTS: Record<ModelName, string[]> = {
   drone: ["body", "arms", "rotors", "gimbal", "battery"],
   swift: ["fuselage", "wings", "tail", "canopy", "engine", "cargo", "trim"],
   halo: ["band", "pad", "yokes", "cups", "cushions", "accents"],
+  speaker: ["tint", "back", "grille", "driver", "loop"],
 };
 
 const centre = (object: Object3D) => new Box3().setFromObject(object).getCenter(new Vector3());

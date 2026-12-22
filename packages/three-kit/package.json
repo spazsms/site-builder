@@ -1,6 +1,6 @@
 {
   "name": "@site-builder/three-kit",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -15,17 +15,18 @@
     "test": "vitest run",
     "build:drone": "node scripts/build-model.ts drone ../../apps/site/public/assets/kestrel.glb",
     "build:swift": "node scripts/build-model.ts swift ../../apps/site/public/assets/swift.glb",
-    "build:halo": "node scripts/build-model.ts halo ../../apps/site/public/assets/halo.glb"
+    "build:halo": "node scripts/build-model.ts halo ../../apps/site/public/assets/halo.glb",
+    "build:speaker": "node scripts/build-model.ts speaker ../../apps/site/public/assets/speaker.glb"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
-    "@site-builder/renderer": "1.0.0",
+    "@site-builder/renderer": "2.0.0",
     "three": "0.187.0"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
-    "@site-builder/asset-pipeline": "1.0.0",
+    "@site-builder/asset-pipeline": "2.0.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.4",

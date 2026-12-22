@@ -59,7 +59,10 @@ export function SiteMenu({
           <span className="truncate">{siteName}</span>
           <ChevronDown className="size-3.5" />
         </Button>
-        <SaveBadge status={saveStatus} className="border-0 bg-transparent text-muted-foreground" />
+        <SaveBadge
+          status={saveStatus}
+          className="border-0 bg-transparent text-muted-foreground max-[900px]:sr-only"
+        />
       </header>
       {open && (
         <div className="absolute top-14 left-0 flex w-64 flex-col gap-1 rounded-xl border bg-card p-3 text-card-foreground">

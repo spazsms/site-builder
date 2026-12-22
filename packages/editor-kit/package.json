@@ -1,6 +1,6 @@
 {
   "name": "@site-builder/editor-kit",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -12,8 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@site-builder/schema": "1.0.0",
-    "@site-builder/ui": "1.0.0",
+    "@site-builder/schema": "2.0.0",
+    "@site-builder/ui": "2.0.0",
     "lucide-react": "1.94.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

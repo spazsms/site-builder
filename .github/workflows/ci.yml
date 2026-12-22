@@ -41,6 +41,8 @@ jobs:
       - run: npm run e2e:site
       # Publishes the demo on json-file, exports it and runs the site specs on the export.
       - run: npm run e2e:export
+      # The canvas fixtures and the library templates, each exported.
+      - run: npm run e2e:canvas
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

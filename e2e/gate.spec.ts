@@ -1,6 +1,12 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
-import { test } from "./site.ts";
+import { buildGatePage } from "./gate-page.ts";
+import { serve } from "./serve.ts";
+import { checkExport } from "./size-check.ts";
+import { test, watchCsp } from "./site.ts";
+import { ON_SUPABASE, resetSupabase } from "./supabase.ts";
 import path from "node:path";
 import { PageSchema, ThemeSchema } from "../packages/schema/src/index.ts";
 import { seoHints, siteHints, siteSchema, themeHints } from "../apps/studio/app/lib/site-hints.ts";
@@ -9,6 +15,7 @@ import { blockSchema, describeBlock, describeEntry, setNode, type Assets } from 
 import {
   addSection,
   blank,
+  canvasDraft,
   preview,
   readDraft,
   resetDraft,
@@ -257,5 +264,94 @@ test(`rebuilds ${TEMPLATE} from a blank draft with the studio alone`, async ({ p
   for (const file of Object.values(saved.assets).map((asset) => asset.url)) {
     if (file.startsWith("/uploads/"))
       rmSync(path.join(UPLOADS, path.basename(file)), { force: true });
+  }
+});
+
+/**
+ * The v2 exit gate: from an empty canvas page, build a headline, an image, a spinning 3D product and
+ * a sign-up form in a modal that a button opens; publish, export, and hold the export to the quality
+ * bar. On Supabase the visitor's sign-up also reaches the studio.
+ */
+test("builds, publishes and exports the v2 exit gate's canvas page", async ({
+  page,
+  request,
+  browser,
+}) => {
+  test.setTimeout(480_000);
+  rmSync(UPLOADS, { recursive: true, force: true });
+  if (ON_SUPABASE) await resetSupabase();
+  await resetDraft(request, canvasDraft());
+  await buildGatePage(page);
+
+  // Every asset needs its licence (the quality bar).
+  await page.getByRole("button", { name: /site menu/ }).click();
+  await page.getByRole("button", { name: "Media", exact: true }).click();
+  const licences = page
+    .getByRole("dialog", { name: "Media library" })
+    .getByRole("textbox", { name: /^Licence for/ });
+  await expect(licences.first()).toBeVisible();
+  for (const field of await licences.all()) await field.fill("CC0");
+  await page.keyboard.press("Escape");
+  await expect(saveBadge(page)).toHaveText("Draft saved", { timeout: 15_000 });
+
+  await page.getByRole("button", { name: "Publish" }).click();
+  const publish = page.getByRole("dialog", { name: "Publish" });
+  await publish.getByRole("button", { name: "Publish" }).click();
+  await expect(publish).toBeHidden();
+
+  const out = path.resolve(import.meta.dirname, "results/gate-export");
+  const data = path.resolve(import.meta.dirname, "results/studio-data");
+  const run = spawnSync(
+    "npm",
+    [
+      "run",
+      "export",
+      "--",
+      `--adapter=${ON_SUPABASE ? "supabase" : "json-file"}`,
+      "--site=site_blank",
+      `--out=${out}`,
+      ...(ON_SUPABASE ? [] : [`--data=${data}`]),
+    ],
+    { cwd: path.resolve(import.meta.dirname, ".."), encoding: "utf8" },
+  );
+  expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+  const published = (await readDraft(request)) as Parameters<typeof checkExport>[1];
+  expect((await checkExport(out, published)).problems).toEqual([]);
+
+  const server = serve(3201, out);
+  try {
+    for (const width of [1440, 744, 390]) {
+      const visitor = await browser.newContext({ viewport: { width, height: 900 } });
+      const site = await visitor.newPage();
+      const violations = await watchCsp(site);
+      await site.goto("http://127.0.0.1:3201/");
+      // A text added by hand is a paragraph, not a heading: the page's own `h1` is its search title.
+      await expect(site.getByText("Small enough to lose.")).toBeVisible();
+      await site.waitForLoadState("networkidle");
+      expect((await new AxeBuilder({ page: site }).analyze()).violations).toEqual([]);
+      await site.screenshot({ path: `${SHOTS}/gate-v2-${width}.png`, fullPage: true });
+      await site.getByRole("button", { name: "Button" }).click();
+      const modal = site.getByRole("dialog", { name: "Modal 1" });
+      await expect(modal).toBeVisible();
+      await expect(modal.getByLabel(/^Email/)).toBeVisible();
+      if (ON_SUPABASE && width === 390) {
+        await modal.getByLabel(/^Email/).fill("gate-v2@example.com");
+        await modal.getByRole("button", { name: "Button" }).click();
+        await expect(modal.getByRole("status")).toContainText("Thanks");
+      }
+      expect(violations).toEqual([]);
+      await visitor.close();
+    }
+  } finally {
+    server.close();
+    rmSync(out, { recursive: true, force: true });
+  }
+  if (ON_SUPABASE) {
+    await page.getByRole("button", { name: /site menu/ }).click();
+    await page.getByRole("button", { name: "Form submissions" }).click();
+    await expect(page.getByRole("dialog", { name: "Submissions" })).toContainText(
+      "gate-v2@example.com",
+    );
+    await resetSupabase();
   }
 });

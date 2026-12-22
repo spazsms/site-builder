@@ -7,3 +7,4 @@ export { canvasFonts } from "./fonts";
 export * from "./sizes";
 export { useObjectParts } from "./ObjectView";
 export { applyFill } from "./fill";
+export { TEMPLATES, templateShapes, type TemplateId } from "./templates";

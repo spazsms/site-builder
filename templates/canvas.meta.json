@@ -1,0 +1,6 @@
+{
+  "name": "Mote",
+  "description": "A canvas page: a gallery, a speaker to spin and take apart, a card stack and a sign-up form in a modal.",
+  "scroll": "canvas",
+  "thumbnail": "canvas.webp"
+}

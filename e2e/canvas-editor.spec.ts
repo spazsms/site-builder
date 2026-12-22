@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
+import { buildGatePage, PNG } from "./gate-page.ts";
 import { test } from "./site.ts";
 import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
 import { ON_SUPABASE } from "./supabase.ts";
@@ -65,9 +66,6 @@ const itemsOf = (shapes: Record<string, unknown>[], id: string) =>
   (shapes.find((shape) => shape.id === id) as { items: Record<string, unknown>[] }).items;
 
 const UPLOADS = path.resolve(import.meta.dirname, "../apps/site/public/uploads");
-// A 1 by 1 PNG.
-const PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 /** Waits for the autosave to carry the words of the one text on the page. */
 const textSaved = (request: Parameters<typeof readDraft>[0], text: string) =>
@@ -390,6 +388,8 @@ for (const theme of ["light", "dark"]) {
       .getByRole("button", { name: "one", exact: true })
       .click();
     await expect(page.getByRole("toolbar", { name: /shape tools/ })).toBeVisible();
+    // A toolbar button that was just pressed is still fading to its colour.
+    await page.waitForTimeout(400);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
       .analyze();
@@ -692,4 +692,221 @@ test("fills a shape from a prompt, stops, and keeps the words after an error", a
     .toEqual(["text", "text", "button"]);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(async () => itemsOf(await shapesOf(request), "one")).toHaveLength(0);
+});
+
+test("puts a template in place of the page's shapes, as one undo step", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(request, canvasDraft([box("one", 96, 96)]));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Templates" }).click();
+  const library = page.getByRole("dialog", { name: "Templates" });
+  await expect(library).toBeVisible();
+  mkdirSync(SHOTS, { recursive: true });
+  await library.getByRole("button", { name: /Turntable/ }).hover();
+  await page.screenshot({ path: `${SHOTS}/canvas-library.png` });
+  expect((await new AxeBuilder({ page }).include("[role=dialog]").analyze()).violations).toEqual(
+    [],
+  );
+  await library.getByRole("button", { name: "Scroll", exact: true }).click();
+  await expect(library.getByRole("button", { name: /Turntable/ })).toHaveCount(0);
+  await library.getByRole("button", { name: /Sideways/ }).click();
+  await expect(library).toHaveCount(0);
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([
+    { name: "Headline" },
+    { name: "Sideways gallery" },
+  ]);
+  await page.screenshot({ path: `${SHOTS}/canvas-library-applied.png` });
+  await page.getByRole("button", { name: "Undo" }).click();
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([{ id: "one" }]);
+});
+
+test("builds the exit gate's page with the keyboard alone", async ({ page }) => {
+  test.setTimeout(180_000);
+  await buildGatePage(page);
+
+  type Placed = { type: string; assetId?: string; action?: { type: string } };
+  type Frame = { shapes: { items: Placed[] }[] };
+  const doc = (await readDraft(page.request)) as {
+    pages: { canvas: Frame }[];
+    modals: { frame: Frame }[];
+  };
+  const items = doc.pages[0]!.canvas.shapes.flatMap((shape) => shape.items);
+  expect(items.map((item) => item.type)).toEqual(["text", "image", "object", "button"]);
+  expect(items[1]!.assetId).toBeTruthy();
+  expect(items[2]).toMatchObject({ mode: "turn" });
+  expect(items[2]!.assetId).toBeTruthy();
+  expect(items[3]!.action).toMatchObject({ type: "modal" });
+  expect(doc.modals[0]!.frame.shapes[0]!.items.map((item) => item.type)).toEqual([
+    "field",
+    "button",
+  ]);
+  expect(doc.modals[0]!.frame.shapes[0]!.items[1]!.action).toEqual({ type: "form" });
+});
+
+/** What axe calls serious or worse, on the studio itself (the preview is the public site). */
+const serious = async (page: Page) =>
+  (
+    await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .exclude('iframe[title="Site preview"]')
+      .analyze()
+  ).violations
+    .filter(({ impact }) => impact === "serious" || impact === "critical")
+    .map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(", ")}`);
+
+for (const theme of ["light", "dark"] as const) {
+  test(`has no serious axe violation in any panel, dialog or bar, ${theme}`, async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000);
+    const button = {
+      id: "press",
+      type: "button",
+      label: "Press",
+      look: "filled",
+      size: "m",
+      bg: null,
+      fg: null,
+      radius: 12,
+      x: 24,
+      y: 120,
+      w: 168,
+      h: 48,
+      action: { type: "none" },
+    };
+    await resetDraft(
+      request,
+      canvasDraft(
+        [withItems("one", 96, 96, [words("Hello"), button]), box("empty", 96, 360, 360, 216)],
+        [{ id: "m-1", name: "Modal 1", frame: { w: 480, h: 360, shapes: [] } }],
+      ),
+    );
+    await page.goto("/");
+    await expect(ground(page)).toBeVisible();
+    if (theme === "dark") {
+      await page.getByRole("button", { name: "Use dark studio" }).click();
+    }
+    const list = page.getByRole("navigation", { name: "Pages and shapes" });
+    const check = async (state: string) => {
+      // Colours that are still fading read as low contrast.
+      await page.waitForTimeout(400);
+      expect(await serious(page), state).toEqual([]);
+    };
+    const open = async (opener: Locator, state: string) => {
+      await opener.click();
+      await check(state);
+      await page.keyboard.press("Escape");
+    };
+    await check("editor");
+
+    await list.getByRole("button", { name: "empty", exact: true }).click();
+    await check("empty shape selected: shape bar and prompt box");
+    const shapeTools = page.getByRole("toolbar", { name: /shape tools/ });
+    await open(shapeTools.getByRole("button", { name: "Size" }), "size templates");
+    await list.getByRole("button", { name: "empty", exact: true }).click();
+    await open(shapeTools.getByRole("button", { name: /background|fill/i }), "background");
+
+    const itemTools = page.getByRole("toolbar", { name: /item tools/ });
+    await list.getByRole("button", { name: "one", exact: true }).click();
+    await list.getByRole("button", { name: "Hello" }).click();
+    await check("text selected");
+    await list.getByRole("button", { name: "Press" }).click();
+    await open(itemTools.getByRole("button", { name: "Action" }), "action");
+    await list.getByRole("button", { name: "Press" }).click();
+    await itemTools.getByRole("button", { name: "Action" }).click();
+    await page.getByLabel("When clicked").selectOption("modal");
+    await page.getByRole("button", { name: "Connect a modal" }).click();
+    await check("connect dialog");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    const tools = page.getByRole("toolbar", { name: "Tools" });
+    await tools.getByRole("button", { name: "Rectangle" }).click();
+    await check("size strip");
+    await tools.getByRole("button", { name: "Select" }).click();
+    await open(tools.getByRole("button", { name: "Add" }), "add menu");
+    await open(tools.getByRole("button", { name: "Templates" }), "templates");
+    await open(page.getByRole("button", { name: "Add a page or modal" }), "new page dialog");
+    await open(list.getByRole("button", { name: "Page settings" }), "page settings");
+
+    await page.getByRole("button", { name: "Theme", exact: true }).click();
+    await check("theme panel");
+    await page.getByRole("button", { name: "Theme", exact: true }).click();
+
+    const menu = page.getByRole("button", { name: /site menu/ });
+    await menu.click();
+    await check("site menu");
+    await menu.click();
+    for (const entry of ["Media", "Form submissions", "Members", "Version history"]) {
+      await menu.click();
+      const item = page.getByRole("button", { name: entry, exact: true });
+      // Which entries there are depends on the backend and the role.
+      if ((await item.count()) === 0) await menu.click();
+      else await open(item, entry);
+    }
+    await open(page.getByRole("button", { name: "Publish" }), "publish");
+    await page.getByRole("button", { name: "Preview" }).click();
+    await check("preview");
+  });
+}
+
+test.describe("on a narrow screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("hides the side panels, scrolls the toolbar and keeps the prompt at the bottom", async ({
+    page,
+    request,
+  }) => {
+    await resetDraft(request, canvasDraft([box("one", 96, 96, 360, 216)]));
+    await page.goto("/");
+    await expect(ground(page)).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Pages and shapes" })).toBeHidden();
+    await expect(page.getByRole("radiogroup", { name: "Screen size" })).toBeHidden();
+    const tools = page.getByRole("toolbar", { name: "Tools" });
+    await expect(tools.getByRole("button", { name: "Pan" })).toBeHidden();
+    const scrolls = await tools.evaluate((node) => node.scrollWidth > node.clientWidth);
+    expect(scrolls).toBe(true);
+    // Nothing makes the whole studio scroll sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    for (const name of ["Undo", "Publish"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/canvas-narrow.png` });
+    expect(await serious(page)).toEqual([]);
+
+    // A tap selects a shape.
+    const sheet = page.getByTestId("page");
+    const before = (await sheet.boundingBox())!;
+    const scale = before.width / 960;
+    await page.touchscreen.tap(before.x + 200 * scale, before.y + 200 * scale);
+    await expect(page.getByRole("toolbar", { name: /shape tools/ })).toBeVisible();
+    // Supabase has no prompt box.
+    if (!ON_SUPABASE) {
+      const prompt = (await page.getByRole("group", { name: /Ask Claude/ }).boundingBox())!;
+      expect(prompt.x).toBe(12);
+      expect(prompt.y + prompt.height).toBeGreaterThan(844 - 120);
+    }
+    await page.screenshot({ path: `${SHOTS}/canvas-narrow-selected.png` });
+    expect(await serious(page)).toEqual([]);
+
+    // A finger on the bare ground moves the view.
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: string, y?: number) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type: type as "touchStart",
+        touchPoints: y === undefined ? [] : [{ x: 200, y }],
+      });
+    const from = before.y + 600 * scale;
+    await send("touchStart", from);
+    await send("touchMove", from - 40);
+    await send("touchMove", from - 80);
+    await send("touchEnd");
+    await expect.poll(async () => (await sheet.boundingBox())!.y).toBeCloseTo(before.y - 80, 0);
+  });
 });

@@ -228,7 +228,7 @@ export function PagesPanel({
   return (
     <nav
       aria-label="Pages and shapes"
-      className="absolute top-[76px] left-4 z-10 flex max-h-[calc(100%-190px)] w-56 flex-col gap-0.5 overflow-y-auto rounded-xl border bg-card p-2 text-card-foreground"
+      className="absolute top-[76px] left-4 z-10 flex max-h-[calc(100%-190px)] w-56 flex-col gap-0.5 overflow-y-auto rounded-xl border bg-card p-2 text-card-foreground max-[900px]:hidden"
     >
       <div className="flex items-center justify-between pr-1">
         <h2 className="px-2.5 pt-1 pb-0.5 text-[13px] font-medium text-muted-foreground">Pages</h2>

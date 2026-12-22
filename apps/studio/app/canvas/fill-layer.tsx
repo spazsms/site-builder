@@ -57,7 +57,7 @@ function requestFor(doc: SiteDocument, shape: Shape, prompt: string): FillReques
 
 /** Beside the shape: right of it, else left, else under it. On a narrow studio, along the bottom. */
 function place(view: View, shape: Shape, size: { w: number; h: number }, height: number) {
-  if (size.w < 700) return { left: 12, bottom: 96, width: size.w - 24 };
+  if (size.w < 900) return { left: 12, bottom: 96, width: size.w - 24 };
   const box = onScreen(view, shape);
   const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
   const top = clamp(box.top, 76, size.h - 100 - height);

@@ -1,5 +1,14 @@
 import type { Action, Frame, Item, Modal, Page, SiteDocument } from "@site-builder/schema";
-import { GRID, shapeSizes, snap, type SizeTemplate } from "@site-builder/canvas";
+import { Button } from "@site-builder/ui/components/button";
+import {
+  GRID,
+  shapeSizes,
+  snap,
+  TEMPLATES,
+  templateShapes,
+  type SizeTemplate,
+  type TemplateId,
+} from "@site-builder/canvas";
 import type { Shape } from "@site-builder/schema";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MediaLibrary } from "../components/media-library";
@@ -50,11 +59,13 @@ import { SiteMenu, type MenuItem } from "./site-menu";
 import { useStudioTheme } from "./studio-theme";
 import { SizeStrip } from "./size-strip";
 import { ThemePanel } from "./theme-panel";
+import { TemplateLibrary } from "./template-library";
 import { Toolbar } from "./toolbar";
 import { CanvasPreview } from "./canvas-preview";
 import { TopControls } from "./top-controls";
 import {
   addShape,
+  newShapeId,
   newShape,
   putShape,
   templateBox,
@@ -131,6 +142,7 @@ export default function CanvasEditor({
   if (editing !== null && editing !== selectedItemId) setEditing(null);
   const [dialog, setDialog] = useState<"new" | "settings" | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   // The item that the Connect dialog is choosing a modal or page for, by id so it is read fresh.
   const [connecting, setConnecting] = useState<{
@@ -272,6 +284,22 @@ export default function CanvasEditor({
     selectShape(added.id);
     setTool("select");
     setTemplateName(null);
+  };
+  const openTemplates = () => {
+    if (modal) return setNotice("Templates are for standalone pages");
+    setTool("select");
+    selectShape(null);
+    setLibraryOpen(true);
+  };
+  /** The template's shapes take the place of the page's, as one undo step. */
+  const applyTemplate = (id: TemplateId) => {
+    const shapes = templateShapes(id, frame.w, newShapeId);
+    edit((draft) => {
+      frameOf(draft, frameId)!.shapes = shapes;
+    });
+    setLibraryOpen(false);
+    const { name } = TEMPLATES.find((t) => t.id === id)!;
+    setNotice(`${name} is on the page. Select any shape to change it.`);
   };
   const choose = (next: Tool, keyboard: boolean) => {
     if (keyboard && isShapeTool(next) && canEdit) {
@@ -622,6 +650,16 @@ export default function CanvasEditor({
           }
         />
       )}
+      {/* The pages panel is hidden on a narrow screen: a modal still needs a way back. */}
+      {modal && (
+        <Button
+          variant="outline"
+          className="absolute top-[124px] left-4 z-10 hidden max-[900px]:inline-flex"
+          onClick={() => selectPage(page.id)}
+        >
+          Back to the page
+        </Button>
+      )}
       <PagesPanel
         doc={doc}
         pageId={page.id}
@@ -643,7 +681,16 @@ export default function CanvasEditor({
       {templates.length > 0 && (
         <SizeStrip list={templates} active={armed?.name ?? null} onPick={pickTemplate} />
       )}
-      <Toolbar tool={activeTool} onTool={choose} onAdd={addTo} canDraw={canEdit} />
+      <Toolbar
+        tool={activeTool}
+        onTool={choose}
+        onAdd={addTo}
+        onTemplates={openTemplates}
+        canDraw={canEdit}
+      />
+      {libraryOpen && canEdit && (
+        <TemplateLibrary onPick={applyTemplate} onClose={() => setLibraryOpen(false)} />
+      )}
       {choosing && (
         <MediaLibrary
           open
