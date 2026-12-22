@@ -159,6 +159,63 @@ export function canvasFixture({ twice = false }: { twice?: boolean } = {}): Site
       ],
       { x: 24, y: 1056, w: 912, h: 360, fill: "#efe7da" },
     ),
+    shape(
+      "gallery",
+      [
+        {
+          ...at("track", 0, 0, 912, 336),
+          type: "track",
+          panels: [
+            ["kitchen", "Kitchen", "On the shelf, over the tap", "#2747c7", "#ffffff"],
+            ["bike", "Bike", "Strapped to the bars", "#f3b79e", "#10131c"],
+            ["desk", "Desk", "Next to the cold coffee", "#2f6b4f", "#ffffff"],
+            ["beach", "Beach", "Half buried, still playing", "#e7d9a8", "#10131c"],
+          ].map(([id, heading, words, bg, fg]) => ({
+            id: `track-${id}`,
+            heading: heading!,
+            text: say(words!),
+            assetId: id === "kitchen" ? "ast_panel" : null,
+            bg: bg!,
+            fg: fg!,
+          })),
+        },
+      ],
+      { x: 24, y: 1440, w: 912, h: 336 },
+    ),
+    shape(
+      "cards",
+      [
+        {
+          ...at("stack", 0, 0, 456, 552),
+          type: "stack",
+          panels: [
+            ["pocket", "Pocket it", "Smaller than a bar of soap.", "#b83a0c", "#ffffff"],
+            [
+              "hang",
+              "Hang it",
+              "The loop fits a hook, a strap or a tent pole.",
+              "#10131c",
+              "#ffffff",
+            ],
+            [
+              "pair",
+              "Pair it",
+              "Put two in a room and they split left and right.",
+              "#c9d2ff",
+              "#10131c",
+            ],
+          ].map(([id, heading, words, bg, fg]) => ({
+            id: `card-${id}`,
+            heading: heading!,
+            text: say(words!),
+            assetId: null,
+            bg: bg!,
+            fg: fg!,
+          })),
+        },
+      ],
+      { x: 24, y: 1800, w: 456, h: 552 },
+    ),
     // The end of a long page: the floating shape below has to stay on screen all the way down.
     shape(
       "end",

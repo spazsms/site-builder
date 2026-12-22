@@ -23,7 +23,8 @@
     "@fontsource-variable/manrope": "5.3.2",
     "@fontsource-variable/unbounded": "5.3.1",
     "@site-builder/renderer": "1.0.0",
-    "@site-builder/schema": "1.0.0"
+    "@site-builder/schema": "1.0.0",
+    "@site-builder/three-kit": "1.0.0"
   },
   "peerDependencies": {
     "react": "^19.3.0"

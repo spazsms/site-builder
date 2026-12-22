@@ -17,11 +17,11 @@ export function Model({
   onError,
 }: {
   url: string;
-  onReady?: () => void;
+  onReady?: (model: Group) => void;
   onError?: (error: unknown) => void;
 }) {
   const [model, setModel] = useState<Group>();
-  const ready = useEffectEvent(() => onReady?.());
+  const ready = useEffectEvent((model: Group) => onReady?.(model));
   const fail = useEffectEvent((error: unknown) => onError?.(error));
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function Model({
         if (stopped) return dispose(next);
         loaded = next;
         setModel(next);
-        ready();
+        ready(next);
       },
       (error: unknown) => {
         if (!stopped) fail(error);

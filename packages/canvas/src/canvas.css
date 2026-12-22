@@ -15,7 +15,7 @@
 .cv-frame {
   container-type: inline-size;
   font-size: calc(var(--from) * 1px);
-  /* The tint that a "match" fill takes until step 17 lets a swatch choose it. */
+  /* The tint of a "match" fill where the frame has no swatches to choose it. */
   --cv-match: color-mix(in oklab, var(--site-accent, #2747c7) 22%, var(--site-bg, #fff));
 }
 
@@ -164,6 +164,193 @@
 }
 .cv-pdf-meta {
   font-size: 0.87em;
+}
+
+/* A 3D object: its still picture, or its canvas over it. A drag across it turns it. */
+.cv-object {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.cv-object > .cv-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cv-object[data-live] {
+  cursor: grab;
+  /* A finger that moves up or down still scrolls the page. */
+  touch-action: pan-y;
+}
+.cv-object[data-live]:active {
+  cursor: grabbing;
+}
+.cv-object:focus-visible {
+  outline: 2px solid var(--site-accent, currentColor);
+  outline-offset: 2px;
+}
+.cv-object-canvas {
+  position: absolute;
+  inset: 0;
+}
+.cv-object-name {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  text-align: center;
+}
+.cv-slider {
+  width: 100%;
+  height: 100%;
+  min-height: 24px;
+  margin: 0;
+  accent-color: var(--site-accent, #2747c7);
+}
+
+.cv-pull {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--k));
+  height: 100%;
+  font-size: max(12px, calc(14 * var(--k)));
+  white-space: nowrap;
+}
+.cv-pull > .cv-slider {
+  flex: 1;
+  min-width: 0;
+}
+.cv-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(18 * var(--k));
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cv-swatch {
+  appearance: none;
+  flex: none;
+  width: max(28px, calc(46 * var(--k)));
+  height: max(28px, calc(46 * var(--k)));
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sw);
+  cursor: pointer;
+}
+.cv-swatch:checked {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.cv-swatch:focus-visible {
+  outline: 3px solid var(--site-accent, currentColor);
+  outline-offset: 3px;
+}
+
+/*
+ * A gallery and a card stack: a list in a box that scrolls. The box is its own size container, so
+ * nothing in it may use --k, which would be worked out again against the box: sizes are in cq units.
+ * First the plain list; then what motion adds.
+ */
+.cv-track,
+.cv-stack {
+  container-type: size;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  border-radius: var(--site-radius, 16px);
+}
+.cv-track:focus-visible,
+.cv-stack:focus-visible {
+  outline: 2px solid var(--site-accent, currentColor);
+  outline-offset: 2px;
+}
+.cv-track > ul,
+.cv-stack > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 22px 24px;
+  border-radius: var(--site-radius, 16px);
+  background: var(--bg);
+  color: var(--fg);
+  overflow-wrap: break-word;
+}
+.cv-panel-heading {
+  margin: 0;
+  font-family: var(--site-font-heading, inherit);
+  font-size: clamp(18px, 5cqw, 26px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.cv-panel-text {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.cv-panel-image {
+  width: 100%;
+  margin-top: 8px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: calc(var(--site-radius, 16px) / 2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-track[data-motion] {
+    scroll-snap-type: x proximity;
+  }
+  .cv-track[data-motion] > ul {
+    flex-direction: row;
+    height: 100%;
+  }
+  .cv-track[data-motion] .cv-panel {
+    flex: none;
+    width: max(38cqw, min(250px, 72cqw));
+    height: 100%;
+    overflow-y: auto;
+    scroll-snap-align: start;
+    cursor: grab;
+  }
+  .cv-track[data-motion][data-drag] {
+    scroll-snap-type: none;
+  }
+  .cv-track[data-motion] .cv-panel-image {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .cv-stack[data-motion] .cv-panel {
+    position: sticky;
+    top: calc(var(--n) * min(44px, 11cqh));
+    flex: none;
+    height: 74cqh;
+    overflow-y: auto;
+  }
+  .cv-stack[data-motion] .cv-panel-image {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  /* Room for the last card to come all the way up over the others. */
+  .cv-stack[data-motion] > ul {
+    padding-bottom: 26cqh;
+  }
 }
 
 .cv-link {
@@ -469,6 +656,13 @@ body:has(.cv-modal[open]) {
   .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="track"], [data-type="stack"]) {
     height: 320px;
   }
+  .cv-shape[data-tablet="reflow"] > .cv-item > :is(.cv-track, .cv-stack):not([data-motion]) {
+    container-type: inline-size;
+    height: auto;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item:has(> :is(.cv-track, .cv-stack):not([data-motion])) {
+    height: auto;
+  }
   .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="slider"], [data-type="swatches"]) {
     align-self: center;
     max-width: 100%;
@@ -509,6 +703,13 @@ body:has(.cv-modal[open]) {
   }
   .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="track"], [data-type="stack"]) {
     height: 320px;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item > :is(.cv-track, .cv-stack):not([data-motion]) {
+    container-type: inline-size;
+    height: auto;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item:has(> :is(.cv-track, .cv-stack):not([data-motion])) {
+    height: auto;
   }
   .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="slider"], [data-type="swatches"]) {
     align-self: center;
@@ -598,4 +799,16 @@ body:has(.cv-modal[open]) {
   font-size: 18px;
   line-height: 1.4;
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @container (width < 1em) {
+    .cv-shape > .cv-item:has(> :is(.cv-track, .cv-stack)) {
+      height: auto;
+    }
+    .cv-shape > .cv-item > :is(.cv-track, .cv-stack) {
+      container-type: inline-size;
+      height: auto;
+    }
+  }
 }

@@ -24,12 +24,14 @@ const hashes = inlineScriptHashes(readFileSync(path.join(client, "index.html"), 
 
 const csp = policy({
   "default-src": ["'self'"],
-  "script-src": ["'self'", ...hashes],
+  // 'wasm-unsafe-eval' lets the board's meshopt decoder compile; it does not allow eval().
+  "script-src": ["'self'", ...hashes, "'wasm-unsafe-eval'"],
   // Radix dialogs lock page scroll with an injected <style> element (react-remove-scroll), and a
   // static site has no nonce to give it. Scripts stay strict; inline styles cannot run code.
   "style-src": ["'self'", "'unsafe-inline'"],
   // Supabase for data, sign-in and uploads; the preview's origin for the model files it reads.
-  "connect-src": ["'self'", ...(supabase ? [supabase] : []), preview],
+  // blob: is how three.js reads a model just dropped, and the textures inside one.
+  "connect-src": ["'self'", "blob:", ...(supabase ? [supabase] : []), preview],
   // Media thumbnails come from the site (/uploads, /assets) or from Supabase storage.
   "img-src": ["'self'", "data:", "blob:", preview, ...(supabase ? [supabase] : [])],
   // A video in the media library plays from the site (/uploads, /assets) or from Supabase storage.

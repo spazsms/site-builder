@@ -3,6 +3,7 @@ import { GRID, shapeSizes, snap, type SizeTemplate } from "@site-builder/canvas"
 import type { Shape } from "@site-builder/schema";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MediaLibrary } from "../components/media-library";
+import { addAsset, newAssetId } from "../lib/assets";
 import { SessionDialogs } from "../components/session-dialogs";
 import { useEditor } from "../lib/editor-store";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
@@ -28,6 +29,7 @@ import {
   addModal,
   defaultName,
   editPage,
+  frameOf,
   freePath,
   itemName,
   newCanvasPageId,
@@ -64,8 +66,11 @@ import {
 import { isShapeTool, type Tool } from "./tools";
 import { useCanvasKeys } from "./use-canvas-keys";
 import { useFileDrop } from "./use-file-drop";
+import { useStill } from "./use-still";
 import { fitView, stepZoom, toPage, type View } from "./view";
 import { ZoomPanel } from "./zoom-panel";
+
+type ObjectItem = Extract<Item, { type: "object" }>;
 
 /** Before the workspace has a size to fit the page to. */
 const UNFITTED: View = { x: 0, y: 0, z: 1 };
@@ -131,7 +136,12 @@ export default function CanvasEditor({
     itemId: string;
     kind: "modal" | "page";
   } | null>(null);
-  const [choosing, setChoosing] = useState<{ shapeId: string; item: Item } | null>(null);
+  const [choosing, setChoosing] = useState<{
+    shapeId: string;
+    item: Item;
+    /** Set when it is a panel's picture that is being chosen. */
+    panelId?: string;
+  } | null>(null);
 
   // Until the person moves or zooms, the page is the fitted one; the zoom button fits it again.
   const fitted = useMemo(
@@ -216,6 +226,30 @@ export default function CanvasEditor({
     onPlaced: placed,
     onFail: setNotice,
   });
+  const takeStill = useStill();
+  /** A model chosen for an object gets its still picture, joined to the same undo step. */
+  const chooseModel = async (shapeId: string, item: ObjectItem, assetId: string) => {
+    const group = `place:${item.id}:${assetId}`;
+    changeItem(shapeId, { ...item, assetId, posterId: null }, group);
+    const url = doc.assets[assetId]?.url;
+    // The same address the board draws it from.
+    const still = url ? await takeStill(url) : undefined;
+    if (!still) return;
+    edit(
+      (draft) => {
+        // The item may have been moved on, or its file changed again, while the picture was taken.
+        const now = frameOf(draft, frameId)
+          ?.shapes.find((shape) => shape.id === shapeId)
+          ?.items.find((candidate) => candidate.id === item.id);
+        if (now?.type !== "object" || now.assetId !== assetId) return;
+        const posterId = newAssetId();
+        addAsset(draft, posterId, still);
+        now.posterId = posterId;
+      },
+      group,
+      "media",
+    );
+  };
   const remove = useCallback(
     (shape: Shape) => edit((draft) => removeShape(draft, frameId, shape.id)),
     [edit, frameId],
@@ -341,8 +375,10 @@ export default function CanvasEditor({
     context: actionContext,
     onChange: (item, group) => selected && changeItem(selected.id, item, group),
     onDelete: () => selected && selectedItem && deleteItem(selected.id, selectedItem.id),
-    onChoose: () =>
-      selected && selectedItem && setChoosing({ shapeId: selected.id, item: selectedItem }),
+    onChoose: (panelId) =>
+      selected &&
+      selectedItem &&
+      setChoosing({ shapeId: selected.id, item: selectedItem, panelId }),
     canMedia: can(role, "media"),
   };
 
@@ -578,11 +614,17 @@ export default function CanvasEditor({
         <MediaLibrary
           open
           onOpenChange={(open) => !open && setChoosing(null)}
-          kind={SLOT_KINDS[choosing.item.type]}
+          kind={choosing.panelId ? ["image", "gif"] : SLOT_KINDS[choosing.item.type]}
           selected={"assetId" in choosing.item ? (choosing.item.assetId ?? undefined) : undefined}
           onPick={(assetId) => {
-            const { shapeId, item } = choosing;
-            if (item.type === "object") changeItem(shapeId, { ...item, assetId });
+            const { shapeId, item, panelId } = choosing;
+            if (item.type === "track" || item.type === "stack") {
+              const panels = item.panels.map((panel) =>
+                panel.id === panelId ? { ...panel, assetId } : panel,
+              );
+              return changeItem(shapeId, { ...item, panels });
+            }
+            if (item.type === "object") void chooseModel(shapeId, item, assetId);
             else if ("assetId" in item) changeItem(shapeId, { ...item, assetId });
           }}
         />

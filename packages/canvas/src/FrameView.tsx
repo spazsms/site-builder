@@ -8,7 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import { itemAnchor, resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
+import { ObjectView, SliderView, SwatchesView, useStored } from "./ObjectView";
+import { PanelsView } from "./PanelsView";
 import { GifView, PdfView, useMedia, VideoView } from "./media";
+import { objectKeys } from "./values";
 import { desktopFrom, frameHeight, inkOn, narrowMode, readingOrder } from "./geometry";
 
 /** A custom property holds a number, as `--x: 24`: React leaves those without a unit. */
@@ -39,10 +42,35 @@ interface Context {
   frame: Frame;
   /** The title that is this page's `h1`; every other title is an `h2`. */
   h1: string | null;
+  modal: boolean;
 }
 
 /** What a shape that holds fields shares with them: the answers, the errors, how a send is going. */
 const FormContext = createContext<Omit<ReturnType<typeof useForm>, "setAnswer"> | null>(null);
+
+type Swatches = Extract<Item, { type: "swatches" }>;
+const swatchesIn = (items: Item[]) =>
+  items.filter((item): item is Swatches => item.type === "swatches");
+
+/** The swatches that colour an object, if the frame has any. */
+const swatchesFor = (frame: Frame, objectId: string) =>
+  swatchesIn(frame.shapes.flatMap((shape) => shape.items)).find(
+    (swatches) => swatches.objectId === objectId,
+  );
+
+function ObjectItemView({
+  item,
+  context,
+}: {
+  item: Extract<Item, { type: "object" }>;
+  context: Context;
+}) {
+  const swatches = swatchesFor(context.frame, item.id);
+  const chosen = useStored(objectKeys.swatch(item.id));
+  return (
+    <ObjectView item={item} first={context.modal} tint={swatches?.colors[chosen]?.hex ?? null} />
+  );
+}
 
 /** The fields of a shape, as the form hook knows them. A shape with any is a form. */
 const fieldsOf = (shape: Shape): FormField[] =>
@@ -248,6 +276,23 @@ function ItemView({
       {item.type === "field" && <FieldView item={item} />}
       {item.type === "video" && <VideoView item={item} />}
       {item.type === "pdf" && <PdfView item={item} />}
+      {item.type === "object" && <ObjectItemView item={item} context={context} />}
+      {item.type === "slider" && (
+        <SliderView
+          item={item}
+          mode={
+            context.frame.shapes
+              .flatMap((other) => other.items)
+              .some(
+                (other) => other.id === item.objectId && "mode" in other && other.mode === "parts",
+              )
+              ? "parts"
+              : "turn"
+          }
+        />
+      )}
+      {item.type === "swatches" && <SwatchesView item={item} />}
+      {(item.type === "track" || item.type === "stack") && <PanelsView item={item} />}
     </div>
   );
 }
@@ -321,7 +366,16 @@ function ShapeBox({
   form?: { onSubmit: (event: FormEvent) => void; sent: boolean };
   extra?: ReactNode;
 }) {
-  const fill = shape.fill === "match" ? "var(--cv-match)" : (shape.fill ?? undefined);
+  // A "match" fill takes a tint of the chosen colour: of this shape's swatches, else the frame's.
+  const swatches =
+    swatchesIn(shape.items)[0] ??
+    swatchesIn(context.frame.shapes.flatMap((other) => other.items))[0];
+  const chosen = useStored(objectKeys.swatch(swatches?.objectId ?? ""));
+  const color = swatches?.colors[chosen]?.hex;
+  const match = color
+    ? `color-mix(in srgb, ${color} 34%, var(--site-bg, #fff))`
+    : "var(--cv-match)";
+  const fill = shape.fill === "match" ? match : (shape.fill ?? undefined);
   const clip = (shape.type === "free" || shape.type === "sketch") && shape.points.length >= 3;
   const Tag = form ? "form" : "div";
   return (
@@ -393,7 +447,7 @@ export function FrameView({
    */
   modal?: boolean;
 }) {
-  const context: Context = { doc, frame, h1: modal ? null : firstTitle(frame) };
+  const context: Context = { doc, frame, h1: modal ? null : firstTitle(frame), modal };
   const shapes = readingOrder(frame.shapes);
   const view = (shape: Shape, floating: boolean) => (
     <ShapeView

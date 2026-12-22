@@ -6,6 +6,7 @@ import { chromium } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { canvasFixture } from "./canvas-fixture.ts";
 import { serve } from "./serve.ts";
 import { exportPublished, publishJsonFile, readTemplate, templateIds } from "./templates.ts";
 
@@ -35,20 +36,31 @@ if (!existsSync(chromePath)) {
 }
 
 const wanted = process.argv.slice(2);
-const ids = wanted.length > 0 ? wanted : templateIds();
+// The canvas page with every item on it, beside the starter templates.
+const CANVAS = "canvas-fixture";
+const ids = wanted.length > 0 ? wanted : [...templateIds(), CANVAS];
 let failed = false;
 for (const id of ids) {
   const dir = path.join(here, "results/lhci", id);
   const site = path.join(dir, "site");
   // Reports pile up in a folder otherwise, and an old one would count in the median.
   rmSync(dir, { recursive: true, force: true });
-  await publishJsonFile(id, path.join(dir, "data"));
+  const canvas = id === CANVAS;
+  if (canvas) {
+    await publishJsonFile(
+      "blank",
+      path.join(dir, "data"),
+      (doc) => ({ ...canvasFixture(), site: doc.site }) as unknown as typeof doc,
+    );
+  } else await publishJsonFile(id, path.join(dir, "data"));
   if (exportPublished("json-file", site, path.join(dir, "data")) !== 0) process.exit(1);
 
   const config = {
     ci: {
       collect: {
-        url: readTemplate(id).pages.map((page) => `http://127.0.0.1:${PORT}${page.path}`),
+        url: (canvas ? [{ path: "/" }] : readTemplate(id).pages).map(
+          (page) => `http://127.0.0.1:${PORT}${page.path}`,
+        ),
         numberOfRuns: 5,
         chromePath,
         settings: {
@@ -57,7 +69,16 @@ for (const id of ids) {
             "--no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader",
         },
       },
-      assert: { assertions },
+      assert: {
+        // The fixture puts a 3D object on the first screen, which software WebGL draws on the
+        // main thread: only its layout and accessibility are held to the floors.
+        assertions: canvas
+          ? {
+              "cumulative-layout-shift": assertions["cumulative-layout-shift"],
+              "categories:accessibility": assertions["categories:accessibility"],
+            }
+          : assertions,
+      },
       upload: { target: "filesystem", outputDir: path.join(dir, "reports") },
     },
   };
