@@ -7,6 +7,8 @@ import { frameOf } from "./frames";
 
 type FileItem = Extract<Item, { assetId: string | null }>;
 
+type Upload = Pick<Asset, "kind" | "url" | "bytes" | "originalBytes">;
+
 /** Which item shows which kind of file. */
 export const ITEM_FOR_KIND: Partial<Record<Asset["kind"], ItemKind>> = {
   image: "image",
@@ -28,9 +30,11 @@ const LOOSE_AREA = { w: 336, h: 312 };
 export function placeUpload(
   doc: SiteDocument,
   pageId: string,
-  upload: Pick<Asset, "kind" | "url" | "bytes" | "originalBytes">,
+  upload: Upload,
   at: Point,
   snapOn: boolean,
+  /** The still picture of a model, taken before it is placed, so both are one step. */
+  still?: Upload,
 ): { shapeId: string; itemId: string } | null {
   const type = ITEM_FOR_KIND[upload.kind];
   const frame = frameOf(doc, pageId);
@@ -42,14 +46,27 @@ export function placeUpload(
     bytes: upload.bytes,
     originalBytes: upload.originalBytes,
   });
+  let posterId: string | null = null;
+  if (still && type === "object") {
+    posterId = newAssetId();
+    addAsset(doc, posterId, {
+      kind: still.kind,
+      url: still.url,
+      bytes: still.bytes,
+      originalBytes: still.originalBytes,
+    });
+  }
+  const file = posterId ? { assetId, posterId } : { assetId };
   const target = shapeAt(frame, at);
   const slot = target ? itemAt(target, at) : null;
   if (target && slot && "assetId" in slot && SLOT_KINDS[slot.type]?.includes(upload.kind)) {
-    putItem(doc, pageId, target.id, { ...slot, assetId });
+    // The picture of the model that was there before does not stay.
+    const emptied = slot.type === "object" ? { ...slot, posterId: null } : slot;
+    putItem(doc, pageId, target.id, { ...emptied, ...file });
     return { shapeId: target.id, itemId: slot.id };
   }
   if (target) {
-    const item = { ...newItem(type, target, at, snapOn), assetId } as FileItem;
+    const item = { ...newItem(type, target, at, snapOn), ...file } as FileItem;
     addItem(doc, pageId, target.id, item);
     return { shapeId: target.id, itemId: item.id };
   }
@@ -65,7 +82,7 @@ export function placeUpload(
     points: [],
     items: [],
   } satisfies Shape;
-  const item = { ...newItem(type, area, at, snapOn), assetId } as FileItem;
+  const item = { ...newItem(type, area, at, snapOn), ...file } as FileItem;
   const loose = looseShape(frame, item, pageBox(area, item));
   frame.shapes.push(loose);
   return { shapeId: loose.id, itemId: item.id };

@@ -5,7 +5,9 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./item": "./src/ItemScene.tsx",
+    "./still": "./src/renderStill.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

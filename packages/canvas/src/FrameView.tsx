@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { itemAnchor, resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
+import { ObjectView, SliderView } from "./ObjectView";
 import { GifView, PdfView, useMedia, VideoView } from "./media";
 import { desktopFrom, frameHeight, inkOn, narrowMode, readingOrder } from "./geometry";
 
@@ -39,6 +40,7 @@ interface Context {
   frame: Frame;
   /** The title that is this page's `h1`; every other title is an `h2`. */
   h1: string | null;
+  modal: boolean;
 }
 
 /** What a shape that holds fields shares with them: the answers, the errors, how a send is going. */
@@ -248,6 +250,8 @@ function ItemView({
       {item.type === "field" && <FieldView item={item} />}
       {item.type === "video" && <VideoView item={item} />}
       {item.type === "pdf" && <PdfView item={item} />}
+      {item.type === "object" && <ObjectView item={item} first={context.modal} />}
+      {item.type === "slider" && <SliderView item={item} />}
     </div>
   );
 }
@@ -393,7 +397,7 @@ export function FrameView({
    */
   modal?: boolean;
 }) {
-  const context: Context = { doc, frame, h1: modal ? null : firstTitle(frame) };
+  const context: Context = { doc, frame, h1: modal ? null : firstTitle(frame), modal };
   const shapes = readingOrder(frame.shapes);
   const view = (shape: Shape, floating: boolean) => (
     <ShapeView

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { test } from "./site.ts";
 import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
@@ -555,4 +555,46 @@ test("places a size template where it is clicked, and changes a shape's size fro
   await page.getByRole("button", { name: /Banner/ }).click();
   await saved(page);
   expect(await shapesOf(request)).toMatchObject([{ x: 24, y: 456, w: 912, h: 144 }]);
+});
+
+test("drops a model on the page: it draws at its own size, with a still picture, in one step", async ({
+  page,
+  request,
+}) => {
+  const model = readFileSync(
+    path.resolve(import.meta.dirname, "../apps/site/public/assets/kestrel.glb"),
+    "base64",
+  );
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  const place = at(480, 300);
+  const dataTransfer = await page.evaluateHandle((base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], "drone.glb", { type: "model/gltf-binary" }));
+    return transfer;
+  }, model);
+  const uploaded: string[] = [];
+  try {
+    await ground(page).dispatchEvent("drop", { dataTransfer, clientX: place.x, clientY: place.y });
+    const canvas = page.getByTestId("page").locator(".cv-object canvas");
+    await expect(canvas).toBeVisible({ timeout: 30_000 });
+    await saved(page);
+    const draft = (await readDraft(request)) as Saved;
+    const item = draft.pages[0]!.canvas.shapes[0]!.items as Record<string, string>[];
+    const { assetId, posterId } = item[0]!;
+    expect(draft.assets[assetId!]).toMatchObject({ kind: "model" });
+    expect(draft.assets[posterId!]).toMatchObject({ kind: "image" });
+    uploaded.push(draft.assets[assetId!]!.url, draft.assets[posterId!]!.url);
+    // Drawn at the item's size in page px, whatever the editor's zoom.
+    expect(await canvas.evaluate((element: HTMLCanvasElement) => element.clientWidth)).toBe(240);
+    await page.screenshot({ path: `${SHOTS}/canvas-object.png` });
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await saved(page);
+    expect(await shapesOf(request)).toEqual([]);
+  } finally {
+    for (const url of uploaded.filter((each) => each.startsWith("/uploads/")))
+      rmSync(path.join(UPLOADS, path.basename(url)), { force: true });
+  }
 });
