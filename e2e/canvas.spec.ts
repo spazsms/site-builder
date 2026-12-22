@@ -260,3 +260,55 @@ test.describe("GIF, video and PDF", () => {
     });
   });
 });
+
+test.describe("gallery and card stack", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  const gallery = (page: import("@playwright/test").Page) =>
+    page.getByRole("region", { name: "Gallery, scrolls sideways" });
+  const cards = (page: import("@playwright/test").Page) =>
+    page.getByRole("region", { name: "Cards that stack as you scroll" });
+
+  test("every panel and card can be reached with the keyboard", async ({ page }) => {
+    await page.goto("/");
+    await gallery(page).focus();
+    for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("heading", { name: "Beach" })).toBeInViewport({ ratio: 1 });
+
+    await cards(page).focus();
+    await page.keyboard.press("End");
+    await expect(page.getByRole("heading", { name: "Pair it" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("the gallery scrolls with the wheel and with a drag", async ({ page }) => {
+    await page.goto("/");
+    await gallery(page).scrollIntoViewIfNeeded();
+    const left = () => gallery(page).evaluate((element) => element.scrollLeft);
+    const box = (await gallery(page).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(left).toBeGreaterThan(0);
+
+    const from = await left();
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 200, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(left).toBeGreaterThan(from);
+  });
+
+  test("with reduced motion both are plain lists, and all text shows", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    for (const region of [gallery(page), cards(page)]) {
+      const hidden = await region.evaluate(
+        (element) => element.scrollHeight - element.clientHeight,
+      );
+      expect(hidden).toBeLessThanOrEqual(1);
+      const stuck = await region
+        .locator(".cv-panel")
+        .evaluateAll((panels) => panels.filter((p) => getComputedStyle(p).position === "sticky"));
+      expect(stuck).toHaveLength(0);
+    }
+  });
+});

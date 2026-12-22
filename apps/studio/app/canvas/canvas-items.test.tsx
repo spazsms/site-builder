@@ -370,3 +370,51 @@ describe("dropping a file", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 });
+
+describe("the panels of a gallery", () => {
+  const panel = (id: string, heading: string) => ({
+    id,
+    heading,
+    text: "",
+    assetId: null,
+    bg: "#10131c",
+    fg: "#ffffff",
+  });
+  const panels = () => {
+    const item = holder("a").items[0]!;
+    return item.type === "track" ? item.panels.map((each) => each.heading) : [];
+  };
+
+  it("are edited, added, reordered and removed from the item's bar", () => {
+    open();
+    act(() =>
+      store().edit((doc) => {
+        doc.pages[0]!.canvas!.shapes[0]!.items = [
+          {
+            id: "pic",
+            type: "track",
+            x: 24,
+            y: 24,
+            w: 120,
+            h: 80,
+            panels: [panel("one", "Kitchen"), panel("two", "Bike")],
+          },
+        ];
+      }),
+    );
+    pickPicture();
+    const bar = screen.getByRole("toolbar", { name: "Gallery, item tools" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Panels" }));
+
+    fireEvent.change(screen.getAllByLabelText("Heading")[0]!, { target: { value: "Desk" } });
+    expect(panels()).toEqual(["Desk", "Bike"]);
+    fireEvent.click(screen.getByRole("button", { name: "Add a panel" }));
+    expect(panels()).toEqual(["Desk", "Bike", "Panel 3"]);
+    fireEvent.click(screen.getByRole("button", { name: "Move Panel 3 up" }));
+    expect(panels()).toEqual(["Desk", "Panel 3", "Bike"]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Panel 1" }));
+    expect(panels()).toEqual(["Panel 3", "Bike"]);
+    act(() => store().undo());
+    expect(panels()).toEqual(["Desk", "Panel 3", "Bike"]);
+  });
+});

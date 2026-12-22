@@ -136,7 +136,12 @@ export default function CanvasEditor({
     itemId: string;
     kind: "modal" | "page";
   } | null>(null);
-  const [choosing, setChoosing] = useState<{ shapeId: string; item: Item } | null>(null);
+  const [choosing, setChoosing] = useState<{
+    shapeId: string;
+    item: Item;
+    /** Set when it is a panel's picture that is being chosen. */
+    panelId?: string;
+  } | null>(null);
 
   // Until the person moves or zooms, the page is the fitted one; the zoom button fits it again.
   const fitted = useMemo(
@@ -370,8 +375,10 @@ export default function CanvasEditor({
     context: actionContext,
     onChange: (item, group) => selected && changeItem(selected.id, item, group),
     onDelete: () => selected && selectedItem && deleteItem(selected.id, selectedItem.id),
-    onChoose: () =>
-      selected && selectedItem && setChoosing({ shapeId: selected.id, item: selectedItem }),
+    onChoose: (panelId) =>
+      selected &&
+      selectedItem &&
+      setChoosing({ shapeId: selected.id, item: selectedItem, panelId }),
     canMedia: can(role, "media"),
   };
 
@@ -607,10 +614,16 @@ export default function CanvasEditor({
         <MediaLibrary
           open
           onOpenChange={(open) => !open && setChoosing(null)}
-          kind={SLOT_KINDS[choosing.item.type]}
+          kind={choosing.panelId ? ["image", "gif"] : SLOT_KINDS[choosing.item.type]}
           selected={"assetId" in choosing.item ? (choosing.item.assetId ?? undefined) : undefined}
           onPick={(assetId) => {
-            const { shapeId, item } = choosing;
+            const { shapeId, item, panelId } = choosing;
+            if (item.type === "track" || item.type === "stack") {
+              const panels = item.panels.map((panel) =>
+                panel.id === panelId ? { ...panel, assetId } : panel,
+              );
+              return changeItem(shapeId, { ...item, panels });
+            }
             if (item.type === "object") void chooseModel(shapeId, item, assetId);
             else if ("assetId" in item) changeItem(shapeId, { ...item, assetId });
           }}

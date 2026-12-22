@@ -9,6 +9,7 @@ import {
 } from "react";
 import { itemAnchor, resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
 import { ObjectView, SliderView, SwatchesView, useStored } from "./ObjectView";
+import { PanelsView } from "./PanelsView";
 import { GifView, PdfView, useMedia, VideoView } from "./media";
 import { objectKeys } from "./values";
 import { desktopFrom, frameHeight, inkOn, narrowMode, readingOrder } from "./geometry";
@@ -291,6 +292,7 @@ function ItemView({
         />
       )}
       {item.type === "swatches" && <SwatchesView item={item} />}
+      {(item.type === "track" || item.type === "stack") && <PanelsView item={item} />}
     </div>
   );
 }

@@ -57,6 +57,10 @@ export function itemLabel(item: Item): string {
     case "pdf":
     case "object":
       return item.label.trim() || ITEM_KINDS.find((kind) => kind.type === item.type)!.label;
+    case "track":
+      return "Gallery";
+    case "stack":
+      return "Card stack";
     default:
       return item.type;
   }

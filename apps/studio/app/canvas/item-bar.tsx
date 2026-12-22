@@ -10,6 +10,7 @@ import { BarButton, Divider, ITEM_ICON } from "./bar-button";
 import { contrastMessage, lowContrast, textColour } from "./contrast";
 import { ITEM_KINDS, itemLabel, SLOT_KINDS, type ItemKind } from "./items";
 import { TextControls } from "./text-controls";
+import { PanelsPopover } from "./panels-popover";
 import { ActionPanel, isClickable, type ActionContext } from "./action-panel";
 
 /** Said once the model of a taken-apart object turns out to be in one piece. */
@@ -28,8 +29,8 @@ export interface ItemActions {
   /** `group` joins the keystrokes of one field into one undo step. */
   onChange: (item: Item, group?: string) => void;
   onDelete: () => void;
-  /** Opens the media library to choose the file for this item. */
-  onChoose: () => void;
+  /** Opens the media library to choose the file for this item, or for one of its panels. */
+  onChoose: (panelId?: string) => void;
   /** False for a role that may not add or change files. */
   canMedia: boolean;
   /** The places an item can lead to, and how to open the Connect dialog. */
@@ -160,7 +161,7 @@ export function ItemBar({
         {slot && "assetId" in item && (
           <BarButton
             disabled={!actions.canMedia}
-            onClick={actions.onChoose}
+            onClick={() => actions.onChoose()}
             title={item.assetId ? "Replace the file" : "Choose a file from the library"}
           >
             <Upload className="size-[18px]" />
@@ -180,6 +181,14 @@ export function ItemBar({
           <LabelField
             item={item}
             onChange={(label) => actions.onChange({ ...item, label }, `${group}:label`)}
+          />
+        )}
+        {(item.type === "track" || item.type === "stack") && (
+          <PanelsPopover
+            item={item}
+            onChange={actions.onChange}
+            onChoose={actions.onChoose}
+            canMedia={actions.canMedia}
           />
         )}
         {isClickable(item) && (
