@@ -56,6 +56,14 @@ describe("pan and fit", () => {
     expect(fitted.y).toBe(112);
   });
 
+  it("fits a modal in height as well, and no larger than 100%", () => {
+    const screen = { w: 1440, h: 900 };
+    expect(fitView(screen, 480, { h: 336, max: 1 }).z).toBe(1);
+    expect(fitView(screen, 480, { h: 1200, max: 1 }).z).toBeCloseTo(0.5, 9);
+    // The same width without a height limit would be fitted much larger.
+    expect(fitView(screen, 480).z).toBeCloseTo(1.6, 9);
+  });
+
   it("never fits outside the zoom range", () => {
     expect(fitView({ w: 300, h: 600 }, 960).z).toBe(MIN_ZOOM);
     expect(fitView({ w: 9000, h: 900 }, 960).z).toBe(MAX_ZOOM);

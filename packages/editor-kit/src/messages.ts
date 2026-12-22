@@ -25,6 +25,8 @@ export const HostMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("capture"), sectionId }),
   /** Ask for a picture of a scene section as it is drawn now; the preview answers with `poster`. */
   z.object({ type: z.literal("capturePoster"), sectionId }),
+  /** Play mode: a click follows its link, opens its modal and sends nothing to the studio, instead of selecting. */
+  z.object({ type: z.literal("play"), on: z.boolean() }),
 ]);
 
 const coordinate = z.number().min(-100).max(100);

@@ -13,7 +13,7 @@ export type {
   ShapeRef,
   SiteDiff,
 } from "./diff";
-export { isOnFrame, liveSite } from "./live-site";
+export { isEmptyMedia, isOnFrame, liveSite } from "./live-site";
 export { migrate, MIGRATIONS } from "./migrations";
 
 /** JSON Schema of the site document, for the OpenAPI contract and non-JS backends. */

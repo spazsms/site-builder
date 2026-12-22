@@ -1,5 +1,6 @@
 import { GRID, moveShape, MIN_SIZE, resizeShape, snap } from "@site-builder/canvas";
 import type { Frame, Shape, SiteDocument } from "@site-builder/schema";
+import { frameOf } from "./frames";
 
 export interface Point {
   x: number;
@@ -40,6 +41,29 @@ export function drawnShape(type: DrawnType, from: Point, to: Point, snapOn: bool
   let h = Math.max(MIN_SIZE, Math.abs(dy));
   if (type === "sphere") w = h = Math.max(w, h);
   return { x: dx < 0 ? x0 - w : x0, y: dy < 0 ? y0 - h : y0, w, h };
+}
+
+/**
+ * Where a size template lands when it is placed at `p`: centred on the pointer, and when the pointer
+ * is over the page kept inside its 24 px margins (a modal also inside its height), on the grid.
+ */
+export function templateBox(
+  frame: { w: number; h: number },
+  modal: boolean,
+  p: Point,
+  size: { w: number; h: number },
+  snapOn: boolean,
+): Box {
+  let x = snap(p.x - size.w / 2, snapOn);
+  let y = snap(p.y - size.h / 2, snapOn);
+  const height = modal ? frame.h : Infinity;
+  if (p.x >= 0 && p.x <= frame.w && p.y >= 0 && p.y <= height) {
+    const clamp = (n: number, min: number, max: number) =>
+      Math.max(min, Math.min(Math.max(min, max), n));
+    x = Math.floor(clamp(x, GRID, frame.w - GRID - size.w) / GRID) * GRID;
+    y = Math.floor(clamp(y, GRID, height - size.h) / GRID) * GRID;
+  }
+  return { x, y, w: size.w, h: size.h };
 }
 
 /** The default outline of a free form: a rounded, slightly uneven loop (the design's). */
@@ -197,9 +221,6 @@ export function newShape(
     items: [],
   };
 }
-
-const frameOf = (doc: SiteDocument, pageId: string) =>
-  doc.pages.find((page) => page.id === pageId)?.canvas;
 
 /** Edit for `useEditor().edit`: puts a shape on top of the page. */
 export function addShape(doc: SiteDocument, pageId: string, shape: Shape) {

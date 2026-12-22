@@ -33,12 +33,42 @@ function scrollToProgress(sectionId: string, progress: number) {
   window.scrollTo({ top: window.scrollY + top + progress * span, behavior: "instant" });
 }
 
+/**
+ * In play mode a link goes where it will on the site: a page of the document is drawn here, an
+ * address on the same page scrolls, and anything else opens in a new tab, because leaving this
+ * frame would end the preview.
+ */
+function followLink(event: MouseEvent, doc: SiteDocument | null, show: (pageId: string) => void) {
+  const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+  if (!link || event.defaultPrevented) return;
+  const href = link.getAttribute("href") ?? "";
+  if (href.startsWith("#")) return;
+  event.preventDefault();
+  const target = new URL(href, window.location.href);
+  const page =
+    target.origin === window.location.origin
+      ? doc?.pages.find((candidate) => candidate.path === target.pathname)
+      : undefined;
+  if (page) {
+    show(page.id);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  } else if (["http:", "https:", "mailto:", "tel:"].includes(target.protocol)) {
+    window.open(target.href, "_blank", "noopener,noreferrer");
+  }
+}
+
 export default function PreviewPage() {
   const [doc, setDoc] = useState<SiteDocument | null>(null);
   const [pageId, setPageId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [flags, setFlags] = useState({ reducedMotion: false, noWebgl: false });
+  // Play mode: the page behaves as it will once published, so a click is the visitor's, not a selection.
+  const [play, setPlay] = useState(false);
   const bridge = useRef<Bridge<PreviewMessage> | null>(null);
+  const latest = useRef({ doc, play });
+  useEffect(() => {
+    latest.current = { doc, play };
+  });
 
   useEffect(() => {
     const host = connectPreview({
@@ -67,12 +97,16 @@ export default function PreviewPage() {
           );
         } else if (message.type === "flags") {
           setFlags({ reducedMotion: message.reducedMotion, noWebgl: message.noWebgl });
-        }
+        } else if (message.type === "play") setPlay(message.on);
       },
     });
     bridge.current = host;
     // The studio owns the selection: a click only asks, and the answer comes back as `select`.
     const onClick = (event: MouseEvent) => {
+      if (latest.current.play) {
+        followLink(event, latest.current.doc, setPageId);
+        return;
+      }
       event.preventDefault();
       // Orbit mode's layer takes the pointer; the click that ends a drag is not a selection.
       if ((event.target as Element).closest("[data-orbit-overlay]")) return;
@@ -127,7 +161,7 @@ export default function PreviewPage() {
         <SiteRenderer doc={doc} page={page} registry={registry} flags={flags} />
       )}
       <SelectionOverlay
-        sectionId={selected}
+        sectionId={play ? null : selected}
         label={(type && blockLabels[type]) || type || ""}
         version={doc}
       />

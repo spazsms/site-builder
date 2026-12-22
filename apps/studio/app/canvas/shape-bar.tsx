@@ -1,8 +1,10 @@
 import type { Shape, SiteDocument } from "@site-builder/schema";
+import type { SizeTemplate } from "@site-builder/canvas";
 import { Magnet, Pin, PinOff, Trash2 } from "lucide-react";
 import { BarButton, Divider, ITEM_ICON } from "./bar-button";
 import { FillPopover } from "./fill-popover";
 import { ITEM_KINDS, type ItemKind } from "./items";
+import { SizePopover } from "./size-popover";
 
 /**
  * The toolbar over the selected shape: put something in it (text, a button, a picture or a file),
@@ -19,6 +21,7 @@ export function ShapeBar({
   onPin,
   onDelete,
   onAdd,
+  size,
   style,
 }: {
   name: string;
@@ -31,6 +34,12 @@ export function ShapeBar({
   onPin: () => void;
   onDelete: () => void;
   onAdd: (kind: ItemKind) => void;
+  /** The size templates that fit, and the size now; absent for a shape that has none (a loose one). */
+  size?: {
+    list: readonly SizeTemplate[];
+    now: { w: number; h: number };
+    onPick: (s: SizeTemplate) => void;
+  };
   style: React.CSSProperties;
 }) {
   return (
@@ -49,6 +58,7 @@ export function ShapeBar({
           </BarButton>
         );
       })}
+      {size && <SizePopover list={size.list} now={size.now} onPick={size.onPick} />}
       <FillPopover fill={fill} theme={theme} onFill={onFill} />
       <Divider />
       <BarButton

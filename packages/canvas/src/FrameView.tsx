@@ -1,5 +1,12 @@
+import { maxLengthOf, useForm, type FormField } from "@site-builder/renderer";
 import type { Frame, Item, Shape, SiteDocument } from "@site-builder/schema";
-import type { CSSProperties, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { itemAnchor, resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
 import { GifView, PdfView, useMedia, VideoView } from "./media";
 import { desktopFrom, frameHeight, inkOn, narrowMode, readingOrder } from "./geometry";
@@ -33,6 +40,20 @@ interface Context {
   /** The title that is this page's `h1`; every other title is an `h2`. */
   h1: string | null;
 }
+
+/** What a shape that holds fields shares with them: the answers, the errors, how a send is going. */
+const FormContext = createContext<Omit<ReturnType<typeof useForm>, "setAnswer"> | null>(null);
+
+/** The fields of a shape, as the form hook knows them. A shape with any is a form. */
+const fieldsOf = (shape: Shape): FormField[] =>
+  shape.items.flatMap((item) =>
+    item.type === "field"
+      ? [{ name: item.name, label: item.label, type: item.input, required: item.required }]
+      : [],
+  );
+
+/** Said when a form is sent: the canvas has no field for the words, so this is the one text. */
+export const FORM_SENT = "Thanks, your message was sent.";
 
 /** Wraps `children` in the link or button the action asks for; a plain element when it asks for none. */
 function Linked({
@@ -86,6 +107,7 @@ function ButtonView({
   context: Context;
   action: ResolvedAction;
 }) {
+  const form = useContext(FormContext);
   const filled = item.look === "filled";
   const base = item.bg ?? context.doc.theme.colors.accent;
   const style = vars({
@@ -107,7 +129,9 @@ function ButtonView({
     return (
       <button
         {...props}
-        type="button"
+        // A form button is the submit button of the shape's form, so Enter in a field sends too.
+        type={action.action === "form" ? "submit" : "button"}
+        disabled={action.action === "form" && form?.phase === "sending"}
         data-action={action.action}
         data-target={action.target ?? undefined}
       >
@@ -120,6 +144,42 @@ function ButtonView({
     <button {...props} type="button" disabled>
       {item.label}
     </button>
+  );
+}
+
+function FieldView({ item }: { item: Extract<Item, { type: "field" }> }) {
+  const form = useContext(FormContext);
+  if (!form) return null;
+  const id = form.inputId(item.name);
+  const error = form.errors[item.name];
+  return (
+    <div className="cv-field">
+      <label htmlFor={id}>
+        {item.label}
+        {item.required && (
+          <span aria-hidden="true" className="cv-required">
+            {" *"}
+          </span>
+        )}
+      </label>
+      <input
+        id={id}
+        name={item.name}
+        type={item.input}
+        autoComplete={item.input === "email" ? "email" : undefined}
+        required={item.required}
+        maxLength={maxLengthOf({ ...item, type: item.input })}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        value={form.value(item.name)}
+        onChange={(event) => form.setValue(item.name, event.target.value)}
+      />
+      {error && (
+        <p id={`${id}-error`} className="cv-field-error">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -185,30 +245,96 @@ function ItemView({
           )}
         />
       )}
+      {item.type === "field" && <FieldView item={item} />}
       {item.type === "video" && <VideoView item={item} />}
       {item.type === "pdf" && <PdfView item={item} />}
     </div>
   );
 }
 
-function ShapeView({
+function ShapeView(props: { shape: Shape; z: number; context: Context; floating: boolean }) {
+  return props.shape.items.some((item) => item.type === "field") ? (
+    <FormShapeView {...props} />
+  ) : (
+    <ShapeBox {...props} />
+  );
+}
+
+/** A shape with fields is one `<form>`: its button sends it, as the form `shape.id`. */
+function FormShapeView(props: { shape: Shape; z: number; context: Context; floating: boolean }) {
+  const { shape } = props;
+  // `setAnswer` is apart from the rest: the compiler takes whatever holds a `ref` for a ref.
+  const { setAnswer: answer, ...form } = useForm({
+    id: shape.id,
+    formId: shape.id,
+    fields: fieldsOf(shape),
+  });
+  return (
+    <FormContext value={form}>
+      <ShapeBox
+        {...props}
+        form={{ onSubmit: form.onSubmit, sent: form.phase === "sent" }}
+        extra={
+          <>
+            {/* The honeypot: out of sight and of the tab order, and hidden from screen readers. */}
+            <div aria-hidden="true" className="cv-honeypot">
+              <label>
+                Leave this empty
+                <input {...form.honeypot} />
+              </label>
+            </div>
+            {form.phase === "sent" && (
+              <p ref={answer} role="status" tabIndex={-1} className="cv-form-done">
+                {FORM_SENT}
+              </p>
+            )}
+            {form.notice && (
+              <p role="alert" className="cv-form-note" data-tone="error">
+                {form.notice}
+              </p>
+            )}
+            {form.preview && (
+              <p role="status" className="cv-form-note">
+                Preview only: the answers are checked, but nothing is sent.
+              </p>
+            )}
+          </>
+        }
+      />
+    </FormContext>
+  );
+}
+
+function ShapeBox({
   shape,
   z,
   context,
   floating,
+  form,
+  extra,
 }: {
   shape: Shape;
   z: number;
   context: Context;
   floating: boolean;
+  /** Set for a shape with fields, which is drawn as a `<form>`. */
+  form?: { onSubmit: (event: FormEvent) => void; sent: boolean };
+  extra?: ReactNode;
 }) {
   const fill = shape.fill === "match" ? "var(--cv-match)" : (shape.fill ?? undefined);
   const clip = (shape.type === "free" || shape.type === "sketch") && shape.points.length >= 3;
+  const Tag = form ? "form" : "div";
   return (
-    <div
+    <Tag
       id={shapeAnchor(shape.id)}
       className="cv-shape"
       data-type={shape.type}
+      data-sent={form?.sent || undefined}
+      {...(form && {
+        noValidate: true,
+        onSubmit: form.onSubmit,
+        "aria-label": shape.name || "Form",
+      })}
       // A floating shape is not in the column: it only scales (see canvas.css).
       data-float={floating || undefined}
       data-tablet={floating ? undefined : narrowMode(shape, 744)}
@@ -230,7 +356,8 @@ function ShapeView({
           context={context}
         />
       ))}
-    </div>
+      {extra}
+    </Tag>
   );
 }
 

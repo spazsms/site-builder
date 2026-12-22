@@ -19,6 +19,7 @@ export {
   type SubmitForm,
   type SubmitResult,
 } from "./forms";
+export { maxLengthOf, useForm, type FormField } from "./use-form";
 export * from "./motion";
 export {
   createRegistry,

@@ -1,10 +1,11 @@
-import type { Frame, Item, Page, SiteDocument } from "@site-builder/schema";
-import { snap } from "@site-builder/canvas";
+import type { Action, Frame, Item, Modal, Page, SiteDocument } from "@site-builder/schema";
+import { GRID, shapeSizes, snap, type SizeTemplate } from "@site-builder/canvas";
 import type { Shape } from "@site-builder/schema";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MediaLibrary } from "../components/media-library";
 import { SessionDialogs } from "../components/session-dialogs";
 import { useEditor } from "../lib/editor-store";
+import { PREVIEW_ORIGIN } from "../lib/preview-config";
 import { can } from "../lib/permissions";
 import type { EditorSession } from "../lib/use-editor-session";
 import { Board, type Device, type ItemDrop, type ShapeActions } from "./board";
@@ -21,15 +22,38 @@ import {
   SLOT_KINDS,
   type ItemKind,
 } from "./items";
+import { ConnectDialog } from "./connect-dialog";
+import {
+  addCanvasPage,
+  addModal,
+  defaultName,
+  editPage,
+  freePath,
+  itemName,
+  newCanvasPageId,
+  newModalId,
+  openedBy,
+  removeCanvasPage,
+  removeModal,
+  renameModal,
+  resizeFrame,
+} from "./frames";
+import { isClickable, type ActionContext, type Clickable } from "./action-panel";
+import { NewPageDialog, type NewPage } from "./new-page-dialog";
+import { PageSettingsDialog, type SettingsActions } from "./page-settings-dialog";
 import { PagesPanel, pageLabel } from "./pages-panel";
 import { SiteMenu, type MenuItem } from "./site-menu";
 import { useStudioTheme } from "./studio-theme";
+import { SizeStrip } from "./size-strip";
+import { ThemePanel } from "./theme-panel";
 import { Toolbar } from "./toolbar";
+import { CanvasPreview } from "./canvas-preview";
 import { TopControls } from "./top-controls";
 import {
   addShape,
   newShape,
   putShape,
+  templateBox,
   removeShape,
   reorderShape,
   setPinned,
@@ -55,20 +79,29 @@ export default function CanvasEditor({
   session,
   doc,
   page,
-  frame,
+  modal,
 }: {
   session: EditorSession;
   doc: SiteDocument;
+  /** The open page: the page behind the modal, when one is open. */
   page: Page;
-  frame: Frame;
+  /** The open modal, which is then what is edited. */
+  modal?: Modal;
 }) {
   const { role, canEdit, canUndo, canRedo, undo, redo } = session;
+  // The frame being edited, and the id that every edit of its shapes and items takes.
+  const frame: Frame = modal ? modal.frame : page.canvas!;
+  const frameId = modal ? modal.id : page.id;
   const [theme, flipTheme] = useStudioTheme();
   const [tool, setTool] = useState<Tool>("select");
-  const [device, setDevice] = useState<Device>("desktop");
+  const [chosenDevice, setDevice] = useState<Device>("desktop");
+  // A modal has one size: it is drawn and edited at its own width.
+  const device: Device = modal ? "desktop" : chosenDevice;
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [snapOn, setSnapOn] = useState(true);
+  // The size template chosen under a shape tool: the shape tool is armed with it.
+  const [templateName, setTemplateName] = useState<string | null>(null);
   // Why the last thing did nothing; clears itself.
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -78,6 +111,7 @@ export default function CanvasEditor({
   }, [notice]);
   const edit = useEditor((s) => s.edit);
   const selectPage = useEditor((s) => s.selectPage);
+  const selectModal = useEditor((s) => s.selectModal);
   const selectShape = useEditor((s) => s.selectShape);
   const selectItem = useEditor((s) => s.selectItem);
   const selectedId = useEditor((s) => s.selection.shapeId);
@@ -88,10 +122,22 @@ export default function CanvasEditor({
   // The text whose words are being edited in place. It ends when another item is picked.
   const [editing, setEditing] = useState<string | null>(null);
   if (editing !== null && editing !== selectedItemId) setEditing(null);
+  const [dialog, setDialog] = useState<"new" | "settings" | null>(null);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  // The item that the Connect dialog is choosing a modal or page for, by id so it is read fresh.
+  const [connecting, setConnecting] = useState<{
+    shapeId: string;
+    itemId: string;
+    kind: "modal" | "page";
+  } | null>(null);
   const [choosing, setChoosing] = useState<{ shapeId: string; item: Item } | null>(null);
 
   // Until the person moves or zooms, the page is the fitted one; the zoom button fits it again.
-  const fitted = useMemo(() => (size ? fitView(size, frame.w) : UNFITTED), [size, frame.w]);
+  const fitted = useMemo(
+    () => (size ? fitView(size, frame.w, modal ? { h: frame.h, max: 1 } : undefined) : UNFITTED),
+    [size, frame.w, frame.h, modal],
+  );
   const current = view ?? fitted;
   const onView = useCallback(
     (change: (view: View) => View) => setView((previous) => change(previous ?? fitted)),
@@ -105,19 +151,19 @@ export default function CanvasEditor({
       // A shape that was resized takes what is in it along.
       const before = frame.shapes.find((candidate) => candidate.id === shape.id);
       const next = before ? rescale(before, shape) : shape;
-      edit((draft) => putShape(draft, page.id, next), group);
+      edit((draft) => putShape(draft, frameId, next), group);
     },
-    [edit, frame.shapes, page.id],
+    [edit, frame.shapes, frameId],
   );
   const changeItem = useCallback(
     (shapeId: string, item: Item, group?: string) =>
-      edit((draft) => putItem(draft, page.id, shapeId, item), group),
-    [edit, page.id],
+      edit((draft) => putItem(draft, frameId, shapeId, item), group),
+    [edit, frameId],
   );
   const deleteItem = useCallback(
     (shapeId: string, itemId: string) =>
-      edit((draft) => removeItem(draft, page.id, shapeId, itemId)),
-    [edit, page.id],
+      edit((draft) => removeItem(draft, frameId, shapeId, itemId)),
+    [edit, frameId],
   );
   const dropItem = useCallback(
     (
@@ -128,11 +174,11 @@ export default function CanvasEditor({
     ) => {
       let landed: string | null = null;
       edit((draft) => {
-        landed = moveItemTo(draft, page.id, { shapeId, itemId }, to, box);
+        landed = moveItemTo(draft, frameId, { shapeId, itemId }, to, box);
       });
       if (landed) selectItem(landed, itemId);
     },
-    [edit, page.id, selectItem],
+    [edit, frameId, selectItem],
   );
   const editText = useCallback(
     (shapeId: string, itemId: string) => {
@@ -140,7 +186,7 @@ export default function CanvasEditor({
       selectItem(shapeId, itemId);
       setEditing(itemId);
     },
-    [canEdit, selectItem],
+    [canEdit, selectItem, setEditing],
   );
   const commitText = useCallback(
     (shapeId: string, item: Item, text: string) => {
@@ -165,32 +211,47 @@ export default function CanvasEditor({
     [selectItem],
   );
   const { drop: dropFiles } = useFileDrop({
-    pageId: page.id,
+    pageId: frameId,
     snapOn,
     onPlaced: placed,
     onFail: setNotice,
   });
   const remove = useCallback(
-    (shape: Shape) => edit((draft) => removeShape(draft, page.id, shape.id)),
-    [edit, page.id],
+    (shape: Shape) => edit((draft) => removeShape(draft, frameId, shape.id)),
+    [edit, frameId],
   );
   const draw = (type: DrawnType | "free", box: Box, points: [number, number][]) => {
     const added = newShape(frame, type, box, points);
-    edit((draft) => addShape(draft, page.id, added));
+    edit((draft) => addShape(draft, frameId, added));
     selectShape(added.id);
     setTool("select");
+    setTemplateName(null);
   };
   const choose = (next: Tool, keyboard: boolean) => {
     if (keyboard && isShapeTool(next) && canEdit) {
       // Enter or Space on a shape tool draws its default size in the middle of what is in view.
       if (device !== "desktop") return setNotice("Switch to the desktop size to draw");
-      const middle = toPage(current, { x: (size?.w ?? 0) / 2, y: (size?.h ?? 0) / 2 });
-      const box = defaultBox(next, middle, snapOn);
+      const box = defaultBox(next, middleOfView(), snapOn);
       return draw(next, box, next === "free" ? blob() : []);
     }
     if (isShapeTool(next) && device !== "desktop")
       return setNotice("Switch to the desktop size to draw");
     setTool(next);
+    setTemplateName(null);
+  };
+  const middleOfView = () => toPage(current, { x: (size?.w ?? 0) / 2, y: (size?.h ?? 0) / 2 });
+  // The templates of the shape tool that is on, and the one chosen: it is drawn at the pointer.
+  const templates =
+    canEdit && device === "desktop" && (activeTool === "rect" || activeTool === "sphere")
+      ? shapeSizes(frame, !!modal, activeTool)
+      : [];
+  const armed = templates.find((q) => q.name === templateName) ?? null;
+  const pickTemplate = (picked: SizeTemplate | null, keyboard: boolean) => {
+    if (picked && keyboard && (activeTool === "rect" || activeTool === "sphere")) {
+      // A key cannot click on the page: the shape goes to the middle of what is in view.
+      return draw(activeTool, templateBox(frame, !!modal, middleOfView(), picked, snapOn), []);
+    }
+    setTemplateName(picked && picked.name !== templateName ? picked.name : null);
   };
   useCanvasKeys({
     shape: selected,
@@ -210,7 +271,7 @@ export default function CanvasEditor({
     if (device !== "desktop") return setNotice("Switch to the desktop size to add");
     if (selected) {
       const item = newItem(kind, selected, undefined, snapOn);
-      edit((draft) => addItem(draft, page.id, selected.id, item));
+      edit((draft) => addItem(draft, frameId, selected.id, item));
       return selectItem(selected.id, item.id);
     }
     const middle = toPage(current, { x: (size?.w ?? 0) / 2, y: (size?.h ?? 0) / 2 });
@@ -224,27 +285,60 @@ export default function CanvasEditor({
     };
     const item = newItem(kind, area, middle, snapOn);
     const loose = looseShape(frame, item, pageBox(area, item));
-    edit((draft) => addShape(draft, page.id, loose));
+    edit((draft) => addShape(draft, frameId, loose));
     selectItem(loose.id, item.id);
   };
   const togglePin = useCallback(
     (id: string) => {
       const shape = frame.shapes.find((candidate) => candidate.id === id);
-      if (shape) edit((draft) => setPinned(draft, page.id, id, !shape.pinned));
+      if (shape) edit((draft) => setPinned(draft, frameId, id, !shape.pinned));
     },
-    [edit, frame.shapes, page.id],
+    [edit, frame.shapes, frameId],
   );
   const actions: ShapeActions = {
     snapOn,
     onSnap: () => setSnapOn((on) => !on),
     onPin: () =>
-      selected && edit((draft) => setPinned(draft, page.id, selected.id, !selected.pinned)),
+      selected && edit((draft) => setPinned(draft, frameId, selected.id, !selected.pinned)),
     onDelete: () => selected && remove(selected),
     onAdd: addTo,
     onFill: (fill, group) =>
       selected && change({ ...selected, fill }, group && `shape:${selected.id}:${group}`),
+    size:
+      selected &&
+      (selected.type === "rect" || selected.type === "sphere" || selected.type === "free")
+        ? {
+            list: shapeSizes(frame, !!modal, selected.type),
+            now: selected,
+            // The shape keeps its place unless it would stick out of the right margin.
+            onPick: (q) =>
+              change({
+                ...selected,
+                w: q.w,
+                h: q.h,
+                x: Math.max(0, Math.min(selected.x, snap(frame.w - GRID - q.w, true))),
+              }),
+          }
+        : undefined,
+  };
+  const connect = (kind: "modal" | "page") => {
+    if (selected && selectedItem && isClickable(selectedItem)) {
+      setConnecting({ shapeId: selected.id, itemId: selectedItem.id, kind });
+    }
+  };
+  const actionContext: ActionContext = {
+    doc,
+    frame,
+    inModal: !!modal,
+    openPageId: page.id,
+    onConnect: connect,
+    onGo: (action: Action) => {
+      if (action.type === "modal") selectModal(action.modalId);
+      else if (action.type === "page") selectPage(action.pageId);
+    },
   };
   const itemActions: ItemActions = {
+    context: actionContext,
     onChange: (item, group) => selected && changeItem(selected.id, item, group),
     onDelete: () => selected && selectedItem && deleteItem(selected.id, selectedItem.id),
     onChoose: () =>
@@ -252,6 +346,112 @@ export default function CanvasEditor({
     canMedia: can(role, "media"),
   };
 
+  const createPage = ({ kind, name, size }: NewPage) => {
+    const label = name || defaultName(doc, kind);
+    if (kind === "modal") {
+      const id = newModalId();
+      edit(
+        (draft) => addModal(draft, { id, name: label, size: size ?? undefined }),
+        undefined,
+        "structure",
+      );
+      selectModal(id);
+      setNotice(`${label} is ready. Connect a button or link to open it.`);
+    } else {
+      const id = newCanvasPageId();
+      const path = freePath(doc, label);
+      edit(
+        (draft) => addCanvasPage(draft, { id, name: label, path, size: size ?? undefined }),
+        undefined,
+        "structure",
+      );
+      selectPage(id);
+      setNotice(`${label} is ready`);
+    }
+    setDialog(null);
+  };
+  const settings: SettingsActions = {
+    rename: (name) =>
+      edit(
+        (draft) =>
+          modal ? renameModal(draft, modal.id, name) : editPage(draft, page.id, { name }),
+        `frame:${frameId}:name`,
+        "structure",
+      ),
+    setPath: (path) =>
+      edit((draft) => editPage(draft, page.id, { path }), `frame:${frameId}:path`, "structure"),
+    setDescription: (description) =>
+      edit(
+        (draft) => editPage(draft, page.id, { description }),
+        `frame:${frameId}:description`,
+        "structure",
+      ),
+    resize: (size) => {
+      const result = { off: 0 };
+      edit(
+        (draft) => void (result.off = resizeFrame(draft, frameId, size)),
+        undefined,
+        "structure",
+      );
+      if (result.off) {
+        setNotice(
+          result.off === 1
+            ? "1 shape is now off the page and stays a draft"
+            : `${result.off} shapes are now off the page and stay drafts`,
+        );
+      }
+    },
+    remove: () => {
+      const name = modal ? modal.name || "The modal" : pageLabel(page.path);
+      edit(
+        (draft) => (modal ? removeModal(draft, modal.id) : removeCanvasPage(draft, page.id)),
+        undefined,
+        "structure",
+      );
+      setDialog(null);
+      setNotice(`${name} is deleted`);
+    },
+  };
+  const connectedItem = connecting
+    ? frame.shapes
+        .find((candidate) => candidate.id === connecting.shapeId)
+        ?.items.find((candidate) => candidate.id === connecting.itemId)
+    : undefined;
+  const connectTo = (
+    clickable: Clickable,
+    kind: "modal" | "page",
+    targetId: string,
+  ): Clickable => ({
+    ...clickable,
+    action:
+      kind === "modal" ? { type: "modal", modalId: targetId } : { type: "page", pageId: targetId },
+  });
+  const pickTarget = (targetId: string) => {
+    if (connecting && connectedItem && isClickable(connectedItem)) {
+      changeItem(connecting.shapeId, connectTo(connectedItem, connecting.kind, targetId));
+    }
+    setConnecting(null);
+  };
+  /** Makes a modal or page, and connects the item to it, in one undo step. */
+  const createTarget = () => {
+    if (!connecting || !connectedItem || !isClickable(connectedItem)) return;
+    const { kind, shapeId } = connecting;
+    const id = kind === "modal" ? newModalId() : newCanvasPageId();
+    const label = defaultName(doc, kind);
+    edit(
+      (draft) => {
+        if (kind === "modal") addModal(draft, { id, name: label });
+        else addCanvasPage(draft, { id, name: label, path: freePath(draft, label) });
+        putItem(draft, frameId, shapeId, connectTo(connectedItem, kind, id));
+      },
+      undefined,
+      "structure",
+    );
+    setConnecting(null);
+    setNotice(
+      `${label} is connected. Choose ${kind === "modal" ? "Edit modal" : "Open page"} to design it.`,
+    );
+  };
   const items: MenuItem[] = [
     { label: "Media", onSelect: () => session.openDialog("media") },
     ...(can(role, "submissions")
@@ -270,7 +470,9 @@ export default function CanvasEditor({
       <h1 className="sr-only">Editor</h1>
       <Board
         doc={doc}
-        pageName={pageLabel(page.path)}
+        pageName={modal ? modal.name || "Untitled modal" : pageLabel(page.path)}
+        note={modal ? openedBy(doc, modal.id) : undefined}
+        modal={!!modal}
         frame={frame}
         view={current}
         ready={size !== null}
@@ -278,7 +480,8 @@ export default function CanvasEditor({
         onSize={setSize}
         tool={activeTool}
         device={device}
-        showHint={canEdit && frame.shapes.length === 0}
+        showHint={canEdit && frame.shapes.length === 0 && !isShapeTool(activeTool)}
+        armed={armed}
         canEdit={canEdit}
         selectedId={selectedId}
         selectedItemId={selectedItemId}
@@ -322,21 +525,54 @@ export default function CanvasEditor({
         onRedo={redo}
         theme={theme}
         onFlipTheme={flipTheme}
+        onTheme={() => setThemeOpen((open) => !open)}
+        themeOpen={themeOpen}
+        onPreview={() => setPreviewing(true)}
         onPublish={can(role, "publish") ? () => session.openDialog("publish") : undefined}
       />
+      <CanvasPreview
+        open={previewing}
+        onOpenChange={setPreviewing}
+        doc={doc}
+        pageId={page.id}
+        previewOrigin={PREVIEW_ORIGIN}
+      />
+      {themeOpen && (
+        <ThemePanel
+          theme={doc.theme}
+          canChange={can(role, "site")}
+          onChange={(next, group) =>
+            edit(
+              (draft) => {
+                draft.theme = next;
+              },
+              group,
+              "site",
+            )
+          }
+        />
+      )}
       <PagesPanel
         doc={doc}
         pageId={page.id}
+        modalId={modal?.id ?? null}
         frame={frame}
         selectedId={selectedId}
         selectedItemId={selectedItemId}
         readOnly={!canEdit}
+        canStructure={session.canStructure}
         onSelectPage={selectPage}
+        onSelectModal={selectModal}
+        onAddPage={() => setDialog("new")}
+        onSettings={() => setDialog("settings")}
         onSelectShape={selectShape}
         onSelectItem={pickItem}
         onTogglePin={togglePin}
-        onReorder={(from, to) => edit((draft) => reorderShape(draft, page.id, from, to))}
+        onReorder={(from, to) => edit((draft) => reorderShape(draft, frameId, from, to))}
       />
+      {templates.length > 0 && (
+        <SizeStrip list={templates} active={armed?.name ?? null} onPick={pickTemplate} />
+      )}
       <Toolbar tool={activeTool} onTool={choose} onAdd={addTo} canDraw={canEdit} />
       {choosing && (
         <MediaLibrary
@@ -366,6 +602,40 @@ export default function CanvasEditor({
             onView((v) => stepZoom(v, direction, { x: size.w / 2, y: size.h / 2 }))
           }
           onFit={() => setView(null)}
+        />
+      )}
+      {dialog === "new" && (
+        <NewPageDialog
+          hint={{ page: defaultName(doc, "page"), modal: defaultName(doc, "modal") }}
+          onCreate={createPage}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === "settings" && (
+        <PageSettingsDialog
+          doc={doc}
+          page={page}
+          modal={modal}
+          actions={settings}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {connecting && connectedItem && isClickable(connectedItem) && (
+        <ConnectDialog
+          doc={doc}
+          kind={connecting.kind}
+          subject={itemName(connectedItem)}
+          openPageId={page.id}
+          current={
+            connectedItem.action.type === "modal" && connecting.kind === "modal"
+              ? connectedItem.action.modalId
+              : connectedItem.action.type === "page" && connecting.kind === "page"
+                ? connectedItem.action.pageId
+                : null
+          }
+          onPick={pickTarget}
+          onCreate={createTarget}
+          onClose={() => setConnecting(null)}
         />
       )}
       <SessionDialogs session={session} />

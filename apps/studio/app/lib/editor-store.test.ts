@@ -26,6 +26,7 @@ describe("editor store", () => {
     expect(state().doc).toEqual(doc);
     expect(state().selection).toEqual({
       pageId: doc.pages[0]!.id,
+      modalId: null,
       sectionId: null,
       viewpoint: null,
       shapeId: null,
@@ -135,6 +136,7 @@ describe("editor store", () => {
     state().selectPage(doc.pages[1]!.id);
     expect(state().selection).toEqual({
       pageId: doc.pages[1]!.id,
+      modalId: null,
       sectionId: null,
       viewpoint: null,
       shapeId: null,

@@ -2,7 +2,13 @@
 import { createMemoryProvider } from "@site-builder/sdk";
 import { diffSites } from "@site-builder/schema";
 import type { SiteDocument } from "@site-builder/schema";
-import { canvasSite } from "@site-builder/schema/testing/canvas";
+import {
+  buttonItem,
+  canvasSite,
+  imageItem,
+  shape,
+  textItem,
+} from "@site-builder/schema/testing/canvas";
 import { ApiError } from "@site-builder/sdk";
 import type { SiteDataProvider } from "@site-builder/sdk";
 import { createQueryClient, draftOptions, SiteDataRoot } from "@site-builder/sdk/react";
@@ -11,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import blank from "../../../../templates/blank.json";
 import { useEditor } from "../lib/editor-store";
 import { useAutosave } from "../lib/use-autosave";
-import { describeDiff, PublishDialog } from "./publish-dialog";
+import { describeChecks, describeDiff, PublishDialog } from "./publish-dialog";
 
 const id = blank.site.id;
 const named = (name: string) => ({ ...blank, site: { ...blank.site, name } }) as SiteDocument;
@@ -94,6 +100,48 @@ describe("PublishDialog", () => {
     expect(onPublished).not.toHaveBeenCalled();
   });
 
+  it("lists the checks that found something, each with its count, and still publishes", async () => {
+    const doc = { ...canvasSite(), site: blank.site };
+    doc.pages[0]!.canvas!.shapes.push(
+      shape("dead", [buttonItem("a", { type: "none" }), buttonItem("b", { type: "none" })]),
+      shape("empty", [imageItem("c", null)]),
+      shape("aside", [textItem("d", "Private")], { x: 5000 }),
+    );
+    doc.modals.push({ id: "spare", name: "Spare", frame: { w: 480, h: 336, shapes: [] } });
+    const { onPublished } = await show(createMemoryProvider([blank]), () =>
+      act(() =>
+        useEditor.getState().edit((draft) => {
+          Object.assign(draft, doc);
+        }),
+      ),
+    );
+    const checks = await screen.findByRole("region", { name: "Checks" });
+    expect(Array.from(checks.querySelectorAll("li"), (li) => li.textContent)).toEqual([
+      "2 buttons lead nowhere",
+      "1 modal that nothing opens",
+      "1 empty item is left out of the site",
+      "1 draft is left out of the site",
+    ]);
+    fireEvent.click(publishButton());
+    await waitFor(() => expect(onPublished).toHaveBeenCalledOnce());
+  });
+
+  it("says the checks passed for a clean canvas site, and shows none for a v1 site", async () => {
+    const clean = await show(createMemoryProvider([blank]), () =>
+      act(() =>
+        useEditor.getState().edit((draft) => {
+          Object.assign(draft, { ...canvasSite(), site: blank.site });
+        }),
+      ),
+    );
+    expect(await screen.findByText(/Every button leads somewhere/)).toBeDefined();
+    expect(clean.onPublished).not.toHaveBeenCalled();
+    cleanup();
+    await show(createMemoryProvider([blank]), () => rename("V1"));
+    await screen.findByText("Site name or language");
+    expect(screen.queryByRole("region", { name: "Checks" })).toBeNull();
+  });
+
   it("closes on a conflict so the conflict dialog takes over", async () => {
     const provider = createMemoryProvider([blank]);
     const { onOpenChange } = await show(provider, async () => {
@@ -153,5 +201,19 @@ describe("describeDiff", () => {
       { title: "Modal Order", lines: ["Name changed from Pre-order"] },
     ]);
     expect(describe((doc) => (doc.modals = []))).toEqual([{ lines: ["Modal Pre-order removed"] }]);
+  });
+});
+
+describe("describeChecks", () => {
+  it("is silent when nothing was found, and says one or many", () => {
+    expect(describeChecks({ deadButtons: 0, unusedModals: 0, emptyItems: 0, drafts: 0 })).toEqual(
+      [],
+    );
+    expect(describeChecks({ deadButtons: 1, unusedModals: 2, emptyItems: 3, drafts: 1 })).toEqual([
+      "1 button leads nowhere",
+      "2 modals that nothing opens",
+      "3 empty items are left out of the site",
+      "1 draft is left out of the site",
+    ]);
   });
 });

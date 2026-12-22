@@ -19,7 +19,19 @@ import { isOnFrame } from "@site-builder/canvas";
 import type { Frame, Shape, SiteDocument } from "@site-builder/schema";
 import { Button } from "@site-builder/ui/components/button";
 import { cn } from "@site-builder/ui/lib/utils";
-import { Circle, FileText, Globe, GripVertical, Pin, PinOff, Spline, Square } from "lucide-react";
+import {
+  AppWindow,
+  Circle,
+  FileText,
+  Globe,
+  GripVertical,
+  Pencil,
+  Pin,
+  PinOff,
+  Plus,
+  Spline,
+  Square,
+} from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { ITEM_ICON } from "./bar-button";
 import { itemLabel, type ItemKind } from "./items";
@@ -149,11 +161,16 @@ const ShapeRow = memo(function ShapeRow({
 export function PagesPanel({
   doc,
   pageId,
+  modalId = null,
   frame,
   selectedId,
   selectedItemId,
   readOnly,
+  canStructure = false,
   onSelectPage,
+  onSelectModal = () => {},
+  onAddPage,
+  onSettings,
   onSelectShape,
   onSelectItem,
   onTogglePin,
@@ -161,12 +178,21 @@ export function PagesPanel({
 }: {
   doc: SiteDocument;
   pageId: string;
+  /** The open modal. Its page stays `pageId`; the list marks the modal instead. */
+  modalId?: string | null;
   frame: Frame;
   selectedId: string | null;
   selectedItemId: string | null;
   /** A role that may not edit: the rows only select. */
   readOnly: boolean;
+  /** A role that may add, change and delete pages and modals. */
+  canStructure?: boolean;
   onSelectPage: (id: string) => void;
+  onSelectModal?: (id: string) => void;
+  /** Opens "What kind of page is this?". */
+  onAddPage?: () => void;
+  /** Opens the settings of the open page or modal. */
+  onSettings?: () => void;
   onSelectShape: (id: string) => void;
   onSelectItem: (shapeId: string, itemId: string) => void;
   onTogglePin: (id: string) => void;
@@ -204,29 +230,84 @@ export function PagesPanel({
       aria-label="Pages and shapes"
       className="absolute top-[76px] left-4 z-10 flex max-h-[calc(100%-190px)] w-56 flex-col gap-0.5 overflow-y-auto rounded-xl border bg-card p-2 text-card-foreground"
     >
-      <h2 className="px-2.5 pt-1 pb-0.5 text-[13px] font-medium text-muted-foreground">Pages</h2>
+      <div className="flex items-center justify-between pr-1">
+        <h2 className="px-2.5 pt-1 pb-0.5 text-[13px] font-medium text-muted-foreground">Pages</h2>
+        {canStructure && onAddPage && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Add a page or modal"
+            onClick={onAddPage}
+          >
+            <Plus />
+          </Button>
+        )}
+      </div>
       <ul className="flex flex-col gap-0.5">
-        {doc.pages.map((page) => (
-          <li key={page.id}>
-            <Button
-              variant="ghost"
-              aria-current={page.id === pageId ? "page" : undefined}
-              onClick={() => onSelectPage(page.id)}
-              className={cn(
-                "h-9 w-full justify-start gap-2.5 px-2.5 font-normal",
-                page.id === pageId && "bg-accent font-medium",
+        {doc.pages.map((page) => {
+          const open = page.id === pageId && !modalId;
+          return (
+            <li key={page.id} className="flex items-center gap-0.5">
+              <Button
+                variant="ghost"
+                aria-current={open ? "page" : undefined}
+                onClick={() => onSelectPage(page.id)}
+                className={cn(
+                  "h-9 min-w-0 flex-1 justify-start gap-2.5 px-2.5 font-normal",
+                  open && "bg-accent font-medium",
+                )}
+              >
+                <FileText />
+                <span className="truncate">{pageLabel(page.path)}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{page.path}</span>
+              </Button>
+              {open && canStructure && onSettings && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Page settings"
+                  onClick={onSettings}
+                >
+                  <Pencil />
+                </Button>
               )}
-            >
-              <FileText />
-              <span className="truncate">{pageLabel(page.path)}</span>
-              <span className="ml-auto text-xs text-muted-foreground">{page.path}</span>
-            </Button>
-          </li>
-        ))}
+            </li>
+          );
+        })}
+        {doc.modals.map((modal) => {
+          const open = modal.id === modalId;
+          return (
+            <li key={modal.id} className="flex items-center gap-0.5">
+              <Button
+                variant="ghost"
+                aria-current={open ? "page" : undefined}
+                onClick={() => onSelectModal(modal.id)}
+                className={cn(
+                  "h-9 min-w-0 flex-1 justify-start gap-2.5 px-2.5 font-normal",
+                  open && "bg-accent font-medium",
+                )}
+              >
+                <AppWindow />
+                <span className="truncate">{modal.name || "Untitled modal"}</span>
+                <span className="ml-auto text-xs text-muted-foreground">Modal</span>
+              </Button>
+              {open && canStructure && onSettings && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Modal settings"
+                  onClick={onSettings}
+                >
+                  <Pencil />
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {/* The list keeps the order of the document, which is the paint order. */}
       <h2 className="mt-3 px-2.5 pb-0.5 text-[13px] font-medium text-muted-foreground">
-        On this page
+        {modalId ? "In this modal" : "On this page"}
       </h2>
       {shapes.length === 0 ? (
         <p className="px-2.5 pb-2 text-muted-foreground">Nothing here yet.</p>

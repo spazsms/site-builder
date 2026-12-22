@@ -71,6 +71,7 @@ describe("bridge", () => {
       { type: "orbit", sectionId: null },
       { type: "capture", sectionId: "orbit" },
       { type: "capturePoster", sectionId: "orbit" },
+      { type: "play", on: true },
     ];
     for (const message of sent) t.host.send(message);
     expect(t.atPreview.mock.calls.map(([m]) => m)).toEqual(sent);
@@ -136,6 +137,8 @@ describe("bridge", () => {
     forge(envelope({ type: "scrollTo", sectionId: "hero", progress: 2 }));
     forge(envelope({ type: "doc", doc: { ...demo, pages: [] } }));
     forge(envelope({ type: "select", sectionId: "" }));
+    forge(envelope({ type: "play", on: "yes" }));
+    forge(envelope({ type: "play" }));
     forge({ message: { type: "select", sectionId: "a" } }); // no channel
     forge({ channel: "other", message: { type: "select", sectionId: "a" } });
     forge("select");

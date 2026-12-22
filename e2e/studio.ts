@@ -57,9 +57,10 @@ export async function addSection(page: Page, type: string) {
   await page.getByRole("button", { name: new RegExp(`${type.replace(".", "\\.")}$`) }).click();
 }
 
-/** The blank site with one canvas page holding `shapes`: what the canvas editor opens. */
-export const canvasDraft = (shapes: object[] = []) => ({
+/** The blank site with one canvas page holding `shapes`, and `modals`: what the canvas editor opens. */
+export const canvasDraft = (shapes: object[] = [], modals: object[] = []) => ({
   ...blank,
+  modals,
   pages: [
     {
       ...(blank as unknown as { pages: object[] }).pages[0],

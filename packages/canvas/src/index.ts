@@ -4,3 +4,4 @@ export { FrameView } from "./FrameView";
 export * from "./geometry";
 export { itemAnchor, resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
 export { canvasFonts } from "./fonts";
+export * from "./sizes";

@@ -2,6 +2,7 @@ import { snap } from "@site-builder/canvas";
 import type { Asset, Frame, Item, Shape, SiteDocument } from "@site-builder/schema";
 import { covers, newShapeId, shapeAt, uniqueName, type Box, type Point } from "./shapes";
 import type { Corner } from "./selection-layer";
+import { frameOf } from "./frames";
 
 /** What the bar and the Add menu can put in a shape. Sliders, swatches, fields and panels come with the fill (phase 11). */
 export type ItemKind = "text" | "button" | "image" | "video" | "gif" | "pdf" | "object";
@@ -245,9 +246,6 @@ export function dropTarget(frame: Frame, source: Shape, at: Point): Drop {
   const over = shapeAt(frame, at);
   return over && over.id !== source.id ? { kind: "shape", shape: over } : { kind: "page" };
 }
-
-const frameOf = (doc: SiteDocument, pageId: string) =>
-  doc.pages.find((page) => page.id === pageId)?.canvas;
 
 const shapeOf = (doc: SiteDocument, pageId: string, shapeId: string) =>
   frameOf(doc, pageId)?.shapes.find((shape) => shape.id === shapeId);

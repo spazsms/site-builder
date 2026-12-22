@@ -8,6 +8,8 @@ import { can, type Permission } from "./permissions";
 /** What is selected, once, for the whole studio: tree, preview, scrubber and inspector all read this. */
 export interface Selection {
   pageId: string | null;
+  /** The open modal. Its page stays selected: it is the page that was open when the modal was chosen. */
+  modalId: string | null;
   sectionId: string | null;
   /** Index into the selected section's viewpoints (stations, route points or milestones). */
   viewpoint: number | null;
@@ -34,6 +36,8 @@ interface EditorState {
   undo: () => void;
   redo: () => void;
   selectPage: (pageId: string) => void;
+  /** Opens a modal for editing. */
+  selectModal: (modalId: string) => void;
   selectSection: (sectionId: string | null) => void;
   selectViewpoint: (index: number | null) => void;
   selectShape: (shapeId: string | null) => void;
@@ -43,11 +47,17 @@ interface EditorState {
 
 const NOTHING: Selection = {
   pageId: null,
+  modalId: null,
   sectionId: null,
   viewpoint: null,
   shapeId: null,
   itemId: null,
 };
+
+/** The frame being edited: the open modal's, else the open page's. */
+const openFrame = (doc: SiteDocument, selection: Selection) =>
+  (selection.modalId ? doc.modals.find((m) => m.id === selection.modalId)?.frame : undefined) ??
+  doc.pages.find((p) => p.id === selection.pageId)?.canvas;
 
 /** Keeps the selection pointing at things that exist, after an edit, undo or redo removed some. */
 function reconcile(state: Pick<EditorState, "doc" | "selection">) {
@@ -62,11 +72,17 @@ function reconcile(state: Pick<EditorState, "doc" | "selection">) {
     selection.sectionId = null;
     selection.viewpoint = null;
     selection.shapeId = null;
+    selection.modalId = null;
   }
-  if (selection.shapeId && !page.canvas?.shapes.some((s) => s.id === selection.shapeId)) {
+  if (selection.modalId && !doc.modals.some((m) => m.id === selection.modalId)) {
+    selection.modalId = null;
     selection.shapeId = null;
   }
-  const held = page.canvas?.shapes.find((s) => s.id === selection.shapeId);
+  const frame = openFrame(doc, selection);
+  if (selection.shapeId && !frame?.shapes.some((s) => s.id === selection.shapeId)) {
+    selection.shapeId = null;
+  }
+  const held = frame?.shapes.find((s) => s.id === selection.shapeId);
   if (selection.itemId && !held?.items.some((item) => item.id === selection.itemId)) {
     selection.itemId = null;
   }
@@ -133,11 +149,18 @@ export const useEditor = create<EditorState>()(
           if (!state.doc?.pages.some((p) => p.id === pageId)) return;
           state.selection = {
             pageId,
+            modalId: null,
             sectionId: null,
             viewpoint: null,
             shapeId: null,
             itemId: null,
           };
+        });
+      },
+      selectModal(modalId) {
+        set((state) => {
+          if (!state.doc?.modals.some((m) => m.id === modalId)) return;
+          state.selection = { ...state.selection, modalId, shapeId: null, itemId: null };
         });
       },
       selectSection(sectionId) {
@@ -150,16 +173,16 @@ export const useEditor = create<EditorState>()(
       },
       selectShape(shapeId) {
         set((state) => {
-          const page = state.doc?.pages.find((p) => p.id === state.selection.pageId);
-          if (shapeId !== null && !page?.canvas?.shapes.some((s) => s.id === shapeId)) return;
+          const frame = state.doc && openFrame(state.doc, state.selection);
+          if (shapeId !== null && !frame?.shapes.some((s) => s.id === shapeId)) return;
           state.selection.shapeId = shapeId;
           state.selection.itemId = null;
         });
       },
       selectItem(shapeId, itemId) {
         set((state) => {
-          const page = state.doc?.pages.find((p) => p.id === state.selection.pageId);
-          const shape = page?.canvas?.shapes.find((s) => s.id === shapeId);
+          const frame = state.doc && openFrame(state.doc, state.selection);
+          const shape = frame?.shapes.find((s) => s.id === shapeId);
           if (!shape?.items.some((item) => item.id === itemId)) return;
           state.selection.shapeId = shapeId;
           state.selection.itemId = itemId;

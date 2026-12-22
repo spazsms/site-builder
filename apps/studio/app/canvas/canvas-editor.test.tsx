@@ -48,7 +48,7 @@ const session = (canEdit: boolean): EditorSession =>
 const show = (canEdit: boolean) =>
   render(
     <TooltipProvider>
-      <CanvasEditor session={session(canEdit)} doc={doc} page={page} frame={frame} />
+      <CanvasEditor session={session(canEdit)} doc={doc} page={page} />
     </TooltipProvider>,
   );
 

@@ -30,6 +30,7 @@ export function useEditorSession() {
   useEffect(() => setRole(role), [role, setRole]);
   const doc = useEditor((s) => s.doc);
   const page = useEditor((s) => s.doc?.pages.find((p) => p.id === s.selection.pageId));
+  const modal = useEditor((s) => s.doc?.modals.find((m) => m.id === s.selection.modalId));
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
   const canUndo = useCanUndo();
@@ -41,6 +42,8 @@ export function useEditorSession() {
     siteId: SITE_ID,
     doc,
     page,
+    /** The open modal, which is edited in place of its page. */
+    modal,
     me,
     role,
     canEdit: can(role, "edit"),
