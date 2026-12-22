@@ -6,6 +6,7 @@ import {
   resizeShape,
   shapeAnchor,
   snap,
+  type SizeTemplate,
 } from "@site-builder/canvas";
 import type { Frame, Item, Shape, SiteDocument } from "@site-builder/schema";
 import { cn } from "@site-builder/ui/lib/utils";
@@ -14,6 +15,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -29,7 +31,16 @@ import {
   type ItemDrag,
 } from "./selection-layer";
 import { ShapeBar } from "./shape-bar";
-import { drawnShape, freeShape, shapeAt, type Box, type DrawnType, type Point } from "./shapes";
+import {
+  DRAG_MIN,
+  drawnShape,
+  freeShape,
+  shapeAt,
+  templateBox,
+  type Box,
+  type DrawnType,
+  type Point,
+} from "./shapes";
 import { isShapeTool, type Tool } from "./tools";
 import { panBy, toPage, wheelZoom, type View } from "./view";
 
@@ -62,6 +73,8 @@ export interface ShapeActions {
   onDelete: () => void;
   /** Puts a new item in the shape. */
   onAdd: (kind: ItemKind) => void;
+  /** The size templates for the selected shape, if it can have one. */
+  size?: ComponentProps<typeof ShapeBar>["size"];
   /** The background of the shape: a colour, or null for none. `group` joins a drag of the picker into one step. */
   onFill: (fill: string | null, group?: string) => void;
 }
@@ -93,6 +106,7 @@ export function Board({
   tool,
   device,
   showHint,
+  armed = null,
   canEdit,
   selectedId,
   selectedItemId,
@@ -128,6 +142,8 @@ export function Board({
   device: Device;
   /** Tell a person with an empty page how to start. */
   showHint: boolean;
+  /** A size template chosen for the shape tool: it follows the pointer as an outline and a click places it. */
+  armed?: SizeTemplate | null;
   canEdit: boolean;
   selectedId: string | null;
   selectedItemId: string | null;
@@ -344,9 +360,18 @@ export function Board({
     };
   };
 
+  /** The outline of the armed template, centred on the pointer, as a draft. */
+  const showTemplate = (at: Point) => {
+    if (!armed || (tool !== "rect" && tool !== "sphere")) return;
+    setDraft({ type: tool, box: templateBox(frame, modal, at, armed, snapOn), points: [] });
+  };
+
   const move = (event: ReactPointerEvent<HTMLElement>) => {
     const g = gesture.current;
-    if (!g) return;
+    if (!g) {
+      if (editing && armed) showTemplate(toPage(view, local(event)));
+      return;
+    }
     if (g.kind === "pan") {
       const last = g.last;
       g.last = { x: event.clientX, y: event.clientY };
@@ -407,6 +432,10 @@ export function Board({
       const y0 = snap(g.from.y, snapOn);
       const x1 = snap(at.x, snapOn);
       const y1 = snap(at.y, snapOn);
+      // A drag of 72 px or more both ways draws that box; a shorter one keeps the template's outline.
+      if (armed && (Math.abs(at.x - g.from.x) < DRAG_MIN || Math.abs(at.y - g.from.y) < DRAG_MIN)) {
+        return showTemplate(at);
+      }
       const side = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
       const [w, h] = g.type === "sphere" ? [side, side] : [Math.abs(x1 - x0), Math.abs(y1 - y0)];
       setDraft({
@@ -446,7 +475,13 @@ export function Board({
       const { points, ...box } = shape;
       onDraw("free", box, points);
     } else {
-      onDraw(g.type, drawnShape(g.type, g.from, at, snapOn), []);
+      const dragged =
+        Math.abs(at.x - g.from.x) >= DRAG_MIN && Math.abs(at.y - g.from.y) >= DRAG_MIN;
+      const box =
+        armed && !dragged
+          ? templateBox(frame, modal, at, armed, snapOn)
+          : drawnShape(g.type, g.from, at, snapOn);
+      onDraw(g.type, box, []);
     }
   };
 
@@ -489,6 +524,7 @@ export function Board({
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={cancel}
+      onPointerLeave={() => !gesture.current && armed && setDraft(null)}
       onDoubleClick={(event) => {
         if (!editing || tool !== "select" || event.target instanceof HTMLTextAreaElement) return;
         const at = toPage(view, local(event));
@@ -583,6 +619,7 @@ export function Board({
           fill={selected.fill}
           theme={doc.theme}
           onFill={actions.onFill}
+          size={actions.size}
           style={{
             left: Math.max(8, bar.left + bar.width / 2 - 100),
             top: bar.top > 140 ? bar.top - 66 : bar.top + bar.height + 12,
@@ -617,6 +654,18 @@ export function Board({
           onCommit={(text) => onTextCommit(stored.id, textItem, text)}
           onEnd={onEndEdit}
         />
+      )}
+      {draft && armed && draft.type !== "free" && (
+        <p
+          aria-hidden="true"
+          className="pointer-events-none absolute rounded-md bg-[#2a3cff] px-2 py-0.5 text-[13px] whitespace-nowrap text-white"
+          style={{
+            left: view.x + draft.box.x * view.z,
+            top: view.y + (draft.box.y + draft.box.h) * view.z + 8,
+          }}
+        >
+          {draft.box.w} by {draft.box.h}
+        </p>
       )}
       {showHint && (
         <div

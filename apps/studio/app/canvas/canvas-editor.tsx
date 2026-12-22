@@ -1,5 +1,5 @@
 import type { Action, Frame, Item, Modal, Page, SiteDocument } from "@site-builder/schema";
-import { snap } from "@site-builder/canvas";
+import { GRID, shapeSizes, snap, type SizeTemplate } from "@site-builder/canvas";
 import type { Shape } from "@site-builder/schema";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MediaLibrary } from "../components/media-library";
@@ -43,12 +43,14 @@ import { PageSettingsDialog, type SettingsActions } from "./page-settings-dialog
 import { PagesPanel, pageLabel } from "./pages-panel";
 import { SiteMenu, type MenuItem } from "./site-menu";
 import { useStudioTheme } from "./studio-theme";
+import { SizeStrip } from "./size-strip";
 import { Toolbar } from "./toolbar";
 import { TopControls } from "./top-controls";
 import {
   addShape,
   newShape,
   putShape,
+  templateBox,
   removeShape,
   reorderShape,
   setPinned,
@@ -95,6 +97,8 @@ export default function CanvasEditor({
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [snapOn, setSnapOn] = useState(true);
+  // The size template chosen under a shape tool: the shape tool is armed with it.
+  const [templateName, setTemplateName] = useState<string | null>(null);
   // Why the last thing did nothing; clears itself.
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -177,7 +181,7 @@ export default function CanvasEditor({
       selectItem(shapeId, itemId);
       setEditing(itemId);
     },
-    [canEdit, selectItem],
+    [canEdit, selectItem, setEditing],
   );
   const commitText = useCallback(
     (shapeId: string, item: Item, text: string) => {
@@ -216,18 +220,33 @@ export default function CanvasEditor({
     edit((draft) => addShape(draft, frameId, added));
     selectShape(added.id);
     setTool("select");
+    setTemplateName(null);
   };
   const choose = (next: Tool, keyboard: boolean) => {
     if (keyboard && isShapeTool(next) && canEdit) {
       // Enter or Space on a shape tool draws its default size in the middle of what is in view.
       if (device !== "desktop") return setNotice("Switch to the desktop size to draw");
-      const middle = toPage(current, { x: (size?.w ?? 0) / 2, y: (size?.h ?? 0) / 2 });
-      const box = defaultBox(next, middle, snapOn);
+      const box = defaultBox(next, middleOfView(), snapOn);
       return draw(next, box, next === "free" ? blob() : []);
     }
     if (isShapeTool(next) && device !== "desktop")
       return setNotice("Switch to the desktop size to draw");
     setTool(next);
+    setTemplateName(null);
+  };
+  const middleOfView = () => toPage(current, { x: (size?.w ?? 0) / 2, y: (size?.h ?? 0) / 2 });
+  // The templates of the shape tool that is on, and the one chosen: it is drawn at the pointer.
+  const templates =
+    canEdit && device === "desktop" && (activeTool === "rect" || activeTool === "sphere")
+      ? shapeSizes(frame, !!modal, activeTool)
+      : [];
+  const armed = templates.find((q) => q.name === templateName) ?? null;
+  const pickTemplate = (picked: SizeTemplate | null, keyboard: boolean) => {
+    if (picked && keyboard && (activeTool === "rect" || activeTool === "sphere")) {
+      // A key cannot click on the page: the shape goes to the middle of what is in view.
+      return draw(activeTool, templateBox(frame, !!modal, middleOfView(), picked, snapOn), []);
+    }
+    setTemplateName(picked && picked.name !== templateName ? picked.name : null);
   };
   useCanvasKeys({
     shape: selected,
@@ -280,6 +299,22 @@ export default function CanvasEditor({
     onAdd: addTo,
     onFill: (fill, group) =>
       selected && change({ ...selected, fill }, group && `shape:${selected.id}:${group}`),
+    size:
+      selected &&
+      (selected.type === "rect" || selected.type === "sphere" || selected.type === "free")
+        ? {
+            list: shapeSizes(frame, !!modal, selected.type),
+            now: selected,
+            // The shape keeps its place unless it would stick out of the right margin.
+            onPick: (q) =>
+              change({
+                ...selected,
+                w: q.w,
+                h: q.h,
+                x: Math.max(0, Math.min(selected.x, snap(frame.w - GRID - q.w, true))),
+              }),
+          }
+        : undefined,
   };
   const connect = (kind: "modal" | "page") => {
     if (selected && selectedItem && isClickable(selectedItem)) {
@@ -440,7 +475,8 @@ export default function CanvasEditor({
         onSize={setSize}
         tool={activeTool}
         device={device}
-        showHint={canEdit && frame.shapes.length === 0}
+        showHint={canEdit && frame.shapes.length === 0 && !isShapeTool(activeTool)}
+        armed={armed}
         canEdit={canEdit}
         selectedId={selectedId}
         selectedItemId={selectedItemId}
@@ -504,6 +540,9 @@ export default function CanvasEditor({
         onTogglePin={togglePin}
         onReorder={(from, to) => edit((draft) => reorderShape(draft, frameId, from, to))}
       />
+      {templates.length > 0 && (
+        <SizeStrip list={templates} active={armed?.name ?? null} onPick={pickTemplate} />
+      )}
       <Toolbar tool={activeTool} onTool={choose} onAdd={addTo} canDraw={canEdit} />
       {choosing && (
         <MediaLibrary

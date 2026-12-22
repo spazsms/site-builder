@@ -9,6 +9,7 @@ import {
   reorderShape,
   setPinned,
   shapeAt,
+  templateBox,
   uniqueName,
 } from "./shapes";
 
@@ -180,5 +181,40 @@ describe("editing the document", () => {
     frame.shapes = [makeShape("one", [], { name: "Rectangle" })];
     expect(uniqueName(frame, "Rectangle")).toBe("Rectangle 2");
     expect(uniqueName(frame, "Sphere")).toBe("Sphere");
+  });
+});
+
+describe("placing a size template", () => {
+  const page = { w: 960, h: 1200 };
+  const square = { w: 288, h: 288 };
+
+  it("centres it on the pointer, on the grid", () => {
+    expect(templateBox(page, false, at(480, 600), square, true)).toEqual({
+      x: 336,
+      y: 456,
+      w: 288,
+      h: 288,
+    });
+  });
+
+  it("keeps it inside the 24 px margins while the pointer is over the page", () => {
+    expect(templateBox(page, false, at(900, 100), square, true)).toMatchObject({ x: 648, y: 24 });
+    expect(templateBox(page, false, at(10, 10), square, true)).toMatchObject({ x: 24, y: 24 });
+  });
+
+  it("does not move it when the pointer is off the page", () => {
+    expect(templateBox(page, false, at(1500, 100), square, true)).toMatchObject({
+      x: 1368,
+      y: -48,
+    });
+  });
+
+  it("keeps it inside a modal's height too, but a page grows down", () => {
+    const modal = { w: 480, h: 360 };
+    expect(templateBox(modal, true, at(240, 340), { w: 288, h: 240 }, true)).toMatchObject({
+      x: 96,
+      y: 120,
+    });
+    expect(templateBox(page, false, at(480, 5000), square, true)).toMatchObject({ y: 4848 });
   });
 });

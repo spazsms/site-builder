@@ -93,9 +93,9 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      constructor(private callback: () => void) {}
+      constructor(private callback: (entries: unknown[]) => void) {}
       observe() {
-        this.callback();
+        this.callback([]);
       }
       disconnect() {}
     },
@@ -358,5 +358,103 @@ describe("the keyboard alone", () => {
       }),
     );
     expect(shapes().map((s) => s.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("size templates", () => {
+  const armed = (name: string) => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Rectangle" }), { detail: 1 });
+    const strip = screen.getByRole("group", { name: "Size template, optional" });
+    fireEvent.click(within(strip).getByRole("button", { name: new RegExp(name) }), { detail: 1 });
+    return strip;
+  };
+
+  it("offers the sizes that fit the page under the shape tools, and Any size", () => {
+    open();
+    expect(screen.queryByRole("group", { name: "Size template, optional" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Rectangle" }), { detail: 1 });
+    const strip = screen.getByRole("group", { name: "Size template, optional" });
+    const names = within(strip)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(names).toEqual([
+      "Any sizeDraw it as big as you like",
+      "Hero912 by 384",
+      "Banner912 by 144",
+      "Half432 by 288",
+      "Card288 by 360",
+      "Square288 by 288",
+      "Video768 by 432",
+      "Portrait216 by 384",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Sphere" }), { detail: 1 });
+    expect(
+      within(screen.getByRole("group", { name: "Size template, optional" })).getByRole("button", {
+        name: /Extra large/,
+      }),
+    ).toBeTruthy();
+    // The free form has no template.
+    fireEvent.click(screen.getByRole("button", { name: "Free form" }), { detail: 1 });
+    expect(screen.queryByRole("group", { name: "Size template, optional" })).toBeNull();
+  });
+
+  it("shows the size as an outline that follows the pointer, and a click places it centred there", () => {
+    armed("Square");
+    pointer("pointerMove", 480, 600);
+    // Once on the Square chip, once on the outline's label.
+    expect(screen.getAllByText("288 by 288")).toHaveLength(2);
+    pointer("pointerDown", 480, 600);
+    pointer("pointerUp", 480, 600);
+    expect(box(store().selection.shapeId!)).toMatchObject({
+      type: "rect",
+      x: 336,
+      y: 456,
+      w: 288,
+      h: 288,
+    });
+    expect(past()).toBe(1);
+    // Placed: the tool and the choice are gone.
+    expect(screen.getByRole("button", { name: "Select" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.queryByRole("group", { name: "Size template, optional" })).toBeNull();
+  });
+
+  it("keeps a template that is placed near an edge inside the 24 px margins", () => {
+    armed("Square");
+    pointer("pointerDown", 900, 100);
+    pointer("pointerUp", 900, 100);
+    expect(box(store().selection.shapeId!)).toMatchObject({ x: 648, y: 24, w: 288, h: 288 });
+  });
+
+  it("draws the dragged box when the drag is long, and ignores the template", () => {
+    armed("Square");
+    pointer("pointerDown", 120, 500);
+    pointer("pointerMove", 480, 700);
+    pointer("pointerUp", 480, 700);
+    expect(box(store().selection.shapeId!)).toMatchObject({ x: 120, y: 504, w: 360, h: 192 });
+  });
+
+  it("is placed in the middle of the view when the chip is pressed by keyboard", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Rectangle" }), { detail: 1 });
+    const strip = screen.getByRole("group", { name: "Size template, optional" });
+    fireEvent.click(within(strip).getByRole("button", { name: /Hero/ }), { detail: 0 });
+    expect(box(store().selection.shapeId!)).toMatchObject({ x: 24, y: 240, w: 912, h: 384 });
+    expect(past()).toBe(1);
+  });
+
+  it("changes the size of the selected shape from its bar, as one undo step", () => {
+    open();
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: "Alpha" }));
+    const bar = screen.getByRole("toolbar", { name: "Alpha, shape tools" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Size" }));
+    expect(screen.getByText("Now 360 by 216")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Banner/ }));
+    expect(box("a")).toMatchObject({ x: 24, y: 96, w: 912, h: 144 });
+    expect(past()).toBe(1);
+    store().undo();
+    expect(box("a")).toMatchObject({ x: 96, w: 360, h: 216 });
   });
 });

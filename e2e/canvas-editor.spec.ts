@@ -526,3 +526,33 @@ test("adds a modal, connects a button to it, and takes it back with one undo", a
   expect(await modal()).toHaveLength(1);
   expect(await action()).toEqual({ type: "modal", modalId: (await modal())[0]!.id });
 });
+
+test("places a size template where it is clicked, and changes a shape's size from its bar", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  mkdirSync(SHOTS, { recursive: true });
+  await page.getByRole("button", { name: "Rectangle" }).click();
+  const strip = page.getByRole("group", { name: "Size template, optional" });
+  await strip.getByRole("button", { name: /Square/ }).click();
+  const target = at(480, 600);
+  await page.mouse.move(target.x, target.y);
+  await expect(page.getByText("288 by 288").last()).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/step-13-sizes.png` });
+  await page.mouse.down();
+  await page.mouse.up();
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([{ type: "rect", x: 336, y: 456, w: 288, h: 288 }]);
+
+  // The shape's own bar: Size, then Banner.
+  await page
+    .getByRole("toolbar", { name: /shape tools/ })
+    .getByRole("button", { name: "Size" })
+    .click();
+  await expect(page.getByText("Now 288 by 288")).toBeVisible();
+  await page.getByRole("button", { name: /Banner/ }).click();
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([{ x: 24, y: 456, w: 912, h: 144 }]);
+});
