@@ -1,4 +1,6 @@
 @import "@site-builder/ui/theme.css";
+@import "@site-builder/canvas/canvas.css";
+@import "@site-builder/canvas/fonts.css";
 
 /* Packages whose Tailwind classes the studio renders (the ui package scans itself). */
 @source "../../../packages/ui/src";
@@ -49,4 +51,62 @@
   * {
     border-color: var(--border);
   }
+}
+
+/*
+ * The canvas editor's own colours (docs/design/studio-v2: the `.st` and `.st.dark` rules), light
+ * and dark. They colour the studio only; the page keeps the site's theme. The class is on <html>
+ * while the canvas editor is open, so dialogs, which Radix portals to <body>, take the same
+ * colours. shadcn's variables point at them, so every shadcn component follows the studio theme.
+ */
+html.cv-studio {
+  --cv-ground: #dce1ea;
+  --cv-gdot: rgba(16, 19, 28, 0.36);
+  --cv-panel: #fafbfd;
+  --cv-fg: #10131c;
+  --cv-muted: #566074;
+  --cv-line: #c6cedb;
+  --cv-soft: #e9edf4;
+  --cv-sig: #2a3cff;
+  --cv-sigfg: #ffffff;
+  --cv-bar: #10131c;
+  --cv-barfg: #ffffff;
+  --cv-barsoft: #272c3b;
+  --background: var(--cv-panel);
+  --foreground: var(--cv-fg);
+  --card: var(--cv-panel);
+  --card-foreground: var(--cv-fg);
+  --popover: var(--cv-panel);
+  --popover-foreground: var(--cv-fg);
+  --primary: var(--cv-bar);
+  --primary-foreground: var(--cv-barfg);
+  --secondary: var(--cv-soft);
+  --secondary-foreground: var(--cv-fg);
+  --muted: var(--cv-soft);
+  --muted-foreground: var(--cv-muted);
+  --accent: var(--cv-soft);
+  --accent-foreground: var(--cv-fg);
+  --border: var(--cv-line);
+  --input: var(--cv-line);
+  --ring: var(--cv-sig);
+  --site-font-body: Geist, "Geist Fallback", system-ui, sans-serif;
+  color-scheme: light;
+}
+html.cv-studio.dark {
+  --cv-ground: #151926;
+  --cv-gdot: rgba(214, 222, 245, 0.32);
+  --cv-panel: #1e2333;
+  --cv-fg: #eef1f9;
+  --cv-muted: #a4aec6;
+  --cv-line: #3a4159;
+  --cv-soft: #2a3045;
+  --cv-sig: #8390ff;
+  --cv-sigfg: #0e1120;
+  --cv-bar: #eef1f9;
+  --cv-barfg: #10131c;
+  --cv-barsoft: #d3d9e8;
+  color-scheme: dark;
+}
+html.cv-studio body {
+  font-family: var(--site-font-body);
 }

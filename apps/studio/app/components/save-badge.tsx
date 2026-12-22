@@ -24,9 +24,13 @@ const DOT: Record<BadgeStatus, string> = {
 };
 
 /** The draft's save state, announced politely so a screen reader hears it change. */
-export function SaveBadge({ status }: { status: BadgeStatus }) {
+export function SaveBadge({ status, className }: { status: BadgeStatus; className?: string }) {
   return (
-    <Badge variant="outline" role="status" className="gap-1.5 px-2.5 text-sm font-normal">
+    <Badge
+      variant="outline"
+      role="status"
+      className={cn("gap-1.5 px-2.5 text-sm font-normal", className)}
+    >
       <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOT[status])} />
       {LABELS[status]}
     </Badge>
