@@ -4,8 +4,9 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
+import { buildGatePage, PNG } from "./gate-page.ts";
 import { test } from "./site.ts";
-import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge, tabTo } from "./studio.ts";
+import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
 import { ON_SUPABASE } from "./supabase.ts";
 
 type Saved = {
@@ -65,9 +66,6 @@ const itemsOf = (shapes: Record<string, unknown>[], id: string) =>
   (shapes.find((shape) => shape.id === id) as { items: Record<string, unknown>[] }).items;
 
 const UPLOADS = path.resolve(import.meta.dirname, "../apps/site/public/uploads");
-// A 1 by 1 PNG.
-const PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 /** Waits for the autosave to carry the words of the one text on the page. */
 const textSaved = (request: Parameters<typeof readDraft>[0], text: string) =>
@@ -390,6 +388,8 @@ for (const theme of ["light", "dark"]) {
       .getByRole("button", { name: "one", exact: true })
       .click();
     await expect(page.getByRole("toolbar", { name: /shape tools/ })).toBeVisible();
+    // A toolbar button that was just pressed is still fading to its colour.
+    await page.waitForTimeout(400);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
       .analyze();
@@ -726,91 +726,7 @@ test("puts a template in place of the page's shapes, as one undo step", async ({
 
 test("builds the exit gate's page with the keyboard alone", async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto("/");
-  await expect(ground(page)).toBeVisible();
-  const list = page.getByRole("navigation", { name: "Pages and shapes" });
-  const press = async (target: Locator, key = "Enter") => {
-    await tabTo(page, target);
-    await page.keyboard.press(key);
-  };
-  const tools = page.getByRole("toolbar", { name: "Tools" });
-  const itemTools = page.getByRole("toolbar", { name: /item tools/ });
-  const rectangle = async () => {
-    await press(tools.getByRole("button", { name: "Rectangle" }));
-    await expect(page.getByRole("toolbar", { name: /shape tools/ })).toBeVisible();
-  };
-  const add = async (label: string) => {
-    await press(tools.getByRole("button", { name: "Add" }));
-    await expect(page.getByRole("menu")).toBeVisible();
-    const entries = page.getByRole("menuitem");
-    const index = (await entries.allInnerTexts()).indexOf(label);
-    expect(index, label).toBeGreaterThanOrEqual(0);
-    // The menu moves the focus a tick after the key, so each step is waited for.
-    for (let n = 0; n <= index; n++) {
-      if (n > 0) await page.keyboard.press("ArrowDown");
-      await expect(entries.nth(n)).toBeFocused();
-    }
-    await page.keyboard.press("Enter");
-    await expect(itemTools).toBeVisible();
-    // The closing menu takes the focus back to its button: the next key must come after that.
-    await expect(tools.getByRole("button", { name: "Add" })).toBeFocused();
-  };
-  /** Chooses the file of the selected item: an upload from the media library. */
-  const choose = async (name: string, mimeType: string, buffer: Buffer) => {
-    await press(itemTools.getByRole("button", { name: "Choose" }));
-    const library = page.getByRole("dialog", { name: "Choose a file" });
-    const chooser = page.waitForEvent("filechooser");
-    await press(library.getByRole("button", { name: /upload/i }).first());
-    await (await chooser).setFiles({ name, mimeType, buffer });
-    const stem = name.replace(/\.\w+$/, "");
-    const use = library.getByRole("button", { name: new RegExp(`^Use .*${stem}`) }).first();
-    await expect(use).toBeVisible({ timeout: 30_000 });
-    await press(use);
-    await expect(library).toHaveCount(0);
-  };
-
-  // A headline.
-  await rectangle();
-  await add("Text");
-  await press(list.getByRole("button", { name: "Your text" }));
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("Small enough to lose.");
-  await page.keyboard.press("Escape");
-  await expect(list.getByRole("button", { name: "Small enough to lose." })).toBeVisible();
-
-  // An image and a spinning product.
-  await rectangle();
-  await add("Image");
-  await choose("photo.png", "image/png", Buffer.from(PNG, "base64"));
-  await rectangle();
-  await add("3D");
-  await choose(
-    "speaker.glb",
-    "model/gltf-binary",
-    readFileSync(path.resolve(import.meta.dirname, "../apps/site/public/assets/speaker.glb")),
-  );
-
-  // A button that opens a modal, made on the way.
-  await rectangle();
-  await add("Button");
-  await press(itemTools.getByRole("button", { name: "Action" }));
-  await tabTo(page, page.getByLabel("When clicked"));
-  await page.getByLabel("When clicked").selectOption("modal");
-  await press(page.getByRole("button", { name: "Connect a modal" }));
-  await press(page.getByRole("button", { name: /new modal/i }));
-  await page.keyboard.press("Escape");
-
-  // The sign-up form in the modal: an email field and the button that sends it.
-  await press(list.getByRole("button", { name: /Modal 1/ }));
-  await rectangle();
-  await add("Email field");
-  await press(list.getByRole("button", { name: "Rectangle", exact: true }));
-  await add("Button");
-  await press(itemTools.getByRole("button", { name: "Action" }));
-  await tabTo(page, page.getByLabel("When clicked"));
-  await page.getByLabel("When clicked").selectOption("form");
-  await page.keyboard.press("Escape");
-  await saved(page);
+  await buildGatePage(page);
 
   type Placed = { type: string; assetId?: string; action?: { type: string } };
   type Frame = { shapes: { items: Placed[] }[] };
@@ -970,9 +886,12 @@ test.describe("on a narrow screen", () => {
     const scale = before.width / 960;
     await page.touchscreen.tap(before.x + 200 * scale, before.y + 200 * scale);
     await expect(page.getByRole("toolbar", { name: /shape tools/ })).toBeVisible();
-    const prompt = (await page.getByRole("group", { name: /Ask Claude/ }).boundingBox())!;
-    expect(prompt.x).toBe(12);
-    expect(prompt.y + prompt.height).toBeGreaterThan(844 - 120);
+    // Supabase has no prompt box.
+    if (!ON_SUPABASE) {
+      const prompt = (await page.getByRole("group", { name: /Ask Claude/ }).boundingBox())!;
+      expect(prompt.x).toBe(12);
+      expect(prompt.y + prompt.height).toBeGreaterThan(844 - 120);
+    }
     await page.screenshot({ path: `${SHOTS}/canvas-narrow-selected.png` });
     expect(await serious(page)).toEqual([]);
 

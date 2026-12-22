@@ -9,6 +9,7 @@ describe("release-check", () => {
     expect(gate("check").number(stripAnsi(vitest))).toBe("41 tests");
     expect(gate("build").number("Tasks:    13 successful, 13 total")).toBe("13 tasks");
     expect(gate("e2e:site").number("  3 skipped\n  39 passed (1.1m)")).toBe("39 passed");
+    expect(gate("e2e:canvas").number("  19 passed\n  7 passed")).toBe("26 passed");
     expect(gate("size").number("  total  166.0 KB  83%\n  total  120.5 KB  60%")).toContain("166");
     expect(gate("licenses").number("319 production packages\n licences ok")).toBe(
       "319 packages checked",

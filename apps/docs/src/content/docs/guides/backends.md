@@ -102,6 +102,12 @@ docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privile
 
 `ALLOWED_HOSTS` is the Storage host the service may fetch from and write to; it refuses any other. Then set `ASSET_PIPELINE_URL` and `ASSET_PIPELINE_TOKEN` as secrets of the `complete-upload` function. A failing pipeline fails the upload. The container runs as a non-root user and `GET /healthz` answers when it is up.
 
+## The prompt box
+
+The studio's "Ask Claude" box calls one optional method of the provider, `fillShape(siteId, request, signal)`, and shows only when the provider has it. The request and answer are `FillRequestSchema` and `FillResultSchema` in `packages/contract/src/fill.ts`. The memory adapter and the local studio answer from a fixed script (`packages/sdk/src/fill-script.ts`). There is no REST route and no Supabase function yet.
+
+A real service implements `fillShape` in the adapter and keeps its API key on the server, never in the browser or the document. Parse its answer with `FillResultSchema`, check the caller's role and limit the rate. The answer chooses content, not positions: the studio places the items.
+
 ## A REST backend
 
 Any server that implements `packages/contract/openapi.yaml` works. Generate a server stub from the file, implement each operation, and run `npm run conformance -- --adapter=rest --base-url=<url>` until it passes. `createRestProvider` in `@site-builder/sdk` is the client for it, and `npm run export` and the conformance suite use it. The studio itself connects to `json-file` or `supabase` today. [Writing an adapter](/guides/writing-an-adapter/) has the rules.

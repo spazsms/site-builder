@@ -44,7 +44,9 @@ describe("assets", () => {
     const doc = structuredClone(blank) as unknown as SiteDocument;
     const id = newAssetId();
     expect(id).toMatch(/^ast_[0-9a-f]{8}$/);
-    addAsset(doc, id, { kind: "model", url: "/uploads/x.glb", bytes: 10, originalBytes: 10 });
+    const stored = { kind: "model" as const, url: "/uploads/x.glb", bytes: 10, originalBytes: 10 };
+    addAsset(doc, id, { ...stored, id: "stored", createdAt: "2026-12-22" } as typeof stored);
+    expect(doc.assets[id]).toEqual(stored);
     setAssetPoster(doc, id, "/uploads/p.png");
     setAssetPoster(doc, "ast_missing", "/uploads/p.png");
     expect(doc.assets[id]).toEqual({

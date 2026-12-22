@@ -90,6 +90,12 @@ export const GATES: Gate[] = [
     fix: "The export or a site spec on the export failed: check the file the page loaded from elsewhere, or a missing asset.",
   },
   {
+    name: "e2e:canvas",
+    command: ["npm", "run", "e2e:canvas"],
+    number: playwright,
+    fix: "A canvas page failed on its export: open e2e/results and the screenshots; fix packages/canvas, not the test.",
+  },
+  {
     name: "e2e:studio",
     command: ["npm", "run", "e2e:studio"],
     number: playwright,

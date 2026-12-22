@@ -1,6 +1,6 @@
 ---
 name: release-check
-description: Run every Site Builder release gate in order (check, format, build, site, export and studio e2e, size, Lighthouse CI, npm audit, plus the Supabase gates when the local stack is up), stop at the first red and print one table of gate, result and number with what to fix. Use before opening a pull request that ships, before a release, when asked to "run the gates", "release-check" or "is this ready to ship".
+description: Run every Site Builder release gate in order (check, format, build, site, export, canvas and studio e2e, size, Lighthouse CI, npm audit, plus the Supabase gates when the local stack is up), stop at the first red and print one table of gate, result and number with what to fix. Use before opening a pull request that ships, before a release, when asked to "run the gates", "release-check" or "is this ready to ship".
 ---
 
 # Release check
@@ -24,6 +24,7 @@ It takes 10 to 20 minutes (three Playwright suites, a Lighthouse run per page). 
 | build | `npm run build` | tasks built | all |
 | e2e:site | `npm run e2e:site` | specs passed | all, every scene viewpoint on desktop and phone |
 | e2e:export | `npm run e2e:export` | specs passed | all, on a static export |
+| e2e:canvas | `npm run e2e:canvas` | specs passed | all, on exports of canvas pages |
 | e2e:studio | `npm run e2e:studio` | specs passed | all, with the phase 2 gate |
 | size | `npm run size` | largest initial JS, KB gzip | under 200; models under 5 MB; textures at most 2048 px; every asset licensed |
 | lhci | `npm run lhci` | worst page's median LCP and performance score | LCP under 2.5 s, CLS under 0.1, performance at least 0.9, accessibility 1, best practices and SEO at least 0.95 |

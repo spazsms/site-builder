@@ -1,4 +1,4 @@
-import type { Asset, SiteDocument } from "@site-builder/schema";
+import { AssetSchema, type Asset, type SiteDocument } from "@site-builder/schema";
 
 /** The model budget from docs/PLAN.md. Over it is a warning, not a refusal. */
 export const MODEL_BUDGET_BYTES = 5_000_000;
@@ -36,7 +36,9 @@ export const assetName = (asset: Asset) => {
 export const newAssetId = () => `ast_${crypto.randomUUID().slice(0, 8)}`;
 
 export const addAsset = (doc: SiteDocument, id: string, asset: Asset) => {
-  doc.assets[id] = asset;
+  // An upload answers with more than the document holds (`id`, `contentType`, `createdAt`), and
+  // Supabase refuses a document with those.
+  doc.assets[id] = AssetSchema.parse(asset);
 };
 
 /** Sets a model's poster, the image shown where WebGL is not available. */

@@ -47,6 +47,17 @@ for (const [mode, { reducedMotion, noWebgl }] of Object.entries(modes)) {
             { timeout: 4000 },
           )
           .catch(() => undefined);
+        // A card or a theme colour that is still changing reads as low contrast too. A marquee never
+        // ends, so only the animations that do are waited for.
+        await page.waitForFunction(() =>
+          document
+            .getAnimations()
+            .every(
+              (animation) =>
+                animation.playState !== "running" ||
+                animation.effect?.getTiming().iterations === Infinity,
+            ),
+        );
         const { violations } = await new AxeBuilder({ page }).analyze();
         const failing = violations.filter(
           ({ id, impact }) =>
