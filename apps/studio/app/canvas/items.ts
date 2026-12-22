@@ -4,8 +4,8 @@ import { covers, newShapeId, shapeAt, uniqueName, type Box, type Point } from ".
 import type { Corner } from "./selection-layer";
 import { frameOf } from "./frames";
 
-/** What the bar and the Add menu can put in a shape. Sliders, swatches, fields and panels come with the fill (phase 11). */
-export type ItemKind = "text" | "button" | "image" | "video" | "gif" | "pdf" | "object";
+/** What the bar and the Add menu can put in a shape. Sliders, swatches and panels come with a fill or a template. */
+export type ItemKind = "text" | "button" | "image" | "video" | "gif" | "pdf" | "object" | "field";
 
 export const ITEM_KINDS: { type: ItemKind; label: string }[] = [
   { type: "text", label: "Text" },
@@ -15,6 +15,7 @@ export const ITEM_KINDS: { type: ItemKind; label: string }[] = [
   { type: "gif", label: "GIF" },
   { type: "pdf", label: "PDF" },
   { type: "object", label: "3D" },
+  { type: "field", label: "Email field" },
 ];
 
 /** An item is never smaller than this, on either side. */
@@ -30,6 +31,7 @@ const DEFAULT_SIZE: Record<ItemKind, [number, number]> = {
   gif: [240, 160],
   pdf: [240, 72],
   object: [240, 240],
+  field: [312, 72],
 };
 
 /** What a file slot takes: the asset kinds an item of that type can show. */
@@ -61,6 +63,8 @@ export function itemLabel(item: Item): string {
       return "Gallery";
     case "stack":
       return "Card stack";
+    case "field":
+      return item.label.trim() || "Email field";
     default:
       return item.type;
   }
@@ -128,6 +132,13 @@ export function newItem(type: ItemKind, shape: Shape, middle?: Point, snapOn = t
       return { ...base, type, assetId: null, label: "", action: { type: "none" } };
     case "object":
       return { ...base, type, assetId: null, posterId: null, label: "", mode: "turn" };
+    case "field": {
+      // A name is the key of its value in a submission, so two fields of a form cannot share one.
+      const taken = new Set(shape.items.map((item) => item.type === "field" && item.name));
+      let name = "email";
+      for (let n = 2; taken.has(name); n++) name = `email${n}`;
+      return { ...base, type, name, label: "Email", input: "email", required: true };
+    }
   }
 }
 

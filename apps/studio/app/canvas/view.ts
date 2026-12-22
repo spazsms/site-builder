@@ -51,6 +51,9 @@ export const panBy = (view: View, dx: number, dy: number): View => ({
   y: view.y + dy,
 });
 
+/** The width below which the side panels are hidden. */
+const NARROW = 900;
+const NARROW_TOP = 124;
 /** Room kept clear under a boxed page, for the bottom bar. */
 const BOTTOM_ROOM = 128;
 
@@ -63,10 +66,14 @@ export function fitView(
   pageWidth: number,
   box?: { h: number; max: number },
 ): View {
-  const room = workspace.w - LEFT_PANEL;
-  const fit = (room - 2 * SIDE_GAP) / pageWidth;
-  const high = box ? (workspace.h - TOP_MARGIN - BOTTOM_ROOM) / box.h : Infinity;
+  // Under 900 px the pages panel is hidden and the top controls may take a second row.
+  const narrow = workspace.w < NARROW;
+  const left = narrow ? 0 : LEFT_PANEL;
+  const top = narrow ? NARROW_TOP : TOP_MARGIN;
+  const room = workspace.w - left;
+  const fit = (room - 2 * (narrow ? 8 : SIDE_GAP)) / pageWidth;
+  const high = box ? (workspace.h - top - BOTTOM_ROOM) / box.h : Infinity;
   const tenths = Math.floor(Math.min(fit, high, box?.max ?? Infinity) / ZOOM_STEP + 1e-9);
   const z = clamp(tenths * ZOOM_STEP);
-  return { x: LEFT_PANEL + (room - pageWidth * z) / 2, y: TOP_MARGIN, z };
+  return { x: left + (room - pageWidth * z) / 2, y: top, z };
 }

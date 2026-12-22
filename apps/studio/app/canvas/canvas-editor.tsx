@@ -1,4 +1,5 @@
 import type { Action, Frame, Item, Modal, Page, SiteDocument } from "@site-builder/schema";
+import { Button } from "@site-builder/ui/components/button";
 import {
   GRID,
   shapeSizes,
@@ -648,6 +649,16 @@ export default function CanvasEditor({
             )
           }
         />
+      )}
+      {/* The pages panel is hidden on a narrow screen: a modal still needs a way back. */}
+      {modal && (
+        <Button
+          variant="outline"
+          className="absolute top-[124px] left-4 z-10 hidden max-[900px]:inline-flex"
+          onClick={() => selectPage(page.id)}
+        >
+          Back to the page
+        </Button>
       )}
       <PagesPanel
         doc={doc}

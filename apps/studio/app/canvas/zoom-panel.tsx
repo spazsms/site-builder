@@ -17,7 +17,7 @@ export function ZoomPanel({
     <div
       role="group"
       aria-label="Zoom"
-      className="absolute right-4 bottom-4 z-10 flex h-11 items-center rounded-xl border bg-card px-1 text-card-foreground"
+      className="absolute right-4 bottom-4 z-10 flex h-11 items-center rounded-xl border bg-card px-1 text-card-foreground max-[900px]:hidden"
     >
       <Button
         variant="ghost"

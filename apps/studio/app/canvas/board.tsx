@@ -323,7 +323,11 @@ export function Board({
         return;
       }
       onSelect(hit?.id ?? null);
-      if (hit && editing) {
+      // A finger has no space bar and no wheel: on the bare ground it moves the view.
+      if (!hit && event.pointerType === "touch") {
+        capture(event);
+        gesture.current = { kind: "pan", last: { x: event.clientX, y: event.clientY } };
+      } else if (hit && editing) {
         capture(event);
         gesture.current = { kind: "move", start: hit, from: at, screen, moved: false };
       }
@@ -622,7 +626,8 @@ export function Board({
           size={actions.size}
           style={{
             left: Math.max(8, bar.left + bar.width / 2 - 100),
-            top: bar.top > 140 ? bar.top - 66 : bar.top + bar.height + 12,
+            // Above the shape unless that would reach the top controls, which take two rows when narrow.
+            top: bar.top > 186 ? bar.top - 66 : bar.top + bar.height + 12,
           }}
         />
       )}
@@ -638,8 +643,8 @@ export function Board({
               selectedItem.type === "text" ? 300 : 180,
               itemBar.left + itemBar.width / 2,
             ),
-            top: itemBar.top > 160 ? itemBar.top - 8 : itemBar.top + itemBar.height + 8,
-            transform: `translate(-50%, ${itemBar.top > 160 ? "-100%" : "0"})`,
+            top: itemBar.top > 200 ? itemBar.top - 8 : itemBar.top + itemBar.height + 8,
+            transform: `translate(var(--bar-x, -50%), ${itemBar.top > 200 ? "-100%" : "0"})`,
           }}
         />
       )}

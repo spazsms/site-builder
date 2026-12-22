@@ -52,13 +52,13 @@ export function TopControls({
 }) {
   const flip = theme === "dark" ? "Use light studio" : "Use dark studio";
   return (
-    <div className="absolute top-4 right-4 z-10 flex h-12 items-center gap-1 rounded-xl border bg-card px-1.5 text-card-foreground">
+    <div className="absolute top-4 right-4 z-10 flex h-12 items-center gap-1 rounded-xl border bg-card px-1.5 text-card-foreground max-[600px]:top-[68px] max-[600px]:right-2 max-[600px]:gap-0 max-[600px]:px-1 max-[600px]:[&>button]:px-2 max-[600px]:[&>span]:hidden">
       <ToggleGroup
         type="single"
         value={device}
         aria-label="Screen size"
         onValueChange={(value) => value && onDevice(value as Device)}
-        className="gap-0.5"
+        className="gap-0.5 max-[900px]:hidden"
       >
         <ToggleGroupItem value="desktop" aria-label="Desktop">
           <Monitor />

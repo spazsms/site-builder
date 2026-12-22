@@ -1,11 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
 import { test } from "./site.ts";
-import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
+import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge, tabTo } from "./studio.ts";
 import { ON_SUPABASE } from "./supabase.ts";
 
 type Saved = {
@@ -722,4 +722,272 @@ test("puts a template in place of the page's shapes, as one undo step", async ({
   await page.getByRole("button", { name: "Undo" }).click();
   await saved(page);
   expect(await shapesOf(request)).toMatchObject([{ id: "one" }]);
+});
+
+test("builds the exit gate's page with the keyboard alone", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  const list = page.getByRole("navigation", { name: "Pages and shapes" });
+  const press = async (target: Locator, key = "Enter") => {
+    await tabTo(page, target);
+    await page.keyboard.press(key);
+  };
+  const tools = page.getByRole("toolbar", { name: "Tools" });
+  const itemTools = page.getByRole("toolbar", { name: /item tools/ });
+  const rectangle = async () => {
+    await press(tools.getByRole("button", { name: "Rectangle" }));
+    await expect(page.getByRole("toolbar", { name: /shape tools/ })).toBeVisible();
+  };
+  const add = async (label: string) => {
+    await press(tools.getByRole("button", { name: "Add" }));
+    await expect(page.getByRole("menu")).toBeVisible();
+    const entries = page.getByRole("menuitem");
+    const index = (await entries.allInnerTexts()).indexOf(label);
+    expect(index, label).toBeGreaterThanOrEqual(0);
+    // The menu moves the focus a tick after the key, so each step is waited for.
+    for (let n = 0; n <= index; n++) {
+      if (n > 0) await page.keyboard.press("ArrowDown");
+      await expect(entries.nth(n)).toBeFocused();
+    }
+    await page.keyboard.press("Enter");
+    await expect(itemTools).toBeVisible();
+    // The closing menu takes the focus back to its button: the next key must come after that.
+    await expect(tools.getByRole("button", { name: "Add" })).toBeFocused();
+  };
+  /** Chooses the file of the selected item: an upload from the media library. */
+  const choose = async (name: string, mimeType: string, buffer: Buffer) => {
+    await press(itemTools.getByRole("button", { name: "Choose" }));
+    const library = page.getByRole("dialog", { name: "Choose a file" });
+    const chooser = page.waitForEvent("filechooser");
+    await press(library.getByRole("button", { name: /upload/i }).first());
+    await (await chooser).setFiles({ name, mimeType, buffer });
+    const stem = name.replace(/\.\w+$/, "");
+    const use = library.getByRole("button", { name: new RegExp(`^Use .*${stem}`) }).first();
+    await expect(use).toBeVisible({ timeout: 30_000 });
+    await press(use);
+    await expect(library).toHaveCount(0);
+  };
+
+  // A headline.
+  await rectangle();
+  await add("Text");
+  await press(list.getByRole("button", { name: "Your text" }));
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Small enough to lose.");
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("button", { name: "Small enough to lose." })).toBeVisible();
+
+  // An image and a spinning product.
+  await rectangle();
+  await add("Image");
+  await choose("photo.png", "image/png", Buffer.from(PNG, "base64"));
+  await rectangle();
+  await add("3D");
+  await choose(
+    "speaker.glb",
+    "model/gltf-binary",
+    readFileSync(path.resolve(import.meta.dirname, "../apps/site/public/assets/speaker.glb")),
+  );
+
+  // A button that opens a modal, made on the way.
+  await rectangle();
+  await add("Button");
+  await press(itemTools.getByRole("button", { name: "Action" }));
+  await tabTo(page, page.getByLabel("When clicked"));
+  await page.getByLabel("When clicked").selectOption("modal");
+  await press(page.getByRole("button", { name: "Connect a modal" }));
+  await press(page.getByRole("button", { name: /new modal/i }));
+  await page.keyboard.press("Escape");
+
+  // The sign-up form in the modal: an email field and the button that sends it.
+  await press(list.getByRole("button", { name: /Modal 1/ }));
+  await rectangle();
+  await add("Email field");
+  await press(list.getByRole("button", { name: "Rectangle", exact: true }));
+  await add("Button");
+  await press(itemTools.getByRole("button", { name: "Action" }));
+  await tabTo(page, page.getByLabel("When clicked"));
+  await page.getByLabel("When clicked").selectOption("form");
+  await page.keyboard.press("Escape");
+  await saved(page);
+
+  type Placed = { type: string; assetId?: string; action?: { type: string } };
+  type Frame = { shapes: { items: Placed[] }[] };
+  const doc = (await readDraft(page.request)) as {
+    pages: { canvas: Frame }[];
+    modals: { frame: Frame }[];
+  };
+  const items = doc.pages[0]!.canvas.shapes.flatMap((shape) => shape.items);
+  expect(items.map((item) => item.type)).toEqual(["text", "image", "object", "button"]);
+  expect(items[1]!.assetId).toBeTruthy();
+  expect(items[2]).toMatchObject({ mode: "turn" });
+  expect(items[2]!.assetId).toBeTruthy();
+  expect(items[3]!.action).toMatchObject({ type: "modal" });
+  expect(doc.modals[0]!.frame.shapes[0]!.items.map((item) => item.type)).toEqual([
+    "field",
+    "button",
+  ]);
+  expect(doc.modals[0]!.frame.shapes[0]!.items[1]!.action).toEqual({ type: "form" });
+});
+
+/** What axe calls serious or worse, on the studio itself (the preview is the public site). */
+const serious = async (page: Page) =>
+  (
+    await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .exclude('iframe[title="Site preview"]')
+      .analyze()
+  ).violations
+    .filter(({ impact }) => impact === "serious" || impact === "critical")
+    .map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(", ")}`);
+
+for (const theme of ["light", "dark"] as const) {
+  test(`has no serious axe violation in any panel, dialog or bar, ${theme}`, async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000);
+    const button = {
+      id: "press",
+      type: "button",
+      label: "Press",
+      look: "filled",
+      size: "m",
+      bg: null,
+      fg: null,
+      radius: 12,
+      x: 24,
+      y: 120,
+      w: 168,
+      h: 48,
+      action: { type: "none" },
+    };
+    await resetDraft(
+      request,
+      canvasDraft(
+        [withItems("one", 96, 96, [words("Hello"), button]), box("empty", 96, 360, 360, 216)],
+        [{ id: "m-1", name: "Modal 1", frame: { w: 480, h: 360, shapes: [] } }],
+      ),
+    );
+    await page.goto("/");
+    await expect(ground(page)).toBeVisible();
+    if (theme === "dark") {
+      await page.getByRole("button", { name: "Use dark studio" }).click();
+    }
+    const list = page.getByRole("navigation", { name: "Pages and shapes" });
+    const check = async (state: string) => {
+      // Colours that are still fading read as low contrast.
+      await page.waitForTimeout(400);
+      expect(await serious(page), state).toEqual([]);
+    };
+    const open = async (opener: Locator, state: string) => {
+      await opener.click();
+      await check(state);
+      await page.keyboard.press("Escape");
+    };
+    await check("editor");
+
+    await list.getByRole("button", { name: "empty", exact: true }).click();
+    await check("empty shape selected: shape bar and prompt box");
+    const shapeTools = page.getByRole("toolbar", { name: /shape tools/ });
+    await open(shapeTools.getByRole("button", { name: "Size" }), "size templates");
+    await list.getByRole("button", { name: "empty", exact: true }).click();
+    await open(shapeTools.getByRole("button", { name: /background|fill/i }), "background");
+
+    const itemTools = page.getByRole("toolbar", { name: /item tools/ });
+    await list.getByRole("button", { name: "one", exact: true }).click();
+    await list.getByRole("button", { name: "Hello" }).click();
+    await check("text selected");
+    await list.getByRole("button", { name: "Press" }).click();
+    await open(itemTools.getByRole("button", { name: "Action" }), "action");
+    await list.getByRole("button", { name: "Press" }).click();
+    await itemTools.getByRole("button", { name: "Action" }).click();
+    await page.getByLabel("When clicked").selectOption("modal");
+    await page.getByRole("button", { name: "Connect a modal" }).click();
+    await check("connect dialog");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    const tools = page.getByRole("toolbar", { name: "Tools" });
+    await tools.getByRole("button", { name: "Rectangle" }).click();
+    await check("size strip");
+    await tools.getByRole("button", { name: "Select" }).click();
+    await open(tools.getByRole("button", { name: "Add" }), "add menu");
+    await open(tools.getByRole("button", { name: "Templates" }), "templates");
+    await open(page.getByRole("button", { name: "Add a page or modal" }), "new page dialog");
+    await open(list.getByRole("button", { name: "Page settings" }), "page settings");
+
+    await page.getByRole("button", { name: "Theme", exact: true }).click();
+    await check("theme panel");
+    await page.getByRole("button", { name: "Theme", exact: true }).click();
+
+    const menu = page.getByRole("button", { name: /site menu/ });
+    await menu.click();
+    await check("site menu");
+    await menu.click();
+    for (const entry of ["Media", "Form submissions", "Members", "Version history"]) {
+      await menu.click();
+      const item = page.getByRole("button", { name: entry, exact: true });
+      // Which entries there are depends on the backend and the role.
+      if ((await item.count()) === 0) await menu.click();
+      else await open(item, entry);
+    }
+    await open(page.getByRole("button", { name: "Publish" }), "publish");
+    await page.getByRole("button", { name: "Preview" }).click();
+    await check("preview");
+  });
+}
+
+test.describe("on a narrow screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("hides the side panels, scrolls the toolbar and keeps the prompt at the bottom", async ({
+    page,
+    request,
+  }) => {
+    await resetDraft(request, canvasDraft([box("one", 96, 96, 360, 216)]));
+    await page.goto("/");
+    await expect(ground(page)).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Pages and shapes" })).toBeHidden();
+    await expect(page.getByRole("radiogroup", { name: "Screen size" })).toBeHidden();
+    const tools = page.getByRole("toolbar", { name: "Tools" });
+    await expect(tools.getByRole("button", { name: "Pan" })).toBeHidden();
+    const scrolls = await tools.evaluate((node) => node.scrollWidth > node.clientWidth);
+    expect(scrolls).toBe(true);
+    // Nothing makes the whole studio scroll sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    for (const name of ["Undo", "Publish"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/canvas-narrow.png` });
+    expect(await serious(page)).toEqual([]);
+
+    // A tap selects a shape.
+    const sheet = page.getByTestId("page");
+    const before = (await sheet.boundingBox())!;
+    const scale = before.width / 960;
+    await page.touchscreen.tap(before.x + 200 * scale, before.y + 200 * scale);
+    await expect(page.getByRole("toolbar", { name: /shape tools/ })).toBeVisible();
+    const prompt = (await page.getByRole("group", { name: /Ask Claude/ }).boundingBox())!;
+    expect(prompt.x).toBe(12);
+    expect(prompt.y + prompt.height).toBeGreaterThan(844 - 120);
+    await page.screenshot({ path: `${SHOTS}/canvas-narrow-selected.png` });
+    expect(await serious(page)).toEqual([]);
+
+    // A finger on the bare ground moves the view.
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: string, y?: number) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type: type as "touchStart",
+        touchPoints: y === undefined ? [] : [{ x: 200, y }],
+      });
+    const from = before.y + 600 * scale;
+    await send("touchStart", from);
+    await send("touchMove", from - 40);
+    await send("touchMove", from - 80);
+    await send("touchEnd");
+    await expect.poll(async () => (await sheet.boundingBox())!.y).toBeCloseTo(before.y - 80, 0);
+  });
 });

@@ -4,6 +4,7 @@ import {
   Box,
   FileText,
   Film,
+  Mail,
   ImageIcon,
   RectangleHorizontal,
   Type,
@@ -41,6 +42,7 @@ export const ITEM_ICON: Record<ItemKind, LucideIcon> = {
   gif: Film,
   pdf: FileText,
   object: Box,
+  field: Mail,
 };
 
 export const Divider = () => <span aria-hidden="true" className="mx-1 h-9 w-px bg-border" />;

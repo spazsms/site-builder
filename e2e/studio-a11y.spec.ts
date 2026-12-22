@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "./site.ts";
-import { demo, blank, resetDraft, saveBadge } from "./studio.ts";
+import { demo, blank, resetDraft, saveBadge, tabTo } from "./studio.ts";
 
 /** Axe over the studio itself: the preview is the public site, which has its own spec. */
 const scan = async (page: Page) =>
@@ -11,15 +11,6 @@ const scan = async (page: Page) =>
       .exclude('iframe[title="Site preview"]')
       .analyze()
   ).violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target).join(", ")}`);
-
-/** Presses Tab until `target` has the focus: what a keyboard user does to reach a control. */
-async function tabTo(page: Page, target: Locator, limit = 150) {
-  for (let press = 0; press < limit; press++) {
-    if (await target.evaluate((node) => node === document.activeElement).catch(() => false)) return;
-    await page.keyboard.press("Tab");
-  }
-  throw new Error(`Tab did not reach ${target.toString()} in ${limit} presses`);
-}
 
 /** Every panel the top bar opens; the ones a role cannot see are skipped. */
 const PANELS = [

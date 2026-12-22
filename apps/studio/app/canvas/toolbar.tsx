@@ -22,6 +22,7 @@ const SHAPE_LABELS: Record<(typeof SHAPE_TOOLS)[number], { label: string; icon: 
 function ToolButton({
   on,
   narrow,
+  className,
   children,
   ...props
 }: { on?: boolean; narrow?: boolean } & ComponentProps<typeof Button>) {
@@ -31,8 +32,9 @@ function ToolButton({
       aria-pressed={on}
       className={cn(
         "h-[60px] flex-col gap-[5px] rounded-[10px] p-0 text-xs font-medium text-primary-foreground hover:bg-(--cv-barsoft) hover:text-primary-foreground focus-visible:ring-primary-foreground",
-        narrow ? "w-[52px]" : "w-[76px]",
+        narrow ? "w-[52px] max-[900px]:w-11" : "w-[76px] max-[900px]:w-[68px]",
         on && "bg-(--cv-sig) text-(--cv-sigfg) hover:bg-(--cv-sig) hover:text-(--cv-sigfg)",
+        className,
       )}
       {...props}
     >
@@ -64,7 +66,7 @@ export function Toolbar({
     <div
       role="toolbar"
       aria-label="Tools"
-      className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-[14px] bg-primary p-[5px] text-primary-foreground"
+      className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-[14px] bg-primary p-[5px] text-primary-foreground max-[900px]:right-2 max-[900px]:left-2 max-[900px]:translate-x-0 max-[900px]:overflow-x-auto max-[900px]:[&>*]:shrink-0"
     >
       <ToolButton
         narrow
@@ -74,7 +76,12 @@ export function Toolbar({
         <MousePointer2 className="size-[22px]!" strokeWidth={1.6} />
         Select
       </ToolButton>
-      <ToolButton narrow on={tool === "pan"} onClick={(event) => onTool("pan", event.detail === 0)}>
+      <ToolButton
+        narrow
+        className="max-[900px]:hidden"
+        on={tool === "pan"}
+        onClick={(event) => onTool("pan", event.detail === 0)}
+      >
         <Move className="size-[22px]!" strokeWidth={1.6} />
         Pan
       </ToolButton>
@@ -92,7 +99,8 @@ export function Toolbar({
             </ToolButton>
           ))}
           <span aria-hidden="true" className="mx-1 h-9 w-px bg-(--cv-barsoft)" />
-          <DropdownMenu>
+          {/* Not modal: a modal menu hides the rest from a screen reader but leaves it focusable. */}
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <ToolButton>
                 <Plus className="size-[22px]!" strokeWidth={1.6} />
