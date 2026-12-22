@@ -1,4 +1,6 @@
 import type {
+  FillRequest,
+  FillResult,
   FormSubmission,
   Member,
   Role,
@@ -56,6 +58,11 @@ export interface SiteDataProvider {
   listMembers(siteId: string): Promise<Member[]>;
   /** Owners and admins only; an admin cannot change an owner or make one (`mayAssignRole`). */
   setRole(siteId: string, userId: string, role: Role): Promise<void>;
+  /**
+   * "Ask Claude": content for one shape. Optional: an adapter without it has no prompt box.
+   * `signal` cancels, and the promise then rejects with an `AbortError`.
+   */
+  fillShape?(siteId: string, request: FillRequest, signal?: AbortSignal): Promise<FillResult>;
 }
 
 /**

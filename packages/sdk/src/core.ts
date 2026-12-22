@@ -29,6 +29,7 @@ import {
   UploadError,
   ValidationError,
 } from "./errors";
+import { scriptedFill } from "./fill-script";
 import { parseDraft } from "./parse-draft";
 import { optimiseUpload, prepareUpload, type OptimiseFile } from "./upload";
 import type { SiteDataProvider } from "./provider";
@@ -66,6 +67,8 @@ export interface SiteStore {
 export const LOCAL_OWNER: User = { id: "local", name: "Local owner" };
 
 export interface ProviderOptions {
+  /** How long a scripted fill takes to answer. Default 1200 ms. */
+  fillDelayMs?: number;
   /** The signed-in user; null for an anonymous caller. Default `LOCAL_OWNER`. */
   user?: User | null;
   /** The install's members (one site per install, so they hold for every site). Default: `LOCAL_OWNER` as owner. */
@@ -187,6 +190,12 @@ export function createProvider(store: SiteStore, options: ProviderOptions = {}):
     return {
       as: view,
       reset,
+      // Scripted, so it writes nothing: whoever may save the draft may ask.
+      fillShape: (siteId, request, signal) =>
+        run(() => {
+          guard("saveDraft", siteId);
+          return scriptedFill(request, signal, options.fillDelayMs);
+        }),
       createUpload: (siteId, intent) =>
         run((): SignedUpload => {
           guard("createUpload", siteId);

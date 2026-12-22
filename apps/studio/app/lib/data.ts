@@ -1,4 +1,4 @@
-import { createRestProvider } from "@site-builder/sdk";
+import { createRestProvider, scriptedFill } from "@site-builder/sdk";
 import type { SessionAuth, SiteDataProvider } from "@site-builder/sdk";
 import { createQueryClient } from "@site-builder/sdk/react";
 
@@ -23,7 +23,13 @@ async function connect(): Promise<{ provider: SiteDataProvider; auth: SessionAut
   if (adapter !== "json-file") {
     throw new Error(`VITE_DATA_ADAPTER is ${adapter}: use json-file or supabase`);
   }
-  return { provider: createRestProvider({ baseUrl: "/api" }), auth: null };
+  // Claude is not connected: the dev backend answers "Ask Claude" from a script, and has no route for
+  // it, so the script runs here. Supabase has no `fillShape`, so its studio shows no prompt box.
+  const provider: SiteDataProvider = {
+    ...createRestProvider({ baseUrl: "/api" }),
+    fillShape: (_siteId, request, signal) => scriptedFill(request, signal),
+  };
+  return { provider, auth: null };
 }
 
 /**
