@@ -1,8 +1,16 @@
 import { Button } from "@site-builder/ui/components/button";
 import { cn } from "@site-builder/ui/lib/utils";
-import { Move, MousePointer2 } from "lucide-react";
+import { Move, MousePointer2, Plus } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@site-builder/ui/components/dropdown-menu";
+import { ITEM_ICON } from "./bar-button";
 import { FreeFormIcon, RectangleIcon, SphereIcon } from "./icons";
+import { ITEM_KINDS, type ItemKind } from "./items";
 import { SHAPE_TOOLS, type Tool } from "./tools";
 
 const SHAPE_LABELS: Record<(typeof SHAPE_TOOLS)[number], { label: string; icon: ReactNode }> = {
@@ -16,7 +24,7 @@ function ToolButton({
   narrow,
   children,
   ...props
-}: { on: boolean; narrow?: boolean } & ComponentProps<typeof Button>) {
+}: { on?: boolean; narrow?: boolean } & ComponentProps<typeof Button>) {
   return (
     <Button
       variant="ghost"
@@ -40,11 +48,14 @@ function ToolButton({
 export function Toolbar({
   tool,
   onTool,
+  onAdd,
   canDraw,
 }: {
   tool: Tool;
   /** `keyboard`: the tool was pressed with Enter or Space, which draws its default size for you. */
   onTool: (tool: Tool, keyboard: boolean) => void;
+  /** Puts an item of this kind in the selected shape, or on the page when none is selected. */
+  onAdd: (kind: ItemKind) => void;
   canDraw: boolean;
 }) {
   return (
@@ -78,6 +89,26 @@ export function Toolbar({
               {SHAPE_LABELS[name].label}
             </ToolButton>
           ))}
+          <span aria-hidden="true" className="mx-1 h-9 w-px bg-(--cv-barsoft)" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <ToolButton>
+                <Plus className="size-[22px]!" strokeWidth={1.6} />
+                Add
+              </ToolButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="center" sideOffset={12}>
+              {ITEM_KINDS.map(({ type, label }) => {
+                const Icon = ITEM_ICON[type];
+                return (
+                  <DropdownMenuItem key={type} onSelect={() => onAdd(type)}>
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </>
       )}
     </div>

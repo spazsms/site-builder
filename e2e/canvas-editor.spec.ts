@@ -1,9 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { rmSync } from "node:fs";
+import path from "node:path";
 import { test } from "./site.ts";
 import { canvasDraft, readDraft, resetDraft, saveBadge } from "./studio.ts";
 
-type Saved = { pages: { canvas: { shapes: Record<string, unknown>[] } }[] };
+type Saved = {
+  pages: { canvas: { shapes: Record<string, unknown>[] } }[];
+  assets: Record<string, { kind: string; url: string }>;
+};
 const shapesOf = async (request: Parameters<typeof readDraft>[0]) =>
   ((await readDraft(request)) as Saved).pages[0]!.canvas.shapes;
 
@@ -20,6 +25,30 @@ const box = (id: string, x: number, y: number, w = 96, h = 96) => ({
   points: [],
   items: [],
 });
+
+/** A picture slot: an image item with no file yet. */
+const slot = {
+  id: "slot",
+  type: "image",
+  x: 24,
+  y: 24,
+  w: 240,
+  h: 160,
+  assetId: null,
+  alt: "",
+  action: { type: "none" },
+};
+const withItems = (id: string, x: number, y: number, items: object[]) => ({
+  ...box(id, x, y, 360, 216),
+  items,
+});
+const itemsOf = (shapes: Record<string, unknown>[], id: string) =>
+  (shapes.find((shape) => shape.id === id) as { items: Record<string, unknown>[] }).items;
+
+const UPLOADS = path.resolve(import.meta.dirname, "../apps/site/public/uploads");
+// A 1 by 1 PNG.
+const PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 const saved = (page: Page) =>
   expect(saveBadge(page)).toHaveText("Draft saved", { timeout: 15_000 });
@@ -168,6 +197,91 @@ test("drags one of a hundred shapes at 50 frames a second", async ({ page, reque
   expect((await shapesOf(request))[0]).toMatchObject({ id: "s0" });
 });
 
+test("adds an item from the shape's bar and drags it into another shape, as one undo step", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(
+    request,
+    canvasDraft([withItems("one", 96, 96, []), withItems("two", 528, 96, [])]),
+  );
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  const list = page.getByRole("navigation", { name: "Pages and shapes" });
+  await list.getByRole("button", { name: "one", exact: true }).click();
+  await page
+    .getByRole("toolbar", { name: "one, shape tools" })
+    .getByRole("button", { name: "Button" })
+    .click();
+  await expect(page.getByRole("toolbar", { name: "Button, item tools" })).toBeVisible();
+  await saved(page);
+  const [added] = itemsOf(await shapesOf(request), "one") as {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }[];
+  expect(added).toMatchObject({ type: "button", label: "Button" });
+
+  // The button is at the middle of "one"; carry it over "two": "Drop in two" shows on the way.
+  const middle = at(96 + added!.x + added!.w / 2, 96 + added!.y + added!.h / 2);
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(at(700, 200).x, at(700, 200).y, { steps: 10 });
+  await expect(page.getByText("Drop in two")).toBeVisible();
+  await page.mouse.up();
+  await saved(page);
+  const after = await shapesOf(request);
+  expect(itemsOf(after, "one")).toEqual([]);
+  expect(itemsOf(after, "two")).toMatchObject([{ id: added!.id, type: "button" }]);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await saved(page);
+  const undone = await shapesOf(request);
+  expect(itemsOf(undone, "one")).toMatchObject([{ id: added!.id }]);
+  expect(itemsOf(undone, "two")).toEqual([]);
+});
+
+test("drops an image file on a slot, then undoes it", async ({ page, request }) => {
+  await resetDraft(request, canvasDraft([withItems("one", 96, 96, [slot])]));
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Pages and shapes" })
+    .getByRole("button", { name: "one", exact: true })
+    .click();
+  const place = at(96 + 24 + 120, 96 + 24 + 80);
+  const dataTransfer = await page.evaluateHandle((base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], "dot.png", { type: "image/png" }));
+    return transfer;
+  }, PNG);
+  let uploaded: string | null = null;
+  try {
+    await ground(page).dispatchEvent("drop", { dataTransfer, clientX: place.x, clientY: place.y });
+    await expect(page.getByRole("toolbar", { name: "Image, item tools" })).toBeVisible();
+    await saved(page);
+    const draft = (await readDraft(request)) as Saved;
+    const item = itemsOf(draft.pages[0]!.canvas.shapes, "one")[0]!;
+    expect(item.assetId).toEqual(expect.any(String));
+    const asset = draft.assets[item.assetId as string]!;
+    expect(asset).toMatchObject({ kind: "image" });
+    uploaded = asset.url;
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await saved(page);
+    const undone = (await readDraft(request)) as Saved;
+    expect(itemsOf(undone.pages[0]!.canvas.shapes, "one")[0]!.assetId).toBeNull();
+    expect(Object.values(undone.assets).some((each) => each.url === uploaded)).toBe(false);
+  } finally {
+    // The upload is a real file in the site's public folder.
+    if (uploaded?.startsWith("/uploads/"))
+      rmSync(path.join(UPLOADS, path.basename(uploaded)), { force: true });
+  }
+});
+
 for (const theme of ["light", "dark"]) {
   test(`has no accessibility violations with a shape selected, in the ${theme} studio`, async ({
     page,
@@ -189,3 +303,25 @@ for (const theme of ["light", "dark"]) {
     ).toEqual([]);
   });
 }
+
+test("has no accessibility violations with an item selected and its alt text open", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(request, canvasDraft([withItems("one", 96, 96, [slot])]));
+  await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Pages and shapes" })
+    .getByRole("button", { name: "one", exact: true })
+    .click();
+  const place = at(96 + 24 + 120, 96 + 24 + 80);
+  await page.mouse.click(place.x, place.y);
+  await page.getByRole("button", { name: "Alt text" }).click();
+  await expect(page.getByLabel("Text alternative")).toBeVisible();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+  ).toEqual([]);
+});

@@ -1,12 +1,13 @@
 import {
   CanvasProviders,
   FrameView,
+  itemAnchor,
   moveShape,
   resizeShape,
   shapeAnchor,
   snap,
 } from "@site-builder/canvas";
-import type { Frame, Shape, SiteDocument } from "@site-builder/schema";
+import type { Frame, Item, Shape, SiteDocument } from "@site-builder/schema";
 import { cn } from "@site-builder/ui/lib/utils";
 import {
   useEffect,
@@ -16,7 +17,15 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { SelectionLayer, onScreen, type Corner, type Draft } from "./selection-layer";
+import { ItemBar, type ItemActions } from "./item-bar";
+import { dropTarget, itemAt, moveItem, pageBox, resizeItem, type ItemKind } from "./items";
+import {
+  SelectionLayer,
+  onScreen,
+  type Corner,
+  type Draft,
+  type ItemDrag,
+} from "./selection-layer";
 import { ShapeBar } from "./shape-bar";
 import { drawnShape, freeShape, shapeAt, type Box, type DrawnType, type Point } from "./shapes";
 import { isShapeTool, type Tool } from "./tools";
@@ -39,6 +48,8 @@ type Gesture =
   | { kind: "pan"; last: Point }
   | { kind: "move"; start: Shape; from: Point; screen: Point; moved: boolean }
   | { kind: "resize"; start: Shape; corner: Corner; from: Point }
+  | { kind: "item"; shape: Shape; start: Item; from: Point; screen: Point; moved: boolean }
+  | { kind: "item-resize"; shape: Shape; start: Item; corner: Corner; from: Point }
   | { kind: "draw"; type: "rect" | "sphere" | "free"; from: Point; stroke: Point[] };
 
 /** What the shape bar over the selection does. */
@@ -47,7 +58,12 @@ export interface ShapeActions {
   onSnap: () => void;
   onPin: () => void;
   onDelete: () => void;
+  /** Puts a new item in the shape. */
+  onAdd: (kind: ItemKind) => void;
 }
+
+/** Where an item that was dragged out of its shape is let go. */
+export type ItemDrop = { shapeId: string } | null;
 
 /**
  * The workspace: the dotted ground and the page as a board on it. Pan with the Pan tool, with the
@@ -73,10 +89,17 @@ export function Board({
   showHint,
   canEdit,
   selectedId,
+  selectedItemId,
   snapOn,
   actions,
+  itemActions,
   onSelect,
+  onSelectItem,
   onChange,
+  onItemChange,
+  onItemDrop,
+  onItemDelete,
+  onDropFiles,
   onDraw,
 }: {
   doc: SiteDocument;
@@ -93,11 +116,21 @@ export function Board({
   showHint: boolean;
   canEdit: boolean;
   selectedId: string | null;
+  selectedItemId: string | null;
   snapOn: boolean;
   actions: ShapeActions;
+  itemActions: ItemActions;
   onSelect: (id: string | null) => void;
+  onSelectItem: (shapeId: string, itemId: string) => void;
   /** A shape moved or resized: the whole shape, as it was left. One undo step. */
   onChange: (shape: Shape) => void;
+  /** An item moved or resized inside its shape: the item, as it was left. One undo step. */
+  onItemChange: (shapeId: string, item: Item) => void;
+  /** An item let go outside its shape, in another shape or on the page: where, in px of the page. */
+  onItemDrop: (shapeId: string, itemId: string, to: ItemDrop, box: Box) => void;
+  onItemDelete: (shapeId: string, itemId: string) => void;
+  /** Files dropped on the page, at a point of it. */
+  onDropFiles: (files: File[], at: Point) => void;
   /** A shape drawn. */
   onDraw: (type: DrawnType | "free", box: Box, points: [number, number][]) => void;
 }) {
@@ -108,6 +141,9 @@ export function Board({
   // The selected shape while it is moved or resized, and the shape while it is drawn.
   const [live, setLive] = useState<Shape | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // The selected item while it is resized or moved inside its shape, and an item dragged out of it.
+  const [liveItem, setLiveItem] = useState<Item | null>(null);
+  const [drag, setDrag] = useState<(ItemDrag & { to: ItemDrop }) | null>(null);
   const pannable = tool === "pan" || space;
   const editing = canEdit && device === "desktop";
 
@@ -169,10 +205,24 @@ export function Board({
     el.style.setProperty("--h", String(shape.h));
   };
 
+  /** The same for an item. `faded` marks one that is being carried off its shape. */
+  const placeItem = (item: Item, faded = false) => {
+    const el = document.getElementById(itemAnchor(item.id));
+    if (!el) return;
+    el.style.setProperty("--x", String(item.x));
+    el.style.setProperty("--y", String(item.y));
+    el.style.setProperty("--w", String(item.w));
+    el.style.setProperty("--h", String(item.h));
+    el.style.opacity = faded ? "0.3" : "";
+  };
+
   const cancel = () => {
     const g = gesture.current;
     gesture.current = null;
     if (g && (g.kind === "move" || g.kind === "resize")) place(g.start);
+    if (g && (g.kind === "item" || g.kind === "item-resize")) placeItem(g.start);
+    setLiveItem(null);
+    setDrag(null);
     setLive(null);
     setDraft(null);
     setGrabbing(false);
@@ -201,6 +251,9 @@ export function Board({
   };
 
   const down = (event: ReactPointerEvent<HTMLElement>) => {
+    // React events cross portals: a popover or a menu opened from a bar is not part of the workspace.
+    if (!ref.current?.contains(event.target as Node)) return;
+    if (event.target instanceof Element && event.target.closest("[role='toolbar']")) return;
     if (event.button === 1 || (event.button === 0 && pannable)) {
       event.preventDefault();
       capture(event);
@@ -213,6 +266,23 @@ export function Board({
     const at = toPage(view, screen);
     if (tool === "select") {
       const hit = shapeAt(frame, at);
+      // Inside the shape that is selected, an item is picked first; the shape's own place is what is left.
+      const item = hit && hit.id === selectedId ? itemAt(hit, at) : null;
+      if (hit && item) {
+        onSelectItem(hit.id, item.id);
+        if (editing) {
+          capture(event);
+          gesture.current = {
+            kind: "item",
+            shape: hit,
+            start: item,
+            from: at,
+            screen,
+            moved: false,
+          };
+        }
+        return;
+      }
       onSelect(hit?.id ?? null);
       if (hit && editing) {
         capture(event);
@@ -233,6 +303,22 @@ export function Board({
     event.preventDefault();
     capture(event);
     gesture.current = { kind: "resize", start, corner, from: toPage(view, local(event)) };
+  };
+
+  const startItemResize = (corner: Corner, event: ReactPointerEvent) => {
+    const shape = stored;
+    const start = shape?.items.find((item) => item.id === selectedItemId);
+    if (!editing || !shape || !start) return;
+    event.stopPropagation();
+    event.preventDefault();
+    capture(event);
+    gesture.current = {
+      kind: "item-resize",
+      shape,
+      start,
+      corner,
+      from: toPage(view, local(event)),
+    };
   };
 
   const move = (event: ReactPointerEvent<HTMLElement>) => {
@@ -256,6 +342,33 @@ export function Board({
       const next = resizeShape(g.start, g.corner, at.x - g.from.x, at.y - g.from.y, snapOn);
       place(next);
       setLive(next);
+    } else if (g.kind === "item-resize") {
+      const next = resizeItem(g.shape, g.start, g.corner, at.x - g.from.x, at.y - g.from.y, snapOn);
+      placeItem(next);
+      setLiveItem(next);
+    } else if (g.kind === "item") {
+      if (!g.moved && Math.hypot(screen.x - g.screen.x, screen.y - g.screen.y) < CLICK_SLOP) return;
+      g.moved = true;
+      const [dx, dy] = [at.x - g.from.x, at.y - g.from.y];
+      const target = dropTarget(frame, g.shape, at);
+      if (target.kind === "inside") {
+        const next = moveItem(g.shape, g.start, dx, dy, snapOn);
+        placeItem(next);
+        setLiveItem(next);
+        setDrag(null);
+      } else {
+        // Out of the shape the item follows the pointer; it is let go where it is shown.
+        const home = pageBox(g.shape, g.start);
+        const box = { ...home, x: snap(home.x + dx, snapOn), y: snap(home.y + dy, snapOn) };
+        placeItem(g.start, true);
+        setLiveItem(null);
+        setDrag({
+          box,
+          into: target.kind === "shape" ? target.shape : null,
+          toPage: target.kind === "page",
+          to: target.kind === "shape" ? { shapeId: target.shape.id } : null,
+        });
+      }
     } else if (g.type === "free") {
       const last = g.stroke[g.stroke.length - 1]!;
       if (Math.hypot(at.x - last.x, at.y - last.y) > 6) {
@@ -292,6 +405,17 @@ export function Board({
       if (done) onChange(done);
       return;
     }
+    if (g.kind === "item" || g.kind === "item-resize") {
+      const done = liveItem;
+      const carried = drag;
+      setLiveItem(null);
+      setDrag(null);
+      if (carried) {
+        placeItem(g.start);
+        onItemDrop(g.shape.id, g.start.id, carried.to, carried.box);
+      } else if (done) onItemChange(g.shape.id, done);
+      return;
+    }
     setDraft(null);
     const at = toPage(view, local(event));
     if (g.type === "free") {
@@ -323,7 +447,14 @@ export function Board({
   );
   const stored = frame.shapes.find((shape) => shape.id === selectedId) ?? null;
   const selected = live ?? stored;
-  const bar = selected && !live && editing && tool === "select" ? onScreen(view, selected) : null;
+  const storedItem = stored?.items.find((item) => item.id === selectedItemId) ?? null;
+  const selectedItem = liveItem ?? storedItem;
+  const busy = live || liveItem || drag;
+  const bar = selected && !busy && editing && tool === "select" ? onScreen(view, selected) : null;
+  const itemBar =
+    stored && selectedItem && !busy && editing && tool === "select"
+      ? onScreen(view, pageBox(stored, selectedItem))
+      : null;
   return (
     <main
       ref={ref}
@@ -334,6 +465,15 @@ export function Board({
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={cancel}
+      onDragOver={(event) => {
+        // Only files: the studio has nothing else that can be dropped on the page.
+        if (editing && event.dataTransfer.types.includes("Files")) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (!editing || event.dataTransfer.files.length === 0) return;
+        event.preventDefault();
+        onDropFiles([...event.dataTransfer.files], toPage(view, local(event)));
+      }}
       className={cn(
         "absolute inset-0 touch-none overflow-hidden bg-(--cv-ground) outline-none",
         !ready && "invisible",
@@ -371,7 +511,7 @@ export function Board({
         {/* Inside the page: the theme's wrapper fills at least the screen, and must not cover the ground. */}
         {page}
         {/* The grid shows on the page only while a shape is being drawn. */}
-        {drawing && (
+        {(drawing || drag) && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
@@ -384,11 +524,16 @@ export function Board({
           frame={frame}
           view={view}
           selected={editing || selectedId ? selected : null}
+          selectedItem={selectedItem}
           draft={draft}
+          drag={drag}
+          canEdit={editing}
           onResizeStart={startResize}
+          onItemResizeStart={startItemResize}
+          onItemDelete={(itemId) => selected && onItemDelete(selected.id, itemId)}
         />
       )}
-      {bar && selected && (
+      {bar && selected && !selectedItem && (
         <ShapeBar
           name={selected.name}
           pinned={selected.pinned}
@@ -396,9 +541,20 @@ export function Board({
           onSnap={actions.onSnap}
           onPin={actions.onPin}
           onDelete={actions.onDelete}
+          onAdd={actions.onAdd}
           style={{
             left: Math.max(8, bar.left + bar.width / 2 - 100),
             top: bar.top > 140 ? bar.top - 66 : bar.top + bar.height + 12,
+          }}
+        />
+      )}
+      {itemBar && selectedItem && (
+        <ItemBar
+          item={selectedItem}
+          actions={itemActions}
+          style={{
+            left: Math.max(8, itemBar.left + itemBar.width / 2 - 120),
+            top: itemBar.top > 140 ? itemBar.top - 66 : itemBar.top + itemBar.height + 12,
           }}
         />
       )}

@@ -21,6 +21,9 @@ export type ResolvedAction =
 /** The address of a shape on its page, which a `shape` action scrolls to. */
 export const shapeAnchor = (shapeId: string) => `shape-${shapeId}`;
 
+/** The address of an item's element, which the studio moves while the item is dragged. */
+export const itemAnchor = (itemId: string) => `item-${itemId}`;
+
 export function resolveAction(
   action: Action,
   context: { doc: SiteDocument; frame: Frame; shape: Shape },

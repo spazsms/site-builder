@@ -29,6 +29,7 @@ describe("editor store", () => {
       sectionId: null,
       viewpoint: null,
       shapeId: null,
+      itemId: null,
     });
     expect(history().pastStates).toHaveLength(0);
     expect(history().futureStates).toHaveLength(0);
@@ -137,6 +138,7 @@ describe("editor store", () => {
       sectionId: null,
       viewpoint: null,
       shapeId: null,
+      itemId: null,
     });
   });
 
@@ -248,5 +250,36 @@ describe("the selected shape", () => {
     state().selectShape(firstShape());
     state().selectPage(site.pages[0]!.id);
     expect(state().selection.shapeId).toBeNull();
+  });
+});
+
+describe("the selected item", () => {
+  const site = canvasSite();
+  const holder = () => site.pages[0]!.canvas!.shapes[0]!;
+  beforeEach(() => {
+    state().setRole("owner");
+    state().open(site);
+  });
+
+  it("selects an item with its shape, and only one that exists", () => {
+    const item = holder().items[0]!;
+    state().selectItem(holder().id, item.id);
+    expect(state().selection).toMatchObject({ shapeId: holder().id, itemId: item.id });
+    state().selectItem(holder().id, "not-an-item");
+    expect(state().selection.itemId).toBe(item.id);
+  });
+
+  it("lets go of the item when another shape is selected, or the shape is selected again", () => {
+    state().selectItem(holder().id, holder().items[0]!.id);
+    state().selectShape(holder().id);
+    expect(state().selection).toMatchObject({ shapeId: holder().id, itemId: null });
+  });
+
+  it("goes when its item does, and the shape stays", () => {
+    state().selectItem(holder().id, holder().items[0]!.id);
+    state().edit((d) => {
+      d.pages[0]!.canvas!.shapes[0]!.items.shift();
+    });
+    expect(state().selection).toMatchObject({ shapeId: holder().id, itemId: null });
   });
 });

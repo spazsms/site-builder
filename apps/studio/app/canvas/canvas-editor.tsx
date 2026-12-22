@@ -1,12 +1,26 @@
-import type { Frame, Page, SiteDocument } from "@site-builder/schema";
+import type { Frame, Item, Page, SiteDocument } from "@site-builder/schema";
 import { snap } from "@site-builder/canvas";
 import type { Shape } from "@site-builder/schema";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { MediaLibrary } from "../components/media-library";
 import { SessionDialogs } from "../components/session-dialogs";
 import { useEditor } from "../lib/editor-store";
 import { can } from "../lib/permissions";
 import type { EditorSession } from "../lib/use-editor-session";
-import { Board, type Device, type ShapeActions } from "./board";
+import { Board, type Device, type ItemDrop, type ShapeActions } from "./board";
+import type { ItemActions } from "./item-bar";
+import {
+  addItem,
+  looseShape,
+  moveItemTo,
+  newItem,
+  pageBox,
+  putItem,
+  removeItem,
+  rescale,
+  SLOT_KINDS,
+  type ItemKind,
+} from "./items";
 import { PagesPanel, pageLabel } from "./pages-panel";
 import { SiteMenu, type MenuItem } from "./site-menu";
 import { useStudioTheme } from "./studio-theme";
@@ -25,6 +39,7 @@ import {
 } from "./shapes";
 import { isShapeTool, type Tool } from "./tools";
 import { useCanvasKeys } from "./use-canvas-keys";
+import { useFileDrop } from "./use-file-drop";
 import { fitView, stepZoom, toPage, type View } from "./view";
 import { ZoomPanel } from "./zoom-panel";
 
@@ -64,8 +79,13 @@ export default function CanvasEditor({
   const edit = useEditor((s) => s.edit);
   const selectPage = useEditor((s) => s.selectPage);
   const selectShape = useEditor((s) => s.selectShape);
+  const selectItem = useEditor((s) => s.selectItem);
   const selectedId = useEditor((s) => s.selection.shapeId);
+  const selectedItemId = useEditor((s) => s.selection.itemId);
   const selected = frame.shapes.find((shape) => shape.id === selectedId) ?? null;
+  const selectedItem = selected?.items.find((item) => item.id === selectedItemId) ?? null;
+  // The item whose file is being chosen in the library.
+  const [choosing, setChoosing] = useState<{ shapeId: string; item: Item } | null>(null);
 
   // Until the person moves or zooms, the page is the fitted one; the zoom button fits it again.
   const fitted = useMemo(() => (size ? fitView(size, frame.w) : UNFITTED), [size, frame.w]);
@@ -78,9 +98,49 @@ export default function CanvasEditor({
   const activeTool: Tool = canEdit || tool === "select" || tool === "pan" ? tool : "select";
 
   const change = useCallback(
-    (shape: Shape, group?: string) => edit((draft) => putShape(draft, page.id, shape), group),
+    (shape: Shape, group?: string) => {
+      // A shape that was resized takes what is in it along.
+      const before = frame.shapes.find((candidate) => candidate.id === shape.id);
+      const next = before ? rescale(before, shape) : shape;
+      edit((draft) => putShape(draft, page.id, next), group);
+    },
+    [edit, frame.shapes, page.id],
+  );
+  const changeItem = useCallback(
+    (shapeId: string, item: Item, group?: string) =>
+      edit((draft) => putItem(draft, page.id, shapeId, item), group),
     [edit, page.id],
   );
+  const deleteItem = useCallback(
+    (shapeId: string, itemId: string) =>
+      edit((draft) => removeItem(draft, page.id, shapeId, itemId)),
+    [edit, page.id],
+  );
+  const dropItem = useCallback(
+    (
+      shapeId: string,
+      itemId: string,
+      to: ItemDrop,
+      box: { x: number; y: number; w: number; h: number },
+    ) => {
+      let landed: string | null = null;
+      edit((draft) => {
+        landed = moveItemTo(draft, page.id, { shapeId, itemId }, to, box);
+      });
+      if (landed) selectItem(landed, itemId);
+    },
+    [edit, page.id, selectItem],
+  );
+  const placed = useCallback(
+    (shapeId: string, itemId: string) => selectItem(shapeId, itemId),
+    [selectItem],
+  );
+  const { drop: dropFiles } = useFileDrop({
+    pageId: page.id,
+    snapOn,
+    onPlaced: placed,
+    onFail: setNotice,
+  });
   const remove = useCallback(
     (shape: Shape) => edit((draft) => removeShape(draft, page.id, shape.id)),
     [edit, page.id],
@@ -105,12 +165,38 @@ export default function CanvasEditor({
   };
   useCanvasKeys({
     shape: selected,
+    item: selectedItem,
     snapOn,
     enabled: canEdit && device === "desktop",
     onChange: change,
+    onItemChange: (shape, item, group) => changeItem(shape.id, item, group),
     onDelete: remove,
-    onClear: () => selectShape(null),
+    onItemDelete: (shape, item) => deleteItem(shape.id, item.id),
+    onClear: () => selectShape(selectedItemId ? selectedId : null),
   });
+  /** Puts a new, empty item in the selected shape, or on the page when nothing is selected. */
+  const addTo = (kind: ItemKind) => {
+    if (!canEdit) return;
+    if (device !== "desktop") return setNotice("Switch to the desktop size to add");
+    if (selected) {
+      const item = newItem(kind, selected, undefined, snapOn);
+      edit((draft) => addItem(draft, page.id, selected.id, item));
+      return selectItem(selected.id, item.id);
+    }
+    const middle = toPage(current, { x: (size?.w ?? 0) / 2, y: (size?.h ?? 0) / 2 });
+    const area = {
+      ...newShape(frame, "rect", {
+        x: snap(middle.x - 168, snapOn),
+        y: snap(middle.y - 156, snapOn),
+        w: 336,
+        h: 312,
+      }),
+    };
+    const item = newItem(kind, area, middle, snapOn);
+    const loose = looseShape(frame, item, pageBox(area, item));
+    edit((draft) => addShape(draft, page.id, loose));
+    selectItem(loose.id, item.id);
+  };
   const togglePin = useCallback(
     (id: string) => {
       const shape = frame.shapes.find((candidate) => candidate.id === id);
@@ -124,6 +210,14 @@ export default function CanvasEditor({
     onPin: () =>
       selected && edit((draft) => setPinned(draft, page.id, selected.id, !selected.pinned)),
     onDelete: () => selected && remove(selected),
+    onAdd: addTo,
+  };
+  const itemActions: ItemActions = {
+    onChange: (item, group) => selected && changeItem(selected.id, item, group),
+    onDelete: () => selected && selectedItem && deleteItem(selected.id, selectedItem.id),
+    onChoose: () =>
+      selected && selectedItem && setChoosing({ shapeId: selected.id, item: selectedItem }),
+    canMedia: can(role, "media"),
   };
 
   const items: MenuItem[] = [
@@ -155,10 +249,17 @@ export default function CanvasEditor({
         showHint={canEdit && frame.shapes.length === 0}
         canEdit={canEdit}
         selectedId={selectedId}
+        selectedItemId={selectedItemId}
         snapOn={snapOn}
         actions={actions}
+        itemActions={itemActions}
         onSelect={selectShape}
+        onSelectItem={selectItem}
         onChange={change}
+        onItemChange={changeItem}
+        onItemDrop={dropItem}
+        onItemDelete={deleteItem}
+        onDropFiles={(files, at) => void dropFiles(files, at)}
         onDraw={draw}
       />
       <SiteMenu
@@ -198,7 +299,20 @@ export default function CanvasEditor({
         onTogglePin={togglePin}
         onReorder={(from, to) => edit((draft) => reorderShape(draft, page.id, from, to))}
       />
-      <Toolbar tool={activeTool} onTool={choose} canDraw={canEdit} />
+      <Toolbar tool={activeTool} onTool={choose} onAdd={addTo} canDraw={canEdit} />
+      {choosing && (
+        <MediaLibrary
+          open
+          onOpenChange={(open) => !open && setChoosing(null)}
+          kind={SLOT_KINDS[choosing.item.type]}
+          selected={"assetId" in choosing.item ? (choosing.item.assetId ?? undefined) : undefined}
+          onPick={(assetId) => {
+            const { shapeId, item } = choosing;
+            if (item.type === "object") changeItem(shapeId, { ...item, assetId });
+            else if ("assetId" in item) changeItem(shapeId, { ...item, assetId });
+          }}
+        />
+      )}
       {notice && (
         <p
           role="status"

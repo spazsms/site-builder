@@ -127,7 +127,7 @@ function inPolygon(shape: Shape, p: Point) {
   return inside;
 }
 
-function covers(shape: Shape, p: Point) {
+export function covers(shape: Shape, p: Point) {
   if (p.x < shape.x || p.y < shape.y || p.x > shape.x + shape.w || p.y > shape.y + shape.h) {
     return false;
   }

@@ -7,6 +7,10 @@ import CanvasEditor from "./canvas-editor";
 
 // The dialogs read the backend; this test is about the board and its tools.
 vi.mock("../components/session-dialogs", () => ({ SessionDialogs: () => null }));
+// Dropping a file uploads it; these tests do not.
+vi.mock("@site-builder/sdk/react", () => ({
+  useUploadAsset: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 vi.mock("../lib/data", () => ({
   provider: {},
   queryClient: {},

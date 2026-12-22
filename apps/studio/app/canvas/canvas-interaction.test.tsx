@@ -19,6 +19,10 @@ vi.mock("../components/session-dialogs", () => ({
     />
   ),
 }));
+// Dropping a file uploads it; these tests do not.
+vi.mock("@site-builder/sdk/react", () => ({
+  useUploadAsset: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 vi.mock("../lib/data", () => ({
   provider: {},
   queryClient: {},

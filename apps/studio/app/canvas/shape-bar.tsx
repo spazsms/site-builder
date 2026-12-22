@@ -1,26 +1,10 @@
-import { Button } from "@site-builder/ui/components/button";
-import { cn } from "@site-builder/ui/lib/utils";
 import { Magnet, Pin, PinOff, Trash2 } from "lucide-react";
-import type { ComponentProps } from "react";
-
-function BarButton({ on, className, ...props }: { on?: boolean } & ComponentProps<typeof Button>) {
-  return (
-    <Button
-      variant="ghost"
-      aria-pressed={on}
-      className={cn(
-        "h-[50px] min-w-[54px] flex-col gap-[3px] rounded-lg px-2 text-xs font-normal",
-        on && "text-(--cv-sig)",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+import { BarButton, Divider, ITEM_ICON } from "./bar-button";
+import { ITEM_KINDS, type ItemKind } from "./items";
 
 /**
- * The toolbar over the selected shape: snap to the grid, pin to the page or float over it, delete.
- * The tools that put things in the shape come in step 10.
+ * The toolbar over the selected shape: put something in it (text, a button, a picture or a file),
+ * snap to the grid, pin to the page or float over it, delete.
  */
 export function ShapeBar({
   name,
@@ -29,6 +13,7 @@ export function ShapeBar({
   onSnap,
   onPin,
   onDelete,
+  onAdd,
   style,
 }: {
   name: string;
@@ -37,6 +22,7 @@ export function ShapeBar({
   onSnap: () => void;
   onPin: () => void;
   onDelete: () => void;
+  onAdd: (kind: ItemKind) => void;
   style: React.CSSProperties;
 }) {
   return (
@@ -46,6 +32,16 @@ export function ShapeBar({
       className="absolute z-10 flex items-center gap-0.5 rounded-xl border bg-card p-1 text-card-foreground"
       style={style}
     >
+      {ITEM_KINDS.map(({ type, label }) => {
+        const Icon = ITEM_ICON[type];
+        return (
+          <BarButton key={type} onClick={() => onAdd(type)} title={`Add ${label} to this shape`}>
+            <Icon className="size-[18px]" />
+            {label}
+          </BarButton>
+        );
+      })}
+      <Divider />
       <BarButton
         on={snapOn}
         onClick={onSnap}
