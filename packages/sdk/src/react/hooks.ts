@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import type { FillRequest } from "@site-builder/contract";
 import type { SiteDocument } from "@site-builder/schema";
 import type { Role, SiteDataProvider } from "../provider";
 import { uploadFile } from "../upload";
@@ -53,6 +54,18 @@ export function useRefreshDraft(siteId: string) {
 export function useUploadAsset(siteId: string) {
   const provider = useSiteDataProvider();
   return useMutation({ mutationFn: (file: File) => uploadFile(provider, siteId, file) });
+}
+
+/**
+ * Asks for the content of one shape. Only for a provider that has `fillShape`: check it before
+ * showing anything that calls this.
+ */
+export function useFillShape(siteId: string) {
+  const provider = useSiteDataProvider();
+  return useMutation({
+    mutationFn: (input: { request: FillRequest; signal?: AbortSignal }) =>
+      provider.fillShape!(siteId, input.request, input.signal),
+  });
 }
 
 /** The site's members. Owners and admins only: anyone else gets `ForbiddenError`. */

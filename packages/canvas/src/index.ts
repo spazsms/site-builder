@@ -6,3 +6,4 @@ export { itemAnchor, resolveAction, shapeAnchor, type ResolvedAction } from "./a
 export { canvasFonts } from "./fonts";
 export * from "./sizes";
 export { useObjectParts } from "./ObjectView";
+export { applyFill } from "./fill";

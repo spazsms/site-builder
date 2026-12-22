@@ -7,6 +7,7 @@ import { addAsset, newAssetId } from "../lib/assets";
 import { SessionDialogs } from "../components/session-dialogs";
 import { useEditor } from "../lib/editor-store";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
+import { provider } from "../lib/data";
 import { can } from "../lib/permissions";
 import type { EditorSession } from "../lib/use-editor-session";
 import { Board, type Device, type ItemDrop, type ShapeActions } from "./board";
@@ -24,6 +25,7 @@ import {
   type ItemKind,
 } from "./items";
 import { ConnectDialog } from "./connect-dialog";
+import { FillLayer } from "./fill-layer";
 import {
   addCanvasPage,
   addModal,
@@ -231,6 +233,16 @@ export default function CanvasEditor({
   const chooseModel = async (shapeId: string, item: ObjectItem, assetId: string) => {
     const group = `place:${item.id}:${assetId}`;
     changeItem(shapeId, { ...item, assetId, posterId: null }, group);
+    await addStill(frameId, shapeId, item.id, assetId, group);
+  };
+  /** Takes the still picture of a placed model, as part of the undo step `group`. */
+  const addStill = async (
+    inFrame: string,
+    shapeId: string,
+    itemId: string,
+    assetId: string,
+    group: string,
+  ) => {
     const url = doc.assets[assetId]?.url;
     // The same address the board draws it from.
     const still = url ? await takeStill(url) : undefined;
@@ -238,9 +250,9 @@ export default function CanvasEditor({
     edit(
       (draft) => {
         // The item may have been moved on, or its file changed again, while the picture was taken.
-        const now = frameOf(draft, frameId)
+        const now = frameOf(draft, inFrame)
           ?.shapes.find((shape) => shape.id === shapeId)
-          ?.items.find((candidate) => candidate.id === item.id);
+          ?.items.find((candidate) => candidate.id === itemId);
         if (now?.type !== "object" || now.assetId !== assetId) return;
         const posterId = newAssetId();
         addAsset(draft, posterId, still);
@@ -537,6 +549,28 @@ export default function CanvasEditor({
         onDropFiles={(files, at) => void dropFiles(files, at)}
         onDraw={draw}
       />
+      {/* Only a backend that can answer has a prompt box: Supabase has none yet. */}
+      {provider.fillShape && size && (
+        <FillLayer
+          doc={doc}
+          frame={frame}
+          frameId={frameId}
+          selected={
+            canEdit && device === "desktop" && activeTool === "select" && !selectedItem
+              ? selected
+              : null
+          }
+          view={current}
+          size={size}
+          onFilled={(inFrame, shape, group) => {
+            for (const item of shape.items) {
+              if (item.type === "object" && item.assetId && !item.posterId) {
+                void addStill(inFrame, shape.id, item.id, item.assetId, group);
+              }
+            }
+          }}
+        />
+      )}
       <SiteMenu
         siteName={doc.site.name}
         saveStatus={session.saveStatus}

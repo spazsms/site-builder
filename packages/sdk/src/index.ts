@@ -11,6 +11,7 @@ export {
 } from "./errors";
 export { allows, mayAssignRole, RoleSchema } from "@site-builder/contract";
 export { createMemoryProvider } from "./memory";
+export { scriptedFill } from "./fill-script";
 export { createRestProvider, errorFrom } from "./rest";
 export type { RestAuth } from "./rest";
 export { MAX_UPLOAD_BYTES, uploadFile } from "./upload";

@@ -1,6 +1,7 @@
 export { SiteDataRoot, useSiteDataProvider } from "./context";
 export {
   useDraft,
+  useFillShape,
   useMe,
   useMembers,
   usePublish,
