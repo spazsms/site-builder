@@ -1,9 +1,26 @@
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { isOnFrame } from "@site-builder/canvas";
 import type { Frame, Shape, SiteDocument } from "@site-builder/schema";
 import { Button } from "@site-builder/ui/components/button";
 import { cn } from "@site-builder/ui/lib/utils";
-import { Circle, FileText, Globe, Pin, Spline, Square } from "lucide-react";
-import type { ReactNode } from "react";
+import { Circle, FileText, Globe, GripVertical, Pin, PinOff, Spline, Square } from "lucide-react";
+import { memo, type ReactNode } from "react";
 
 const SHAPE_ICON: Record<Shape["type"], ReactNode> = {
   rect: <Square />,
@@ -14,20 +31,139 @@ const SHAPE_ICON: Record<Shape["type"], ReactNode> = {
 };
 
 export const pageLabel = (path: string) => (path === "/" ? "Home" : path);
+const nameOf = (shape: Shape) => shape.name || shape.type;
 
-/** The pages of the site, and what is on the open page. */
+const ShapeRow = memo(function ShapeRow({
+  shape,
+  frame,
+  selected,
+  readOnly,
+  onSelect,
+  onTogglePin,
+}: {
+  shape: Shape;
+  frame: Frame;
+  selected: boolean;
+  readOnly: boolean;
+  onSelect: (id: string) => void;
+  onTogglePin: (id: string) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: shape.id, disabled: readOnly });
+  // A shape off the page is a draft: it stays in the document but is not on the site.
+  const draft = !isOnFrame(shape, frame, true);
+  const name = nameOf(shape);
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(
+        "group/row relative flex items-center rounded-lg [&_svg]:size-4 [&_svg]:shrink-0",
+        selected && "bg-accent",
+        isDragging && "relative z-10 bg-card shadow-md",
+      )}
+    >
+      {/* dnd-kit gives the handle role, tabindex and the keyboard instructions. */}
+      {!readOnly && (
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          aria-label={`Reorder ${name}`}
+          className="absolute top-1.5 -left-1.5 z-10 flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-md bg-card text-muted-foreground opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:ring-2 focus-visible:ring-(--cv-sig) focus-visible:outline-none"
+        >
+          <GripVertical />
+        </button>
+      )}
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={() => onSelect(shape.id)}
+        className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-(--cv-sig)"
+      >
+        {SHAPE_ICON[shape.type]}
+        <span className="truncate">{name}</span>
+        {draft && <span className="ml-auto text-[13px] text-muted-foreground">Draft</span>}
+      </button>
+      {!draft && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-pressed={shape.pinned}
+          aria-label={
+            shape.pinned
+              ? `${name} is pinned. Make it float.`
+              : `${name} floats. Pin it to the page.`
+          }
+          disabled={readOnly}
+          onClick={() => onTogglePin(shape.id)}
+          className={cn(shape.pinned ? "text-muted-foreground" : "text-(--cv-sig)")}
+        >
+          {shape.pinned ? <Pin className="fill-current" /> : <PinOff />}
+        </Button>
+      )}
+    </li>
+  );
+});
+
+/** The pages of the site, and the shapes on the open page, in paint order (the last is on top). */
 export function PagesPanel({
   doc,
   pageId,
   frame,
+  selectedId,
+  readOnly,
   onSelectPage,
+  onSelectShape,
+  onTogglePin,
+  onReorder,
 }: {
   doc: SiteDocument;
   pageId: string;
   frame: Frame;
+  selectedId: string | null;
+  /** A role that may not edit: the rows only select. */
+  readOnly: boolean;
   onSelectPage: (id: string) => void;
+  onSelectShape: (id: string) => void;
+  onTogglePin: (id: string) => void;
+  onReorder: (from: number, to: number) => void;
 }) {
   const { shapes } = frame;
+  const sensors = useSensors(
+    // A small distance, so a click on the handle is not a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const name = (id: string | number) => {
+    const shape = shapes.find((s) => s.id === id);
+    return shape ? nameOf(shape) : "shape";
+  };
+  const position = (id: string | number | undefined) =>
+    `position ${shapes.findIndex((s) => s.id === id) + 1} of ${shapes.length}`;
+  // The defaults would read out ids such as "s-1f3a9c2e".
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up ${name(active.id)}, at ${position(active.id)}.`,
+    onDragOver: ({ active, over }) =>
+      over ? `${name(active.id)} is over ${position(over.id)}.` : undefined,
+    onDragEnd: ({ active, over }) =>
+      `${name(active.id)} was dropped at ${position(over?.id ?? active.id)}.`,
+    onDragCancel: ({ active }) => `Moving ${name(active.id)} was cancelled.`,
+  };
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = shapes.findIndex((s) => s.id === active.id);
+    const to = shapes.findIndex((s) => s.id === over.id);
+    if (from !== -1 && to !== -1) onReorder(from, to);
+  };
   return (
     <nav
       aria-label="Pages and shapes"
@@ -60,30 +196,34 @@ export function PagesPanel({
       {shapes.length === 0 ? (
         <p className="px-2.5 pb-2 text-muted-foreground">Nothing here yet.</p>
       ) : (
-        <ul className="flex flex-col gap-0.5">
-          {shapes.map((shape) => {
-            // A shape off the page is a draft: it stays in the document but is not on the site.
-            const draft = !isOnFrame(shape, frame, true);
-            return (
-              <li
-                key={shape.id}
-                className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 [&_svg]:size-4 [&_svg]:shrink-0"
-              >
-                {SHAPE_ICON[shape.type]}
-                <span className="truncate">{shape.name || shape.type}</span>
-                {draft && <span className="ml-auto text-[13px] text-muted-foreground">Draft</span>}
-                <Pin
-                  className={cn(
-                    draft ? "" : "ml-auto",
-                    shape.pinned ? "fill-current text-muted-foreground" : "text-(--cv-sig)",
-                  )}
-                  aria-label={shape.pinned ? "Pinned to the page" : "Floats over the page"}
-                  role="img"
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+          accessibility={{
+            announcements,
+            screenReaderInstructions: {
+              draggable:
+                "To pick up a shape, press space. Move it with the arrow keys, then press space to drop it, or escape to cancel. The last shape is on top.",
+            },
+          }}
+        >
+          <SortableContext items={shapes.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <ul className="flex flex-col gap-0.5">
+              {shapes.map((shape) => (
+                <ShapeRow
+                  key={shape.id}
+                  shape={shape}
+                  frame={frame}
+                  selected={shape.id === selectedId}
+                  readOnly={readOnly}
+                  onSelect={onSelectShape}
+                  onTogglePin={onTogglePin}
                 />
-              </li>
-            );
-          })}
-        </ul>
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
       )}
     </nav>
   );

@@ -100,7 +100,7 @@ describe("the canvas editor shell", () => {
     for (const name of ["Select", "Pan", "Rectangle", "Sphere", "Free form"]) {
       expect(within(tools).getByRole("button", { name })).toBeTruthy();
     }
-    fireEvent.click(within(tools).getByRole("button", { name: "Rectangle" }));
+    fireEvent.click(within(tools).getByRole("button", { name: "Rectangle" }), { detail: 1 });
     expect(
       within(tools).getByRole("button", { name: "Rectangle" }).getAttribute("aria-pressed"),
     ).toBe("true");
@@ -114,7 +114,7 @@ describe("the canvas editor shell", () => {
     for (const name of ["Rectangle", "Sphere", "Free form"]) {
       expect(within(tools).queryByRole("button", { name })).toBeNull();
     }
-    fireEvent.click(within(tools).getByRole("button", { name: "Pan" }));
+    fireEvent.click(within(tools).getByRole("button", { name: "Pan" }), { detail: 1 });
     expect(within(tools).getByRole("button", { name: "Pan" }).getAttribute("aria-pressed")).toBe(
       "true",
     );

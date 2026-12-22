@@ -5,40 +5,82 @@ import { PagesPanel } from "./pages-panel";
 
 afterEach(cleanup);
 
+const show = (doc = canvasSite(), more: Partial<Parameters<typeof PagesPanel>[0]> = {}) =>
+  render(
+    <PagesPanel
+      doc={doc}
+      pageId={doc.pages[0]!.id}
+      frame={doc.pages[0]!.canvas!}
+      selectedId={null}
+      readOnly={false}
+      onSelectPage={() => {}}
+      onSelectShape={() => {}}
+      onTogglePin={() => {}}
+      onReorder={() => {}}
+      {...more}
+    />,
+  );
+
 describe("the pages panel", () => {
   it("marks a shape drawn off the page as a draft, and says whether each one is pinned", () => {
     const doc = canvasSite();
-    const frame = doc.pages[0]!.canvas!;
-    frame.shapes = [
+    doc.pages[0]!.canvas!.shapes = [
       shape("on", [], { name: "On the page", x: 24, y: 24 }),
-      shape("off", [], { name: "Beside the page", x: 1600, y: 24, pinned: false }),
+      shape("float", [], { name: "Floating one", x: 24, y: 24, pinned: false }),
+      shape("off", [], { name: "Beside the page", x: 1600, y: 24 }),
     ];
-    render(
-      <PagesPanel doc={doc} pageId={doc.pages[0]!.id} frame={frame} onSelectPage={() => {}} />,
-    );
-    const rows = screen.getAllByRole("listitem");
-    const on = rows.find((row) => within(row).queryByText("On the page"))!;
-    const off = rows.find((row) => within(row).queryByText("Beside the page"))!;
-    expect(within(on).queryByText("Draft")).toBeNull();
-    expect(within(on).getByRole("img", { name: "Pinned to the page" })).toBeTruthy();
-    expect(within(off).getByText("Draft")).toBeTruthy();
-    expect(within(off).getByRole("img", { name: "Floats over the page" })).toBeTruthy();
+    show(doc);
+    const row = (name: string) => screen.getByText(name).closest("li")!;
+    expect(within(row("On the page")).queryByText("Draft")).toBeNull();
+    expect(
+      within(row("On the page")).getByRole("button", {
+        name: "On the page is pinned. Make it float.",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(row("Floating one")).getByRole("button", {
+        name: "Floating one floats. Pin it to the page.",
+      }),
+    ).toBeTruthy();
+    // A draft is not on the site, so there is nothing to pin.
+    expect(within(row("Beside the page")).getByText("Draft")).toBeTruthy();
+    expect(within(row("Beside the page")).queryByRole("button", { name: /pin|float/i })).toBeNull();
   });
 
   it("says so when the page is empty, and opens another page when it is chosen", () => {
     const doc = canvasSite();
     doc.pages[0]!.canvas!.shapes = [];
     const onSelectPage = vi.fn();
-    render(
-      <PagesPanel
-        doc={doc}
-        pageId="not-open"
-        frame={doc.pages[0]!.canvas!}
-        onSelectPage={onSelectPage}
-      />,
-    );
+    show(doc, { pageId: "not-open", onSelectPage });
     expect(screen.getByText("Nothing here yet.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Home/ }));
     expect(onSelectPage).toHaveBeenCalledWith(doc.pages[0]!.id);
+  });
+
+  it("selects a shape, and pins or floats it", () => {
+    const doc = canvasSite();
+    doc.pages[0]!.canvas!.shapes = [shape("one", [], { name: "One" })];
+    const onSelectShape = vi.fn();
+    const onTogglePin = vi.fn();
+    show(doc, { onSelectShape, onTogglePin, selectedId: "one" });
+    const one = screen.getByRole("button", { name: "One", pressed: true });
+    fireEvent.click(one);
+    expect(onSelectShape).toHaveBeenCalledWith("one");
+    fireEvent.click(screen.getByRole("button", { name: "One is pinned. Make it float." }));
+    expect(onTogglePin).toHaveBeenCalledWith("one");
+  });
+
+  it("does not let a viewer reorder or pin", () => {
+    const doc = canvasSite();
+    doc.pages[0]!.canvas!.shapes = [shape("one", [], { name: "One" })];
+    show(doc, { readOnly: true });
+    expect(screen.queryByRole("button", { name: "Reorder One" })).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "One is pinned. Make it float." })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    // Selecting is allowed: a viewer can look at a shape.
+    expect(screen.getByRole("button", { name: "One" }).hasAttribute("disabled")).toBe(false);
   });
 });

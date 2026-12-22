@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { canvasSite } from "../../../../packages/schema/testing/canvas";
 import demo from "../../../../templates/demo.json";
 import { useEditor } from "./editor-store";
 import type { SiteDocument } from "@site-builder/schema";
@@ -27,6 +28,7 @@ describe("editor store", () => {
       pageId: doc.pages[0]!.id,
       sectionId: null,
       viewpoint: null,
+      shapeId: null,
     });
     expect(history().pastStates).toHaveLength(0);
     expect(history().futureStates).toHaveLength(0);
@@ -134,6 +136,7 @@ describe("editor store", () => {
       pageId: doc.pages[1]!.id,
       sectionId: null,
       viewpoint: null,
+      shapeId: null,
     });
   });
 
@@ -210,5 +213,40 @@ describe("editor store roles", () => {
     state().setRole("viewer");
     state().undo();
     expect(state().doc!.site.name).toBe("Mine");
+  });
+});
+
+describe("the selected shape", () => {
+  const site = canvasSite();
+  const firstShape = () => site.pages[0]!.canvas!.shapes[0]!.id;
+  beforeEach(() => {
+    state().setRole("owner");
+    state().open(site);
+  });
+
+  it("selects a shape of the open page, and nothing else", () => {
+    state().selectShape(firstShape());
+    expect(state().selection.shapeId).toBe(firstShape());
+    state().selectShape("not-a-shape");
+    expect(state().selection.shapeId).toBe(firstShape());
+    state().selectShape(null);
+    expect(state().selection.shapeId).toBeNull();
+  });
+
+  it("is not a step of the history, and goes when its shape does", () => {
+    state().selectShape(firstShape());
+    expect(history().pastStates).toHaveLength(0);
+    state().edit((d) => {
+      d.pages[0]!.canvas!.shapes.shift();
+    });
+    expect(state().selection.shapeId).toBeNull();
+    state().undo();
+    expect(state().selection.shapeId).toBeNull();
+  });
+
+  it("forgets the shape when another page is opened", () => {
+    state().selectShape(firstShape());
+    state().selectPage(site.pages[0]!.id);
+    expect(state().selection.shapeId).toBeNull();
   });
 });

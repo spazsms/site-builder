@@ -11,6 +11,8 @@ export interface Selection {
   sectionId: string | null;
   /** Index into the selected section's viewpoints (stations, route points or milestones). */
   viewpoint: number | null;
+  /** The selected shape of a canvas page. */
+  shapeId: string | null;
 }
 
 interface EditorState {
@@ -32,9 +34,10 @@ interface EditorState {
   selectPage: (pageId: string) => void;
   selectSection: (sectionId: string | null) => void;
   selectViewpoint: (index: number | null) => void;
+  selectShape: (shapeId: string | null) => void;
 }
 
-const NOTHING: Selection = { pageId: null, sectionId: null, viewpoint: null };
+const NOTHING: Selection = { pageId: null, sectionId: null, viewpoint: null, shapeId: null };
 
 /** Keeps the selection pointing at things that exist, after an edit, undo or redo removed some. */
 function reconcile(state: Pick<EditorState, "doc" | "selection">) {
@@ -48,6 +51,10 @@ function reconcile(state: Pick<EditorState, "doc" | "selection">) {
     selection.pageId = page.id;
     selection.sectionId = null;
     selection.viewpoint = null;
+    selection.shapeId = null;
+  }
+  if (selection.shapeId && !page.canvas?.shapes.some((s) => s.id === selection.shapeId)) {
+    selection.shapeId = null;
   }
   if (selection.sectionId && !page.sections.some((s) => s.id === selection.sectionId)) {
     selection.sectionId = null;
@@ -110,7 +117,7 @@ export const useEditor = create<EditorState>()(
       selectPage(pageId) {
         set((state) => {
           if (!state.doc?.pages.some((p) => p.id === pageId)) return;
-          state.selection = { pageId, sectionId: null, viewpoint: null };
+          state.selection = { pageId, sectionId: null, viewpoint: null, shapeId: null };
         });
       },
       selectSection(sectionId) {
@@ -119,6 +126,13 @@ export const useEditor = create<EditorState>()(
           if (sectionId !== null && !page?.sections.some((s) => s.id === sectionId)) return;
           state.selection.sectionId = sectionId;
           state.selection.viewpoint = null;
+        });
+      },
+      selectShape(shapeId) {
+        set((state) => {
+          const page = state.doc?.pages.find((p) => p.id === state.selection.pageId);
+          if (shapeId !== null && !page?.canvas?.shapes.some((s) => s.id === shapeId)) return;
+          state.selection.shapeId = shapeId;
         });
       },
       selectViewpoint(index) {

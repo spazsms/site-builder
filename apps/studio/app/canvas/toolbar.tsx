@@ -43,7 +43,8 @@ export function Toolbar({
   canDraw,
 }: {
   tool: Tool;
-  onTool: (tool: Tool) => void;
+  /** `keyboard`: the tool was pressed with Enter or Space, which draws its default size for you. */
+  onTool: (tool: Tool, keyboard: boolean) => void;
   canDraw: boolean;
 }) {
   return (
@@ -52,11 +53,15 @@ export function Toolbar({
       aria-label="Tools"
       className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-[14px] bg-primary p-[5px] text-primary-foreground"
     >
-      <ToolButton narrow on={tool === "select"} onClick={() => onTool("select")}>
+      <ToolButton
+        narrow
+        on={tool === "select"}
+        onClick={(event) => onTool("select", event.detail === 0)}
+      >
         <MousePointer2 className="size-[22px]!" strokeWidth={1.6} />
         Select
       </ToolButton>
-      <ToolButton narrow on={tool === "pan"} onClick={() => onTool("pan")}>
+      <ToolButton narrow on={tool === "pan"} onClick={(event) => onTool("pan", event.detail === 0)}>
         <Move className="size-[22px]!" strokeWidth={1.6} />
         Pan
       </ToolButton>
@@ -64,7 +69,11 @@ export function Toolbar({
         <>
           <span aria-hidden="true" className="mx-1 h-9 w-px bg-(--cv-barsoft)" />
           {SHAPE_TOOLS.map((name) => (
-            <ToolButton key={name} on={tool === name} onClick={() => onTool(name)}>
+            <ToolButton
+              key={name}
+              on={tool === name}
+              onClick={(event) => onTool(name, event.detail === 0)}
+            >
               {SHAPE_LABELS[name].icon}
               {SHAPE_LABELS[name].label}
             </ToolButton>
