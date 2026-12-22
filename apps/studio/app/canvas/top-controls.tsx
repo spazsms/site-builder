@@ -19,7 +19,7 @@ function Hint({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Screen size, undo and redo, the studio's light or dark colours, and Publish. Top right. */
+/** Screen size, undo and redo, the site's theme, the studio's light or dark colours, Preview and Publish. Top right. */
 export function TopControls({
   device,
   onDevice,
@@ -31,6 +31,7 @@ export function TopControls({
   onFlipTheme,
   onTheme,
   themeOpen,
+  onPreview,
   onPublish,
 }: {
   device: Device;
@@ -44,6 +45,8 @@ export function TopControls({
   /** Opens or closes the panel of the site's own theme. */
   onTheme: () => void;
   themeOpen: boolean;
+  /** Opens the site full screen, as a visitor gets it. */
+  onPreview: () => void;
   /** Absent for a role that may not publish. */
   onPublish?: () => void;
 }) {
@@ -87,6 +90,9 @@ export function TopControls({
           {theme === "dark" ? <Sun /> : <Moon />}
         </Button>
       </Hint>
+      <Button variant="ghost" onClick={onPreview}>
+        Preview
+      </Button>
       {onPublish && <Button onClick={onPublish}>Publish</Button>}
     </div>
   );

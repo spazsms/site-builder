@@ -15,6 +15,7 @@ import { Input } from "@site-builder/ui/components/input";
 import { Label } from "@site-builder/ui/components/label";
 import { useEffect, useEffectEvent, useId, useState } from "react";
 import { describeError } from "../lib/errors";
+import { publishChecks, type PublishChecks } from "../lib/publish-checks";
 import type { FlushResult } from "../lib/use-autosave";
 
 const names = (parts: (SectionRef | ShapeRef)[]) =>
@@ -82,6 +83,20 @@ export function describeDiff(diff: SiteDiff): { title?: string; lines: string[] 
     groups.push({ title: modalName(modal.name), lines });
   }
   return groups.filter((group) => group.lines.length > 0);
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** One line for each check that found something, in words an editor uses. */
+export function describeChecks(checks: PublishChecks): string[] {
+  const { deadButtons, unusedModals, emptyItems, drafts } = checks;
+  return [
+    deadButtons > 0 && `${count(deadButtons, "button leads", "buttons lead")} nowhere`,
+    unusedModals > 0 && `${count(unusedModals, "modal", "modals")} that nothing opens`,
+    emptyItems > 0 &&
+      `${count(emptyItems, "empty item is", "empty items are")} left out of the site`,
+    drafts > 0 && `${count(drafts, "draft is", "drafts are")} left out of the site`,
+  ].filter(isLine);
 }
 
 /**
@@ -188,6 +203,8 @@ function PublishBody({
   }
 
   const diff = diffSites(published.data, draft.doc);
+  const problems = describeChecks(publishChecks(draft.doc));
+  const hasCanvas = draft.doc.pages.some((page) => page.canvas);
   return (
     <form
       className="grid gap-4"
@@ -222,6 +239,24 @@ function PublishBody({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {(problems.length > 0 || hasCanvas) && (
+        <section aria-labelledby={`${noteId}-checks`} className="grid gap-2 text-sm">
+          <h3 id={`${noteId}-checks`} className="font-medium">
+            Checks
+          </h3>
+          {problems.length > 0 ? (
+            <ul className="list-disc pl-4">
+              {problems.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">
+              Every button leads somewhere, every modal opens, and nothing is left out.
+            </p>
+          )}
         </section>
       )}
       <div className="grid gap-1.5">

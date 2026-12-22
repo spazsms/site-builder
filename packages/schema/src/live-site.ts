@@ -36,7 +36,8 @@ export const isOnFrame = (shape: Shape, frame: Frame, grows = false) =>
   shape.y + shape.h > 0 &&
   (grows || shape.y < frame.h);
 
-const isEmptyMedia = (item: Item, doc: SiteDocument) =>
+/** Whether a media item has no file, or one that is no longer in the document: the site leaves it out. */
+export const isEmptyMedia = (item: Item, doc: SiteDocument) =>
   "assetId" in item && (item.assetId === null || !Object.hasOwn(doc.assets, item.assetId));
 
 function textsIn(value: unknown, found = new Set<string>()): Set<string> {

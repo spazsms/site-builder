@@ -567,6 +567,17 @@ body:has(.cv-modal[open]) {
   font-size: 14px;
   line-height: 1.4;
 }
+/* A reflowed shape has no spare room at its bottom: the note takes its place in the column. */
+@container (width < 1em) and (width >= 600px) {
+  .cv-shape[data-tablet="reflow"] > .cv-form-note {
+    position: static;
+  }
+}
+@container (width < 1em) and (width < 600px) {
+  .cv-shape[data-phone="reflow"] > .cv-form-note {
+    position: static;
+  }
+}
 .cv-form-note[data-tone="error"] {
   font-weight: 500;
 }

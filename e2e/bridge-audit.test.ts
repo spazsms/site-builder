@@ -1,6 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { HostMessageSchema, PreviewMessageSchema } from "../packages/editor-kit/src/messages.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -26,5 +27,24 @@ describe("the bridge is the only door", () => {
       ),
     );
     expect(offenders).toEqual([]);
+  });
+
+  // A message the schema allows but nobody handles is a door with nothing behind it.
+  it("every studio message has a handler in the preview, and every preview message in the studio", () => {
+    const typesOf = (schema: { options: { shape: { type: { value: string } } }[] }) =>
+      schema.options.map((option) => option.shape.type.value);
+    const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+    const preview = read("apps/site/app/routes/preview.tsx");
+    const studio = [
+      "apps/studio/app/components/preview-pane.tsx",
+      "apps/studio/app/canvas/canvas-preview.tsx",
+    ]
+      .map(read)
+      .join("\n");
+    const handled = (source: string, type: string) =>
+      new RegExp(`message\\.type\\s*(===|!==)\\s*"${type}"`).test(source);
+    expect(typesOf(HostMessageSchema).filter((type) => !handled(preview, type))).toEqual([]);
+    // The studio handles the answers: `ready` in both panes, the rest where the camera and scroll are read.
+    expect(typesOf(PreviewMessageSchema).filter((type) => !handled(studio, type))).toEqual([]);
   });
 });

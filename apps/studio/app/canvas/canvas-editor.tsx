@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { MediaLibrary } from "../components/media-library";
 import { SessionDialogs } from "../components/session-dialogs";
 import { useEditor } from "../lib/editor-store";
+import { PREVIEW_ORIGIN } from "../lib/preview-config";
 import { can } from "../lib/permissions";
 import type { EditorSession } from "../lib/use-editor-session";
 import { Board, type Device, type ItemDrop, type ShapeActions } from "./board";
@@ -46,6 +47,7 @@ import { useStudioTheme } from "./studio-theme";
 import { SizeStrip } from "./size-strip";
 import { ThemePanel } from "./theme-panel";
 import { Toolbar } from "./toolbar";
+import { CanvasPreview } from "./canvas-preview";
 import { TopControls } from "./top-controls";
 import {
   addShape,
@@ -122,6 +124,7 @@ export default function CanvasEditor({
   if (editing !== null && editing !== selectedItemId) setEditing(null);
   const [dialog, setDialog] = useState<"new" | "settings" | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   // The item that the Connect dialog is choosing a modal or page for, by id so it is read fresh.
   const [connecting, setConnecting] = useState<{
     shapeId: string;
@@ -524,7 +527,15 @@ export default function CanvasEditor({
         onFlipTheme={flipTheme}
         onTheme={() => setThemeOpen((open) => !open)}
         themeOpen={themeOpen}
+        onPreview={() => setPreviewing(true)}
         onPublish={can(role, "publish") ? () => session.openDialog("publish") : undefined}
+      />
+      <CanvasPreview
+        open={previewing}
+        onOpenChange={setPreviewing}
+        doc={doc}
+        pageId={page.id}
+        previewOrigin={PREVIEW_ORIGIN}
       />
       {themeOpen && (
         <ThemePanel
