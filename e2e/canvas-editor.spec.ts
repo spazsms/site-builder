@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
+import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
 import { test } from "./site.ts";
 import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
 
@@ -597,4 +599,44 @@ test("drops a model on the page: it draws at its own size, with a still picture,
     for (const url of uploaded.filter((each) => each.startsWith("/uploads/")))
       rmSync(path.join(UPLOADS, path.basename(url)), { force: true });
   }
+});
+
+// On Supabase the studio runs as built, with its Content Security Policy.
+test("drops a .usdz, which shows on the page as a model, with nothing blocked", async ({
+  page,
+  request,
+}) => {
+  const scene = new Scene();
+  scene.add(new Mesh(new BoxGeometry(2, 1, 1), new MeshStandardMaterial({ color: 0xd4440f })));
+  const usdz = Buffer.from(await new USDZExporter().parseAsync(scene)).toString("base64");
+  await page.addInitScript(() => {
+    const blocked: string[] = [];
+    Object.assign(window, { blocked });
+    document.addEventListener("securitypolicyviolation", (event) =>
+      blocked.push(`${event.violatedDirective} ${event.blockedURI}`),
+    );
+  });
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  const dataTransfer = await page.evaluateHandle((base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], "box.usdz"));
+    return transfer;
+  }, usdz);
+  const place = at(480, 300);
+  await ground(page).dispatchEvent("drop", { dataTransfer, clientX: place.x, clientY: place.y });
+  const object = page.getByTestId("page").locator(".cv-object");
+  await expect(object.locator("canvas")).toBeVisible({ timeout: 30_000 });
+  // The canvas has drawn once its still picture has gone.
+  await expect(object.locator("img")).toHaveCount(0);
+  await saved(page);
+  await page.screenshot({ path: `${SHOTS}/canvas-usdz.png` });
+  for (const { url } of Object.values(((await readDraft(request)) as Saved).assets)) {
+    if (url.startsWith("/uploads/"))
+      rmSync(path.join(UPLOADS, path.basename(url)), { force: true });
+  }
+  expect(await page.evaluate(() => (window as unknown as { blocked: string[] }).blocked)).toEqual(
+    [],
+  );
 });

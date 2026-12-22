@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./item": "./src/ItemScene.tsx",
-    "./still": "./src/renderStill.ts"
+    "./still": "./src/renderStill.ts",
+    "./to-glb": "./src/to-glb.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

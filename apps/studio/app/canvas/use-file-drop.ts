@@ -3,6 +3,7 @@ import { useUploadAsset } from "@site-builder/sdk/react";
 import { useCallback } from "react";
 import { SITE_ID } from "../lib/data";
 import { useEditor } from "../lib/editor-store";
+import { uploadable } from "../lib/model-files";
 import { placeUpload } from "./place-upload";
 import { useStill } from "./use-still";
 import type { Point } from "./shapes";
@@ -31,7 +32,14 @@ export function useFileDrop({
     async (files: File[], at: Point) => {
       // One file at a time, each a little below the last: a drop of several does not pile up.
       let place = at;
-      for (const file of files) {
+      let ready: File[];
+      try {
+        ready = await uploadable(files);
+      } catch (failure) {
+        onFail(failure instanceof Error ? failure.message : "The model could not be read.");
+        return;
+      }
+      for (const file of ready) {
         if (file.size > MAX_UPLOAD_BYTES) {
           onFail(`${file.name} is over ${MAX_UPLOAD_BYTES / 1_000_000} MB.`);
           continue;

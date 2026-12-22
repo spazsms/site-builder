@@ -23,13 +23,15 @@ import {
   sizeText,
 } from "../lib/assets";
 import { SITE_ID } from "../lib/data";
+import { MODEL_ACCEPT, uploadable } from "../lib/model-files";
 import { useEditor } from "../lib/editor-store";
 import { can } from "../lib/permissions";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
 
 const IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/svg+xml";
 const ACCEPT: Partial<Record<Asset["kind"], string>> = {
-  model: ".glb,model/gltf-binary",
+  // A model may name pictures, which are chosen with it.
+  model: `${MODEL_ACCEPT},${IMAGE_TYPES}`,
   image: IMAGE_TYPES,
   gif: "image/gif",
   video: "video/mp4,video/webm",
@@ -102,7 +104,7 @@ export function MediaLibrary({
     ([, asset]) => !kinds || kinds.includes(asset.kind),
   );
   const accepted = kinds?.map((each) => ACCEPT[each]).filter((types) => types !== undefined);
-  const accept = accepted?.length ? accepted.join(",") : `.glb,${IMAGE_TYPES}`;
+  const accept = accepted?.length ? accepted.join(",") : `${MODEL_ACCEPT},${IMAGE_TYPES}`;
 
   async function send(
     file: File,
@@ -117,14 +119,35 @@ export function MediaLibrary({
     }
   }
 
+  /** Uploads what was chosen; a model in another format goes up as one GLB. */
+  async function addFiles(files: File[]) {
+    if (!canUpload) return;
+    let ready: File[];
+    try {
+      ready = await uploadable(files);
+    } catch (failure) {
+      return setError(failure instanceof Error ? failure.message : "The model could not be read.");
+    }
+    for (const file of ready) {
+      await send(file, ({ kind: uploadedKind, url, bytes, originalBytes }) =>
+        edit(
+          (doc) => addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes, originalBytes }),
+          undefined,
+          "media",
+        ),
+      );
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{onPick ? "Choose a file" : "Media library"}</DialogTitle>
           <DialogDescription>
-            Upload a GLB model or a PNG, JPEG or WebP image. Models and images are optimised when
-            they are uploaded; keep models under {MODEL_BUDGET_BYTES / 1_000_000} MB after that.
+            Upload a 3D model (GLB, glTF, OBJ or USDZ, with the files it names) or a PNG, JPEG or
+            WebP image. Models and images are optimised when they are uploaded; keep models under{" "}
+            {MODEL_BUDGET_BYTES / 1_000_000} MB after that.
           </DialogDescription>
         </DialogHeader>
 
@@ -140,21 +163,14 @@ export function MediaLibrary({
             ref={fileInput}
             type="file"
             accept={accept}
+            multiple
             aria-label="Upload file"
             className="sr-only"
             tabIndex={-1}
             onChange={(event) => {
-              const file = event.target.files?.[0];
+              const files = [...(event.target.files ?? [])];
               event.target.value = "";
-              if (!file) return;
-              void send(file, ({ kind: uploadedKind, url, bytes, originalBytes }) =>
-                edit(
-                  (doc) =>
-                    addAsset(doc, newAssetId(), { kind: uploadedKind, url, bytes, originalBytes }),
-                  undefined,
-                  "media",
-                ),
-              );
+              if (files.length > 0) void addFiles(files);
             }}
           />
           <input
