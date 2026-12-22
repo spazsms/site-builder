@@ -12,7 +12,8 @@ export interface FormField {
 
 type Phase = "editing" | "sending" | "sent";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A domain label holds no dot, so the match cannot backtrack over dots.
+const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 /** The contract caps a value at 5000 characters; a short field gets less. */
 export const maxLengthOf = (field: FormField) => (field.type === "textarea" ? 5000 : 200);
 
