@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import { test } from "./site.ts";
 
@@ -42,7 +43,7 @@ test("turns by the arrow keys, a drag and the slider", async ({ page }) => {
   await page.mouse.up();
   await expect(object).toHaveAttribute("aria-valuenow", "195");
 
-  await page.getByRole("slider", { name: "Turn the speaker" }).fill("25");
+  await page.getByRole("slider", { name: "Turn the speaker" }).fill("90");
   await expect(object).toHaveAttribute("aria-valuenow", "90");
 });
 
@@ -86,3 +87,32 @@ for (const [name, use] of [
     expect(scripts.filter((url) => url.endsWith(".glb"))).toEqual([]);
   });
 }
+
+test("a slider pulls the parts apart, and a swatch colours the object and its shape", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.mouse.wheel(0, 900);
+  const pull = page.getByRole("slider", { name: "Pull the parts apart" });
+  await expect(pull).toHaveValue("70");
+  const apart = page.getByRole("slider", { name: "Turn Taken apart" });
+  await expect(apart.locator("img")).toHaveCount(0);
+  const spread = await apart.screenshot();
+  await pull.fill("0");
+  await expect.poll(async () => (await apart.screenshot()).equals(spread)).toBe(false);
+
+  const shape = page.locator(".cv-shape", { has: page.getByRole("radio", { name: "Ember" }) });
+  const object = page.getByRole("slider", { name: "Turn Coloured speaker" });
+  await expect(object.locator("img")).toHaveCount(0);
+  const fill = () => shape.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const [ember, drawn] = [await fill(), await object.screenshot()];
+  await expect(page.getByRole("radio", { name: "Ember" })).toBeChecked();
+  await page.getByRole("radio", { name: "Ember" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Forest" })).toBeChecked();
+  expect(await fill()).not.toBe(ember);
+  await expect.poll(async () => (await object.screenshot()).equals(drawn)).toBe(false);
+  await page.screenshot({ path: "e2e/results/canvas/objects-parts.png" });
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+});

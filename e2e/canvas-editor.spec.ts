@@ -632,6 +632,16 @@ test("drops a .usdz, which shows on the page as a model, with nothing blocked", 
   await expect(object.locator("img")).toHaveCount(0);
   await saved(page);
   await page.screenshot({ path: `${SHOTS}/canvas-usdz.png` });
+
+  // The box is one mesh: asked to come apart, the editor says that it cannot.
+  const draft = (await readDraft(request)) as Saved;
+  (draft.pages[0]!.canvas.shapes[0]!.items as { mode: string }[])[0]!.mode = "parts";
+  await resetDraft(request, draft);
+  await page.reload();
+  const tree = page.getByRole("navigation", { name: "Pages and shapes" });
+  await tree.getByRole("button", { name: "3D", exact: true }).click();
+  await tree.getByRole("list", { name: "In 3D" }).getByRole("button", { name: "3D" }).click();
+  await expect(page.getByText("This model has one part, so it cannot come apart.")).toBeVisible();
   for (const { url } of Object.values(((await readDraft(request)) as Saved).assets)) {
     if (url.startsWith("/uploads/"))
       rmSync(path.join(UPLOADS, path.basename(url)), { force: true });

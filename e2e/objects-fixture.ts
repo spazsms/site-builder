@@ -52,6 +52,43 @@ export function objectsFixture(): SiteDocument {
   );
   const extra = [
     shape(
+      "apart",
+      [
+        { ...object("model-apart", "Taken apart", 24, 0), mode: "parts" } as Item,
+        {
+          id: "pull",
+          x: 24,
+          y: 252,
+          w: 300,
+          h: 24,
+          type: "slider",
+          objectId: "model-apart",
+          label: "Pull the parts apart",
+        },
+      ],
+      { x: 24, y: 1000, w: 360, h: 288 },
+    ),
+    shape(
+      "colour",
+      [
+        object("model-colour", "Coloured speaker", 60, 0),
+        {
+          id: "swatches",
+          x: 60,
+          y: 252,
+          w: 240,
+          h: 46,
+          type: "swatches",
+          objectId: "model-colour",
+          colors: [
+            { name: "Ember", hex: "#d4440f" },
+            { name: "Forest", hex: "#1f7a4d" },
+          ],
+        },
+      ],
+      { x: 432, y: 1000, w: 360, h: 312, fill: "match" },
+    ),
+    shape(
       "open",
       [{ ...buttonItem("open-modal", { type: "modal", modalId: "viewer" }), x: 0, y: 0 }],
       { type: "loose", x: 24, y: 1800, w: 200, h: 48 },

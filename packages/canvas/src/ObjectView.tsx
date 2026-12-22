@@ -10,13 +10,22 @@ import {
   useSyncExternalStore,
   type ComponentProps,
   type ComponentType,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
 import { itemAnchor } from "./actions";
 import { useMedia } from "./media";
 import { createSlots } from "./slots";
-import { objectStore } from "./values";
+import { objectKeys, objectStore, PARTS_AT_FIRST } from "./values";
+
+/** A number of the shared store, drawn again when it changes. */
+export const useStored = (key: string, unset = 0) =>
+  useSyncExternalStore(
+    objectStore.subscribe,
+    () => objectStore.value(key, unset),
+    () => unset,
+  );
 
 type ObjectItem = Extract<Item, { type: "object" }>;
 type ItemScene = typeof import("@site-builder/three-kit/item").ItemScene;
@@ -62,7 +71,16 @@ function useOnScreen(element: HTMLElement | null): boolean {
  * on a canvas of its own, in the flow of the page. Without WebGL or motion, far from the screen or
  * when too many others run, it is its still picture.
  */
-export function ObjectView({ item, first }: { item: ObjectItem; first: boolean }) {
+export function ObjectView({
+  item,
+  first,
+  tint,
+}: {
+  item: ObjectItem;
+  first: boolean;
+  /** The colour of the chosen swatch, when swatches point at this object. */
+  tint: string | null;
+}) {
   const model = useMedia(item.assetId, ["model"]);
   const still = useMedia(item.posterId, ["image"]);
   // The picture the asset pipeline made, for a model placed before the studio took its own.
@@ -75,7 +93,6 @@ export function ObjectView({ item, first }: { item: ObjectItem; first: boolean }
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
-  const show = useCallback(() => setReady(true), []);
 
   const url = model?.url;
   const wants = Boolean(url) && tier !== "static" && !reduced && !failed && near;
@@ -93,10 +110,17 @@ export function ObjectView({ item, first }: { item: ObjectItem; first: boolean }
       setReady(false);
     };
   }, [live, item.id]);
-  const value = useSyncExternalStore(
-    objectStore.subscribe,
-    () => objectStore.value(item.id),
-    () => 0,
+  // In `turn` mode the slider turns the object; in `parts` mode it takes it apart.
+  const parts = item.mode === "parts";
+  const turnKey = parts ? objectKeys.yaw(item.id) : item.id;
+  const value = useStored(turnKey);
+  const apart = useStored(item.id, parts ? PARTS_AT_FIRST : 0);
+  const count = useCallback(
+    (found: number) => {
+      objectStore.set(objectKeys.parts(item.id), found);
+      setReady(true);
+    },
+    [item.id],
   );
   const drag = useRef<{ x: number; from: number } | null>(null);
 
@@ -107,7 +131,7 @@ export function ObjectView({ item, first }: { item: ObjectItem; first: boolean }
     const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    objectStore.set(item.id, wrap(value + step * KEY_STEP));
+    objectStore.set(turnKey, wrap(value + step * KEY_STEP));
   };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -116,7 +140,7 @@ export function ObjectView({ item, first }: { item: ObjectItem; first: boolean }
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
     const across = (event.clientX - drag.current.x) / event.currentTarget.offsetWidth;
-    objectStore.set(item.id, wrap(drag.current.from + across * DRAG_TURN));
+    objectStore.set(turnKey, wrap(drag.current.from + across * DRAG_TURN));
   };
   const onPointerEnd = () => (drag.current = null);
 
@@ -158,8 +182,10 @@ export function ObjectView({ item, first }: { item: ObjectItem; first: boolean }
             <Scene
               url={url}
               turn={value * Math.PI * 2}
+              apart={parts ? apart : 0}
+              tint={tint}
               dpr={tier === "light" ? 1 : [1, 2]}
-              onReady={show}
+              onReady={count}
               onError={fail}
             />
           </Suspense>
@@ -169,31 +195,75 @@ export function ObjectView({ item, first }: { item: ObjectItem; first: boolean }
   );
 }
 
-/** The slider that drives an object. It is there only while its object runs. */
-export function SliderView({ item }: { item: Extract<Item, { type: "slider" }> }) {
+/** The slider that drives an object: it turns it, or pulls its parts apart. */
+export function SliderView({
+  item,
+  mode,
+}: {
+  item: Extract<Item, { type: "slider" }>;
+  mode: ObjectItem["mode"];
+}) {
   const running = useSyncExternalStore(
     objectStore.subscribe,
     () => objectStore.running(item.objectId),
     () => false,
   );
-  const value = useSyncExternalStore(
-    objectStore.subscribe,
-    () => objectStore.value(item.objectId),
-    () => 0,
-  );
+  const value = useStored(item.objectId, mode === "parts" ? PARTS_AT_FIRST : 0);
   if (!running) return null;
+  if (mode === "parts") {
+    return (
+      <label className="cv-pull">
+        Together
+        <input
+          type="range"
+          className="cv-slider"
+          min={0}
+          max={100}
+          value={Math.round(value * 100)}
+          aria-label={item.label.trim() || "Pull the parts apart"}
+          onChange={(event) => objectStore.set(item.objectId, Number(event.target.value) / 100)}
+        />
+        Apart
+      </label>
+    );
+  }
+  // The front of the object is the middle of the track.
+  const degrees = Math.round((value > 0.5 ? value - 1 : value) * 360);
   return (
     <input
       type="range"
       className="cv-slider"
-      min={0}
-      max={100}
-      value={Math.round(value * 100)}
+      min={-180}
+      max={180}
+      value={degrees}
       aria-label={item.label.trim() || "Turn"}
-      onChange={(event) =>
-        // The full way round would bring a turning object back to where it was: stop just short.
-        objectStore.set(item.objectId, Math.min(0.999, Number(event.target.value) / 100))
-      }
+      onChange={(event) => objectStore.set(item.objectId, wrap(Number(event.target.value) / 360))}
     />
   );
 }
+
+/** The colours an object can have, as a group of radio buttons. */
+export function SwatchesView({ item }: { item: Extract<Item, { type: "swatches" }> }) {
+  const chosen = useStored(objectKeys.swatch(item.objectId));
+  return (
+    <fieldset className="cv-swatches">
+      <legend className="cv-sr-only">Colour</legend>
+      {item.colors.map((color, index) => (
+        <input
+          key={index}
+          type="radio"
+          name={item.id}
+          className="cv-swatch"
+          style={{ "--sw": color.hex } as CSSProperties}
+          aria-label={color.name.trim() || color.hex}
+          title={color.name.trim() || color.hex}
+          checked={index === chosen}
+          onChange={() => objectStore.set(objectKeys.swatch(item.objectId), index)}
+        />
+      ))}
+    </fieldset>
+  );
+}
+
+/** How many parts an object's model turned out to have; 0 until it has been loaded. */
+export const useObjectParts = (itemId: string) => useStored(objectKeys.parts(itemId));

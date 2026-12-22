@@ -1,3 +1,4 @@
+import { useObjectParts } from "@site-builder/canvas";
 import type { Item, Shape, SiteDocument } from "@site-builder/schema";
 import { Input } from "@site-builder/ui/components/input";
 import { Label } from "@site-builder/ui/components/label";
@@ -10,6 +11,17 @@ import { contrastMessage, lowContrast, textColour } from "./contrast";
 import { ITEM_KINDS, itemLabel, SLOT_KINDS, type ItemKind } from "./items";
 import { TextControls } from "./text-controls";
 import { ActionPanel, isClickable, type ActionContext } from "./action-panel";
+
+/** Said once the model of a taken-apart object turns out to be in one piece. */
+function OnePart({ itemId }: { itemId: string }) {
+  const parts = useObjectParts(itemId);
+  if (parts !== 1) return null;
+  return (
+    <p role="status" className="px-2.5 pt-1 pb-1.5 text-xs text-muted-foreground">
+      This model has one part, so it cannot come apart.
+    </p>
+  );
+}
 
 /** What the bar over the selected item does. */
 export interface ItemActions {
@@ -184,6 +196,7 @@ export function ItemBar({
           Delete
         </BarButton>
       </div>
+      {item.type === "object" && item.mode === "parts" && <OnePart itemId={item.id} />}
       {warning && (
         <p role="status" className="px-2.5 pt-1 pb-1.5 text-xs text-muted-foreground">
           {contrastMessage(warning)}

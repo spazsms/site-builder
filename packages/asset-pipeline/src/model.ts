@@ -76,7 +76,8 @@ export async function optimiseModel(
   await MeshoptDecoder.ready;
   document.createExtension(EXTMeshoptCompression).setRequired(true);
   await document.transform(
-    dedup(),
+    // Names are kept: a material called "tint" is what the colour swatches paint.
+    dedup({ keepUniqueNames: true }),
     prune(),
     weld(),
     textureCompress({
