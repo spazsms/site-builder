@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { test } from "./site.ts";
-import { canvasDraft, readDraft, resetDraft, saveBadge } from "./studio.ts";
+import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
 
 type Saved = {
   pages: { canvas: { shapes: Record<string, unknown>[] } }[];
@@ -443,4 +443,86 @@ test("has no accessibility violations while a text is edited and flagged", async
   expect(
     violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
   ).toEqual([]);
+});
+
+test("adds a modal, connects a button to it, and takes it back with one undo", async ({
+  page,
+  request,
+}) => {
+  const order = {
+    id: "order",
+    type: "button",
+    x: 24,
+    y: 24,
+    w: 192,
+    h: 46,
+    label: "Pre-order Mote",
+    look: "filled",
+    size: "m",
+    bg: null,
+    fg: null,
+    radius: 16,
+    action: { type: "none" },
+  };
+  await resetDraft(request, canvasDraft([withItems("hero", 96, 96, [order])]));
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  mkdirSync(SHOTS, { recursive: true });
+
+  // "What kind of page is this?": a modal, the Form size, a name.
+  await page.getByRole("button", { name: "Add a page or modal" }).click();
+  const kind = page.getByRole("dialog", { name: "What kind of page is this?" });
+  await kind.getByRole("button", { name: /^Modal/ }).click();
+  await kind.getByRole("button", { name: /^Form/ }).click();
+  await kind.getByLabel("Name").fill("Pre-order");
+  await page.screenshot({ path: `${SHOTS}/step-12-new-page.png` });
+  await kind.getByRole("button", { name: "Create modal" }).click();
+  await expect(page.getByText("Nothing opens this modal yet")).toBeVisible();
+  await saved(page);
+  const modal = async () =>
+    (
+      (await readDraft(request)) as {
+        modals: { id: string; name: string; frame: { w: number; h: number } }[];
+      }
+    ).modals;
+  expect(await modal()).toMatchObject([{ name: "Pre-order", frame: { w: 480, h: 528 } }]);
+  await page.screenshot({ path: `${SHOTS}/step-12-modal.png` });
+
+  // Back on the page: the button's Action panel connects it.
+  const list = page.getByRole("navigation", { name: "Pages and shapes" });
+  await list.getByRole("button", { name: "Home" }).first().click();
+  await list.getByRole("button", { name: "hero", exact: true }).click();
+  await list.getByRole("button", { name: "Pre-order Mote" }).click();
+  await page
+    .getByRole("toolbar", { name: /item tools/ })
+    .getByRole("button", { name: "Action" })
+    .click();
+  await page.getByLabel("When clicked").selectOption("modal");
+  await expect(page.getByText("No modal connected yet")).toBeVisible();
+  await page.getByRole("button", { name: "Connect a modal" }).click();
+  const connect = page.getByRole("dialog", { name: "Connect a modal" });
+  await expect(connect.getByText("Which modal should “Pre-order Mote” open?")).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/step-12-connect.png` });
+  await connect.getByRole("button", { name: /Pre-order/ }).click();
+  await saved(page);
+  const action = async () => itemsOf(await shapesOf(request), "hero")[0]!.action;
+  expect(await action()).toEqual({ type: "modal", modalId: (await modal())[0]!.id });
+
+  // Delete the modal from its settings: the button no longer leads to it.
+  await page
+    .getByRole("toolbar", { name: /item tools/ })
+    .getByRole("button", { name: "Action" })
+    .click();
+  await page.getByRole("button", { name: "Edit modal" }).click();
+  await list.getByRole("button", { name: "Pre-order", exact: false }).first().click();
+  await page.getByRole("button", { name: "Modal settings" }).click();
+  await page.getByRole("button", { name: "Delete modal" }).click();
+  await saved(page);
+  expect(await modal()).toEqual([]);
+  expect(await action()).toEqual({ type: "none" });
+  // One undo brings back the modal and the button's connection.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await saved(page);
+  expect(await modal()).toHaveLength(1);
+  expect(await action()).toEqual({ type: "modal", modalId: (await modal())[0]!.id });
 });

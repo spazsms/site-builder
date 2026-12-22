@@ -70,7 +70,7 @@ function Harness({ canEdit = true }: { canEdit?: boolean }) {
   } as unknown as EditorSession;
   return (
     <TooltipProvider>
-      <CanvasEditor session={session} doc={doc} page={page} frame={page.canvas!} />
+      <CanvasEditor session={session} doc={doc} page={page} />
     </TooltipProvider>
   );
 }

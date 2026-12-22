@@ -1,5 +1,6 @@
 import { GRID, moveShape, MIN_SIZE, resizeShape, snap } from "@site-builder/canvas";
 import type { Frame, Shape, SiteDocument } from "@site-builder/schema";
+import { frameOf } from "./frames";
 
 export interface Point {
   x: number;
@@ -197,9 +198,6 @@ export function newShape(
     items: [],
   };
 }
-
-const frameOf = (doc: SiteDocument, pageId: string) =>
-  doc.pages.find((page) => page.id === pageId)?.canvas;
 
 /** Edit for `useEditor().edit`: puts a shape on top of the page. */
 export function addShape(doc: SiteDocument, pageId: string, shape: Shape) {

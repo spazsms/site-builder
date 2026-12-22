@@ -51,10 +51,22 @@ export const panBy = (view: View, dx: number, dy: number): View => ({
   y: view.y + dy,
 });
 
-/** The whole width of the page at a multiple of 10%, centred right of the pages panel. */
-export function fitView(workspace: { w: number; h: number }, pageWidth: number): View {
+/** Room kept clear under a boxed page, for the bottom bar. */
+const BOTTOM_ROOM = 128;
+
+/**
+ * The whole width of the page at a multiple of 10%, centred right of the pages panel. A modal also
+ * has to fit in height, and is never fitted larger than 100%: `box` is its height and that cap.
+ */
+export function fitView(
+  workspace: { w: number; h: number },
+  pageWidth: number,
+  box?: { h: number; max: number },
+): View {
   const room = workspace.w - LEFT_PANEL;
-  const tenths = Math.floor((room - 2 * SIDE_GAP) / pageWidth / ZOOM_STEP + 1e-9);
+  const fit = (room - 2 * SIDE_GAP) / pageWidth;
+  const high = box ? (workspace.h - TOP_MARGIN - BOTTOM_ROOM) / box.h : Infinity;
+  const tenths = Math.floor(Math.min(fit, high, box?.max ?? Infinity) / ZOOM_STEP + 1e-9);
   const z = clamp(tenths * ZOOM_STEP);
   return { x: LEFT_PANEL + (room - pageWidth * z) / 2, y: TOP_MARGIN, z };
 }

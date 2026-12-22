@@ -83,6 +83,8 @@ export type ItemDrop = { shapeId: string } | null;
 export function Board({
   doc,
   pageName,
+  note,
+  modal = false,
   frame,
   view,
   ready,
@@ -112,6 +114,10 @@ export function Board({
 }: {
   doc: SiteDocument;
   pageName: string;
+  /** Said beside the name: what opens a modal, or how big it is. */
+  note?: string;
+  /** The frame is a modal: a box of its own size, not a page that grows. */
+  modal?: boolean;
   frame: Frame;
   view: View;
   /** False until the page has been fitted: nothing shows at the unfitted place. */
@@ -444,7 +450,7 @@ export function Board({
     }
   };
 
-  const width = device === "desktop" ? frame.w : DEVICE_WIDTHS[device];
+  const width = modal || device === "desktop" ? frame.w : DEVICE_WIDTHS[device];
   const drawing = isShapeTool(tool);
   const { bg } = doc.theme.colors;
   const { ink } = doc.theme.colors;
@@ -457,10 +463,10 @@ export function Board({
   const page = useMemo(
     () => (
       <CanvasProviders doc={doc}>
-        <FrameView doc={doc} frame={frame} editing />
+        <FrameView doc={doc} frame={frame} editing modal={modal} />
       </CanvasProviders>
     ),
-    [doc, frame],
+    [doc, frame, modal],
   );
   const stored = frame.shapes.find((shape) => shape.id === selectedId) ?? null;
   const selected = live ?? stored;
@@ -521,6 +527,7 @@ export function Board({
         style={{ left: view.x, top: view.y - 22 }}
       >
         {pageName}
+        {note && <span className="ml-2.5 font-normal text-(--cv-muted)">{note}</span>}
       </p>
       <div
         inert
@@ -528,7 +535,13 @@ export function Board({
         className="absolute top-0 left-0 origin-top-left shadow-sm"
         style={{
           width,
-          minHeight: MIN_PAGE_HEIGHT * Math.min(1, width / frame.w),
+          ...(modal
+            ? {
+                height: frame.h,
+                overflow: "hidden",
+                borderRadius: Math.min(32, doc.theme.radius),
+              }
+            : { minHeight: MIN_PAGE_HEIGHT * Math.min(1, width / frame.w) }),
           transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`,
           background: bg,
         }}

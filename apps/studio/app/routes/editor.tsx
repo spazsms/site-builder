@@ -22,12 +22,12 @@ export async function clientLoader() {
 
 export default function Editor() {
   const session = useEditorSession();
-  const { doc, page } = session;
+  const { doc, page, modal } = session;
   if (!doc || !page) return null;
-  if (page.canvas) {
+  if (modal || page.canvas) {
     return (
       <Suspense fallback={<p className="p-6 text-muted-foreground">Loading the canvas editor…</p>}>
-        <CanvasEditor session={session} doc={doc} page={page} frame={page.canvas} />
+        <CanvasEditor session={session} doc={doc} page={page} modal={modal} />
       </Suspense>
     );
   }

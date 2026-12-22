@@ -9,6 +9,7 @@ import { BarButton, Divider, ITEM_ICON } from "./bar-button";
 import { contrastMessage, lowContrast, textColour } from "./contrast";
 import { ITEM_KINDS, itemLabel, SLOT_KINDS, type ItemKind } from "./items";
 import { TextControls } from "./text-controls";
+import { ActionPanel, isClickable, type ActionContext } from "./action-panel";
 
 /** What the bar over the selected item does. */
 export interface ItemActions {
@@ -19,6 +20,8 @@ export interface ItemActions {
   onChoose: () => void;
   /** False for a role that may not add or change files. */
   canMedia: boolean;
+  /** The places an item can lead to, and how to open the Connect dialog. */
+  context: ActionContext;
 }
 
 /** Picture alt text: a text alternative, or "Decorative" when the picture says nothing a reader needs. */
@@ -165,6 +168,14 @@ export function ItemBar({
           <LabelField
             item={item}
             onChange={(label) => actions.onChange({ ...item, label }, `${group}:label`)}
+          />
+        )}
+        {isClickable(item) && (
+          <ActionPanel
+            key={item.id}
+            item={item}
+            context={actions.context}
+            onChange={(action) => actions.onChange({ ...item, action }, `${group}:action`)}
           />
         )}
         <Divider />
