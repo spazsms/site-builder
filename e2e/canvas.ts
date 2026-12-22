@@ -4,6 +4,7 @@
 import path from "node:path";
 import { canvasFixture } from "./canvas-fixture.ts";
 import { objectsFixture } from "./objects-fixture.ts";
+import { templatesFixture } from "./templates-fixture.ts";
 import { exportPublished, publishJsonFile, run } from "./templates.ts";
 
 const here = import.meta.dirname;
@@ -43,6 +44,25 @@ if (status === 0) {
       "npx",
       ["playwright", "test", "-c", "e2e", "--project=desktop", "e2e/objects.spec.ts"],
       { E2E_SITE_DIR: out, E2E_CANVAS: "objects" },
+    );
+  }
+}
+// The studio's library templates, one per page.
+if (status === 0) {
+  const data = path.join(here, "results/templates-data");
+  const out = path.join(here, "export-canvas-templates");
+  const fixture = await templatesFixture();
+  await publishJsonFile(
+    "blank",
+    data,
+    (doc) => ({ ...fixture, site: doc.site }) as unknown as typeof doc,
+  );
+  status = exportPublished("json-file", out, data);
+  if (status === 0) {
+    status = run(
+      "npx",
+      ["playwright", "test", "-c", "e2e", "--project=desktop", "e2e/canvas-templates.spec.ts"],
+      { E2E_SITE_DIR: out, E2E_CANVAS: "templates" },
     );
   }
 }

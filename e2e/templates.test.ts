@@ -64,8 +64,10 @@ describe.each(templates)("template $id", ({ id, meta }) => {
       expect(statSync(publicFile(asset.url)).size, `${assetId} bytes`).toBe(asset.bytes);
       expect(asset.license?.trim(), `${assetId} has no license`).toBeTruthy();
     }
-    for (const assetId of assetIdsIn(sections.map((section) => section.props))) {
-      expect(doc.assets, `a section names asset ${assetId}`).toHaveProperty(assetId);
+    const { pages, modals } = SiteDocumentSchema.parse(raw);
+    const frames = [...pages.map((page) => page.canvas), ...modals.map((modal) => modal.frame)];
+    for (const assetId of assetIdsIn([sections.map((section) => section.props), frames])) {
+      expect(doc.assets, `the document names asset ${assetId}`).toHaveProperty(assetId);
     }
   });
 
@@ -99,7 +101,8 @@ describe.each(templates)("template $id", ({ id, meta }) => {
   });
 
   it("uses the scroll mode its meta names, and has its thumbnail", () => {
-    if (meta.scroll !== "none")
+    if (meta.scroll === "canvas") expect(doc.pages.some((page) => "canvas" in page)).toBe(true);
+    else if (meta.scroll !== "none")
       expect(sections.map((s) => s.type)).toContain(`scene.${meta.scroll}`);
     else expect(sections.some((s) => s.type.startsWith("scene."))).toBe(false);
     if (meta.thumbnail) expect(existsSync(path.join(templatesDir, meta.thumbnail))).toBe(true);

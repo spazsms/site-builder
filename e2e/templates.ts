@@ -31,8 +31,8 @@ interface TemplateDocument {
 export const TemplateMetaSchema = z.object({
   name: z.string().min(1).max(40),
   description: z.string().min(1).max(160),
-  /** The scroll mode the template is built on; `none` for the empty starter. */
-  scroll: z.enum(["orbit", "journey", "reveal", "none"]),
+  /** What the template is built on: a scroll mode, a canvas page, or `none` for the empty starter. */
+  scroll: z.enum(["orbit", "journey", "reveal", "canvas", "none"]),
   /** A WebP in `templates/` (written by `npm run thumbnails`), or null while the template has no page to show. */
   thumbnail: z
     .string()

@@ -65,7 +65,11 @@ async function shoot(page: Page, sectionId: string, scene: boolean) {
           },
         },
   );
-  // Chromium has no WebP screenshot, but its canvas encodes WebP, so no image library is needed.
+  return toWebp(png);
+}
+
+/** Chromium has no WebP screenshot, but its canvas encodes WebP, so no image library is needed. */
+async function toWebp(png: Buffer) {
   const webp = await encoder.evaluate(
     async ({ base64, width }) => {
       const image = new Image();
@@ -104,11 +108,19 @@ for (const { id, meta } of listTemplates()) {
     process.exit(1);
   }
   const exported = serve(3103, path.join(dir, "site"));
-  const first = readTemplate(id).pages[0]!.sections.find((s) => s.type.startsWith("scene."))!;
+  const first = readTemplate(id).pages[0]!.sections.find((s) => s.type.startsWith("scene."));
   await page.goto("http://127.0.0.1:3103/", { waitUntil: "networkidle" });
   const file = path.join(templatesDir, meta.thumbnail);
   // Any scene: the block thumbnails above leave the reveal unwaited, but a template needs its model.
-  await writeFile(file, await shoot(page, first.id, true));
+  // A canvas page has no sections: its picture is the top of the page.
+  await writeFile(
+    file,
+    first
+      ? await shoot(page, first.id, true)
+      : await toWebp(
+          await page.screenshot({ clip: { x: 0, y: 0, width: WIDTH, height: MAX_HEIGHT } }),
+        ),
+  );
   exported.close();
   process.stdout.write(`${id} -> ${path.relative(process.cwd(), file)}\n`);
 }

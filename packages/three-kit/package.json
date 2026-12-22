@@ -15,7 +15,8 @@
     "test": "vitest run",
     "build:drone": "node scripts/build-model.ts drone ../../apps/site/public/assets/kestrel.glb",
     "build:swift": "node scripts/build-model.ts swift ../../apps/site/public/assets/swift.glb",
-    "build:halo": "node scripts/build-model.ts halo ../../apps/site/public/assets/halo.glb"
+    "build:halo": "node scripts/build-model.ts halo ../../apps/site/public/assets/halo.glb",
+    "build:speaker": "node scripts/build-model.ts speaker ../../apps/site/public/assets/speaker.glb"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",

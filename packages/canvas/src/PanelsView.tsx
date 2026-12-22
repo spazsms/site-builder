@@ -14,7 +14,7 @@ function PanelView({ panel, index }: { panel: Panel; index: number }) {
       className="cv-panel"
       style={{ "--bg": panel.bg, "--fg": panel.fg, "--n": index } as CSSProperties}
     >
-      <h3 className="cv-panel-heading">{panel.heading}</h3>
+      <h2 className="cv-panel-heading">{panel.heading}</h2>
       {panel.text && <p className="cv-panel-text">{panel.text}</p>}
       {picture && <img className="cv-panel-image" src={picture.url} alt="" loading="lazy" />}
     </li>

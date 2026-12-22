@@ -1,6 +1,6 @@
 import { Button } from "@site-builder/ui/components/button";
 import { cn } from "@site-builder/ui/lib/utils";
-import { Move, MousePointer2, Plus } from "lucide-react";
+import { LayoutTemplate, Move, MousePointer2, Plus } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import {
   DropdownMenu,
@@ -49,6 +49,7 @@ export function Toolbar({
   tool,
   onTool,
   onAdd,
+  onTemplates,
   canDraw,
 }: {
   tool: Tool;
@@ -56,6 +57,7 @@ export function Toolbar({
   onTool: (tool: Tool, keyboard: boolean) => void;
   /** Puts an item of this kind in the selected shape, or on the page when none is selected. */
   onAdd: (kind: ItemKind) => void;
+  onTemplates: () => void;
   canDraw: boolean;
 }) {
   return (
@@ -109,6 +111,10 @@ export function Toolbar({
               })}
             </DropdownMenuContent>
           </DropdownMenu>
+          <ToolButton onClick={onTemplates}>
+            <LayoutTemplate className="size-[22px]!" strokeWidth={1.6} />
+            Templates
+          </ToolButton>
         </>
       )}
     </div>

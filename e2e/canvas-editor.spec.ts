@@ -693,3 +693,33 @@ test("fills a shape from a prompt, stops, and keeps the words after an error", a
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(async () => itemsOf(await shapesOf(request), "one")).toHaveLength(0);
 });
+
+test("puts a template in place of the page's shapes, as one undo step", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(request, canvasDraft([box("one", 96, 96)]));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Templates" }).click();
+  const library = page.getByRole("dialog", { name: "Templates" });
+  await expect(library).toBeVisible();
+  mkdirSync(SHOTS, { recursive: true });
+  await library.getByRole("button", { name: /Turntable/ }).hover();
+  await page.screenshot({ path: `${SHOTS}/canvas-library.png` });
+  expect((await new AxeBuilder({ page }).include("[role=dialog]").analyze()).violations).toEqual(
+    [],
+  );
+  await library.getByRole("button", { name: "Scroll", exact: true }).click();
+  await expect(library.getByRole("button", { name: /Turntable/ })).toHaveCount(0);
+  await library.getByRole("button", { name: /Sideways/ }).click();
+  await expect(library).toHaveCount(0);
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([
+    { name: "Headline" },
+    { name: "Sideways gallery" },
+  ]);
+  await page.screenshot({ path: `${SHOTS}/canvas-library-applied.png` });
+  await page.getByRole("button", { name: "Undo" }).click();
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([{ id: "one" }]);
+});

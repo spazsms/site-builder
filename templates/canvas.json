@@ -1,0 +1,501 @@
+{
+  "schemaVersion": 3,
+  "site": {
+    "id": "site_canvas",
+    "workspaceId": "ws_demo",
+    "name": "Mote",
+    "locale": "en"
+  },
+  "theme": {
+    "colors": {
+      "bg": "#ffffff",
+      "ink": "#10131c",
+      "accent": "#2747c7"
+    },
+    "fonts": {
+      "heading": "Unbounded",
+      "body": "Geist"
+    },
+    "radius": 16,
+    "motion": "full"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "seo": {
+        "title": "Mote, a pocket speaker",
+        "description": "A made-up speaker on a canvas page."
+      },
+      "sections": [],
+      "canvas": {
+        "w": 960,
+        "h": 3168,
+        "shapes": [
+          {
+            "id": "headline",
+            "type": "rect",
+            "name": "Headline",
+            "x": 24,
+            "y": 24,
+            "w": 912,
+            "h": 360,
+            "pinned": true,
+            "fill": "#10131C",
+            "points": [],
+            "items": [
+              {
+                "x": 24,
+                "y": 76,
+                "w": 864,
+                "h": 90,
+                "id": "c2",
+                "type": "text",
+                "role": "title",
+                "text": "Small enough to lose.\nLoud enough to find.",
+                "font": null,
+                "size": 40,
+                "color": null,
+                "align": "center",
+                "wrap": true,
+                "action": {
+                  "type": "none"
+                }
+              },
+              {
+                "x": 246,
+                "y": 178,
+                "w": 420,
+                "h": 47,
+                "id": "c3",
+                "type": "text",
+                "role": "body",
+                "text": "A pocket speaker with a loop on top, made for places speakers do not usually go.",
+                "font": null,
+                "size": 16,
+                "color": null,
+                "align": "center",
+                "wrap": true,
+                "action": {
+                  "type": "none"
+                }
+              },
+              {
+                "x": 364,
+                "y": 237,
+                "w": 184,
+                "h": 46,
+                "id": "c4",
+                "type": "button",
+                "label": "Pre-order Mote",
+                "look": "filled",
+                "size": "m",
+                "bg": null,
+                "fg": null,
+                "radius": 12,
+                "action": {
+                  "type": "modal",
+                  "modalId": "preorder"
+                }
+              }
+            ]
+          },
+          {
+            "id": "gallery",
+            "type": "rect",
+            "name": "Sideways gallery",
+            "x": 24,
+            "y": 408,
+            "w": 912,
+            "h": 408,
+            "pinned": true,
+            "fill": null,
+            "points": [],
+            "items": [
+              {
+                "id": "c20",
+                "x": 0,
+                "y": 0,
+                "w": 912,
+                "h": 408,
+                "type": "track",
+                "panels": [
+                  {
+                    "id": "c16",
+                    "heading": "Kitchen",
+                    "text": "On the shelf, above the steam",
+                    "assetId": null,
+                    "bg": "#2747c7",
+                    "fg": "#ffffff"
+                  },
+                  {
+                    "id": "c17",
+                    "heading": "Bike",
+                    "text": "Clipped to the handlebar",
+                    "assetId": null,
+                    "bg": "#f3b79e",
+                    "fg": "#10131c"
+                  },
+                  {
+                    "id": "c18",
+                    "heading": "Desk",
+                    "text": "Next to the cold coffee",
+                    "assetId": null,
+                    "bg": "#2f6b4f",
+                    "fg": "#ffffff"
+                  },
+                  {
+                    "id": "c19",
+                    "heading": "Shower",
+                    "text": "Hanging from its loop",
+                    "assetId": null,
+                    "bg": "#e7d9a8",
+                    "fg": "#10131c"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "story",
+            "type": "rect",
+            "name": "Story",
+            "x": 24,
+            "y": 840,
+            "w": 912,
+            "h": 336,
+            "pinned": true,
+            "fill": "#F3D3C4",
+            "points": [],
+            "items": [
+              {
+                "x": 24,
+                "y": 116,
+                "w": 864,
+                "h": 45,
+                "id": "c31",
+                "type": "text",
+                "role": "title",
+                "text": "Made to ride along",
+                "font": null,
+                "size": 40,
+                "color": null,
+                "align": "center",
+                "wrap": true,
+                "action": {
+                  "type": "none"
+                }
+              },
+              {
+                "x": 246,
+                "y": 173,
+                "w": 420,
+                "h": 47,
+                "id": "c32",
+                "type": "text",
+                "role": "body",
+                "text": "Hang it from a handlebar, a shower rail or the strap of a bag.",
+                "font": null,
+                "size": 16,
+                "color": null,
+                "align": "center",
+                "wrap": true,
+                "action": {
+                  "type": "none"
+                }
+              }
+            ]
+          },
+          {
+            "id": "stack",
+            "type": "rect",
+            "name": "Card stack",
+            "x": 252,
+            "y": 1200,
+            "w": 456,
+            "h": 552,
+            "pinned": true,
+            "fill": null,
+            "points": [],
+            "items": [
+              {
+                "id": "c75",
+                "x": 0,
+                "y": 0,
+                "w": 456,
+                "h": 552,
+                "type": "stack",
+                "panels": [
+                  {
+                    "id": "c71",
+                    "heading": "Kitchen",
+                    "text": "On the shelf, above the steam",
+                    "assetId": null,
+                    "bg": "#2747c7",
+                    "fg": "#ffffff"
+                  },
+                  {
+                    "id": "c72",
+                    "heading": "Bike",
+                    "text": "Clipped to the handlebar",
+                    "assetId": null,
+                    "bg": "#f3b79e",
+                    "fg": "#10131c"
+                  },
+                  {
+                    "id": "c73",
+                    "heading": "Desk",
+                    "text": "Next to the cold coffee",
+                    "assetId": null,
+                    "bg": "#2f6b4f",
+                    "fg": "#ffffff"
+                  },
+                  {
+                    "id": "c74",
+                    "heading": "Shower",
+                    "text": "Hanging from its loop",
+                    "assetId": null,
+                    "bg": "#e7d9a8",
+                    "fg": "#10131c"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "viewer",
+            "type": "sphere",
+            "name": "Product viewer",
+            "x": 288,
+            "y": 1776,
+            "w": 384,
+            "h": 384,
+            "pinned": true,
+            "fill": null,
+            "points": [],
+            "items": [
+              {
+                "x": 58,
+                "y": 58,
+                "w": 268,
+                "h": 232,
+                "id": "c38",
+                "type": "object",
+                "assetId": "ast_speaker",
+                "posterId": "ast_poster",
+                "label": "Speaker, turning",
+                "mode": "turn"
+              },
+              {
+                "x": 58,
+                "y": 302,
+                "w": 268,
+                "h": 24,
+                "id": "c39",
+                "type": "slider",
+                "objectId": "c38",
+                "label": "Turn"
+              }
+            ]
+          },
+          {
+            "id": "colour",
+            "type": "rect",
+            "name": "Colour picker",
+            "x": 24,
+            "y": 2184,
+            "w": 912,
+            "h": 456,
+            "pinned": true,
+            "fill": "match",
+            "points": [],
+            "items": [
+              {
+                "x": 22,
+                "y": 24,
+                "w": 869,
+                "h": 45,
+                "id": "c53",
+                "type": "text",
+                "role": "title",
+                "text": "Pick your colour",
+                "font": null,
+                "size": 40,
+                "color": null,
+                "align": "center",
+                "wrap": true,
+                "action": {
+                  "type": "none"
+                }
+              },
+              {
+                "id": "c52",
+                "x": 312,
+                "y": 84,
+                "w": 288,
+                "h": 288,
+                "type": "object",
+                "assetId": "ast_speaker",
+                "posterId": "ast_poster",
+                "label": "Speaker in the colour you pick",
+                "mode": "turn"
+              },
+              {
+                "x": 336,
+                "y": 384,
+                "w": 240,
+                "h": 46,
+                "id": "c54",
+                "type": "swatches",
+                "objectId": "c52",
+                "colors": [
+                  {
+                    "name": "Ember",
+                    "hex": "#D4440F"
+                  },
+                  {
+                    "name": "Tide",
+                    "hex": "#2747C7"
+                  },
+                  {
+                    "name": "Moss",
+                    "hex": "#2F6B4F"
+                  },
+                  {
+                    "name": "Chalk",
+                    "hex": "#C9C6BC"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "apart",
+            "type": "rect",
+            "name": "Exploded view",
+            "x": 24,
+            "y": 2664,
+            "w": 912,
+            "h": 480,
+            "pinned": true,
+            "fill": null,
+            "points": [],
+            "items": [
+              {
+                "x": 24,
+                "y": 24,
+                "w": 864,
+                "h": 396,
+                "id": "c56",
+                "type": "object",
+                "assetId": "ast_speaker",
+                "posterId": "ast_poster",
+                "label": "Speaker, taken apart",
+                "mode": "parts"
+              },
+              {
+                "x": 296,
+                "y": 432,
+                "w": 320,
+                "h": 24,
+                "id": "c57",
+                "type": "slider",
+                "objectId": "c56",
+                "label": "Take apart"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "modals": [
+    {
+      "id": "preorder",
+      "name": "Pre-order",
+      "frame": {
+        "w": 480,
+        "h": 360,
+        "shapes": [
+          {
+            "id": "signup",
+            "type": "rect",
+            "name": "Sign-up form",
+            "x": 24,
+            "y": 24,
+            "w": 432,
+            "h": 312,
+            "pinned": true,
+            "fill": null,
+            "points": [],
+            "items": [
+              {
+                "x": 24,
+                "y": 79,
+                "w": 384,
+                "h": 36,
+                "id": "c84",
+                "type": "text",
+                "role": "title",
+                "text": "Hear it first",
+                "font": null,
+                "size": 32,
+                "color": null,
+                "align": "center",
+                "wrap": true,
+                "action": {
+                  "type": "none"
+                }
+              },
+              {
+                "x": 24,
+                "y": 127,
+                "w": 384,
+                "h": 72,
+                "id": "c86",
+                "type": "field",
+                "name": "email",
+                "label": "Email",
+                "input": "email",
+                "required": true
+              },
+              {
+                "x": 129,
+                "y": 211,
+                "w": 174,
+                "h": 46,
+                "id": "c85",
+                "type": "button",
+                "label": "Join the list",
+                "look": "filled",
+                "size": "m",
+                "bg": null,
+                "fg": null,
+                "radius": 12,
+                "action": {
+                  "type": "form"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {
+    "ast_speaker": {
+      "kind": "model",
+      "url": "/assets/speaker.glb",
+      "bytes": 46388,
+      "originalBytes": 233468,
+      "license": "CC0"
+    },
+    "ast_poster": {
+      "kind": "image",
+      "url": "/assets/speaker-poster.jpg",
+      "bytes": 7813,
+      "originalBytes": 7813,
+      "license": "CC0"
+    }
+  }
+}
