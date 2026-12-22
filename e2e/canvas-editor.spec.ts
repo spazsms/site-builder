@@ -6,6 +6,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
 import { test } from "./site.ts";
 import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
+import { ON_SUPABASE } from "./supabase.ts";
 
 type Saved = {
   pages: { canvas: { shapes: Record<string, unknown>[] } }[];
@@ -649,4 +650,46 @@ test("drops a .usdz, which shows on the page as a model, with nothing blocked", 
   expect(await page.evaluate(() => (window as unknown as { blocked: string[] }).blocked)).toEqual(
     [],
   );
+});
+
+const prompt = (page: Page) => page.getByRole("textbox", { name: /Claude/ });
+
+test("fills a shape from a prompt, stops, and keeps the words after an error", async ({
+  page,
+  request,
+}) => {
+  test.skip(ON_SUPABASE, "Claude is not connected: no prompt box on Supabase");
+  await resetDraft(request, canvasDraft([box("one", 96, 96, 360, 216)]));
+  await page.goto("/");
+  await page.getByRole("button", { name: "one", exact: true }).click();
+  await expect(page.getByText("Demo: scripted answers, no AI yet")).toBeVisible();
+
+  await prompt(page).fill("Headline with a button");
+  await page.getByRole("button", { name: "Fill shape" }).click();
+  await expect(page.getByText("Claude is filling this rectangle").first()).toBeVisible();
+  await expect(page.getByTestId("fill-busy")).toBeVisible();
+  await page.screenshot({ path: path.join(SHOTS, "prompt-busy.png") });
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(prompt(page)).toHaveValue("Headline with a button");
+  await expect(page.getByRole("button", { name: "Fill shape" })).toBeVisible();
+
+  await prompt(page).fill("demo error");
+  await prompt(page).press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("Claude could not answer. Try again.");
+  await expect(prompt(page)).toHaveValue("demo error");
+  await saved(page);
+  expect(itemsOf(await shapesOf(request), "one")).toHaveLength(0);
+
+  await prompt(page).fill("Headline with a button");
+  await prompt(page).press("Enter");
+  await expect(page.getByRole("button", { name: "Change shape" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Shape filled" })).toBeAttached();
+  // The reveal takes a second.
+  await expect(page.locator(".cv-develop")).toHaveCount(0);
+  await page.screenshot({ path: path.join(SHOTS, "prompt-filled.png") });
+  await expect
+    .poll(async () => itemsOf(await shapesOf(request), "one").map((item) => item.type))
+    .toEqual(["text", "text", "button"]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => itemsOf(await shapesOf(request), "one")).toHaveLength(0);
 });

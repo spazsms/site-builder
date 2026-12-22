@@ -5,7 +5,7 @@ import { isArrow, nudge } from "./shapes";
 
 /** Keys that are for the control that has focus, not for the page behind it. */
 const OWN_KEYS =
-  "input, textarea, select, [contenteditable='true'], [role='dialog'], [role='radio'], [role='slider'], [role='tab'], [role='menuitem']";
+  "input, textarea, select, [data-prompt], [contenteditable='true'], [role='dialog'], [role='radio'], [role='slider'], [role='tab'], [role='menuitem']";
 
 /**
  * The page's keyboard: the arrow keys move the selected shape, or its selected item (24 px, or 1 px
