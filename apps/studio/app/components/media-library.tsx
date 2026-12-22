@@ -28,7 +28,13 @@ import { can } from "../lib/permissions";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
 
 const IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/svg+xml";
-const ACCEPT = { model: ".glb,model/gltf-binary", image: IMAGE_TYPES } as const;
+const ACCEPT: Partial<Record<Asset["kind"], string>> = {
+  model: ".glb,model/gltf-binary",
+  image: IMAGE_TYPES,
+  gif: "image/gif",
+  video: "video/mp4,video/webm",
+  pdf: "application/pdf",
+};
 
 /** Assets are served by the site, so a relative url resolves against the preview's origin. */
 const srcOf = (url: string) => new URL(url, PREVIEW_ORIGIN).href;
@@ -77,7 +83,7 @@ export function MediaLibrary({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  kind?: "model" | "image" | "video" | "lottie";
+  kind?: Asset["kind"] | Asset["kind"][];
   selected?: string;
   onPick?: (assetId: string) => void;
 }) {
@@ -91,8 +97,12 @@ export function MediaLibrary({
   const [posterFor, setPosterFor] = useState<string | null>(null);
   const posterInput = useRef<HTMLInputElement>(null);
 
-  const rows = Object.entries(assets ?? {}).filter(([, asset]) => !kind || asset.kind === kind);
-  const accept = kind === "model" || kind === "image" ? ACCEPT[kind] : `.glb,${IMAGE_TYPES}`;
+  const kinds = kind === undefined ? null : Array.isArray(kind) ? kind : [kind];
+  const rows = Object.entries(assets ?? {}).filter(
+    ([, asset]) => !kinds || kinds.includes(asset.kind),
+  );
+  const accepted = kinds?.map((each) => ACCEPT[each]).filter((types) => types !== undefined);
+  const accept = accepted?.length ? accepted.join(",") : `.glb,${IMAGE_TYPES}`;
 
   async function send(
     file: File,

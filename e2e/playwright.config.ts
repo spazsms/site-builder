@@ -51,6 +51,7 @@ const IGNORED = [
   "gate.spec.ts",
   "studio-supabase.spec.ts",
   "publish.spec.ts",
+  "canvas-editor.spec.ts",
 ];
 
 // Tests run against the built site (`npm run build` first; `npm run e2e` does both).
@@ -113,10 +114,17 @@ export default defineConfig({
       use: { ...studio, viewport: { width: 1440, height: 900 } },
     },
     {
+      // The canvas editor, by mouse and by keyboard. Alone, like the other draft users.
+      name: "canvas-editor",
+      testMatch: "canvas-editor.spec.ts",
+      dependencies: ["studio-a11y"],
+      use: { ...studio, viewport: { width: 1440, height: 900 } },
+    },
+    {
       // The phase 2 exit gate rebuilds the demo through the studio: slow, so it runs last and alone.
       name: "gate",
       testMatch: "gate.spec.ts",
-      dependencies: ["studio-a11y"],
+      dependencies: ["canvas-editor"],
       use: { ...studio, viewport: { width: 1440, height: 900 } },
     },
     // The phase 4 exit gate (publish, export, form, rollback) needs the local Supabase stack.

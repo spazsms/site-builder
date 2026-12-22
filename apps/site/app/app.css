@@ -2,7 +2,7 @@
 @import "@site-builder/renderer/styles.css";
 @import "@site-builder/blocks/styles.css";
 @import "@site-builder/canvas/canvas.css";
-@import "./fonts.css";
+@import "@site-builder/canvas/fonts.css";
 
 /* Packages whose Tailwind classes this app renders. */
 @source "../../../packages/renderer/src";

@@ -1,6 +1,6 @@
 import type { Frame, Item, Shape, SiteDocument } from "@site-builder/schema";
 import type { CSSProperties, ReactNode } from "react";
-import { resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
+import { itemAnchor, resolveAction, shapeAnchor, type ResolvedAction } from "./actions";
 import { GifView, PdfView, useMedia, VideoView } from "./media";
 import { desktopFrom, frameHeight, inkOn, narrowMode, readingOrder } from "./geometry";
 
@@ -161,6 +161,7 @@ function ItemView({
   const action = "action" in item ? resolveAction(item.action, { ...context, shape }) : null;
   return (
     <div
+      id={itemAnchor(item.id)}
       className="cv-item"
       data-type={item.type}
       data-wrap={item.type === "text" ? item.wrap : undefined}
