@@ -22,6 +22,7 @@ export function useCanvasKeys({
   onItemChange,
   onDelete,
   onItemDelete,
+  onEdit,
   onClear,
 }: {
   shape: Shape | null;
@@ -34,6 +35,8 @@ export function useCanvasKeys({
   onItemChange: (shape: Shape, item: Item, group: string) => void;
   onDelete: (shape: Shape) => void;
   onItemDelete: (shape: Shape, item: Item) => void;
+  /** Enter on a selected text: edit its words where they stand. */
+  onEdit: (shape: Shape, item: Item) => void;
   /** Escape: lets go of the item, then of the shape. */
   onClear: () => void;
 }) {
@@ -46,6 +49,14 @@ export function useCanvasKeys({
         onClear();
       } else if (!enabled) {
         return;
+      } else if (
+        event.key === "Enter" &&
+        item?.type === "text" &&
+        // Enter on a button or a link presses it; it is not for the text.
+        !(event.target instanceof Element && event.target.closest("button, a, summary"))
+      ) {
+        event.preventDefault();
+        onEdit(shape, item);
       } else if (isArrow(event.key) && item) {
         event.preventDefault();
         const next = nudgeItem(shape, item, event.key, event.shiftKey, snapOn);
@@ -66,5 +77,16 @@ export function useCanvasKeys({
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [shape, item, snapOn, enabled, onChange, onItemChange, onDelete, onItemDelete, onClear]);
+  }, [
+    shape,
+    item,
+    snapOn,
+    enabled,
+    onChange,
+    onItemChange,
+    onDelete,
+    onItemDelete,
+    onEdit,
+    onClear,
+  ]);
 }

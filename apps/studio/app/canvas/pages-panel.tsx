@@ -21,6 +21,8 @@ import { Button } from "@site-builder/ui/components/button";
 import { cn } from "@site-builder/ui/lib/utils";
 import { Circle, FileText, Globe, GripVertical, Pin, PinOff, Spline, Square } from "lucide-react";
 import { memo, type ReactNode } from "react";
+import { ITEM_ICON } from "./bar-button";
+import { itemLabel, type ItemKind } from "./items";
 
 const SHAPE_ICON: Record<Shape["type"], ReactNode> = {
   rect: <Square />,
@@ -37,13 +39,18 @@ const ShapeRow = memo(function ShapeRow({
   shape,
   frame,
   selected,
+  selectedItemId,
   readOnly,
   onSelect,
+  onSelectItem,
   onTogglePin,
 }: {
   shape: Shape;
   frame: Frame;
   selected: boolean;
+  /** Passed to the selected shape only, so the other rows are not drawn again when an item is picked. */
+  selectedItemId: string | null;
+  onSelectItem: (shapeId: string, itemId: string) => void;
   readOnly: boolean;
   onSelect: (id: string) => void;
   onTogglePin: (id: string) => void;
@@ -65,7 +72,7 @@ const ShapeRow = memo(function ShapeRow({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "group/row relative flex items-center rounded-lg [&_svg]:size-4 [&_svg]:shrink-0",
+        "group/row relative flex flex-wrap items-center rounded-lg [&_svg]:size-4 [&_svg]:shrink-0",
         selected && "bg-accent",
         isDragging && "relative z-10 bg-card shadow-md",
       )}
@@ -110,6 +117,30 @@ const ShapeRow = memo(function ShapeRow({
           {shape.pinned ? <Pin className="fill-current" /> : <PinOff />}
         </Button>
       )}
+      {/* What is in the selected shape: the way to an item for a keyboard, and the layers inside it. */}
+      {selected && shape.items.length > 0 && (
+        <ul aria-label={`In ${name}`} className="mb-1 flex w-full flex-col gap-0.5 pl-7">
+          {shape.items.map((item) => {
+            const Icon = ITEM_ICON[item.type as ItemKind];
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  aria-pressed={item.id === selectedItemId}
+                  onClick={() => onSelectItem(shape.id, item.id)}
+                  className={cn(
+                    "flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-(--cv-sig)",
+                    item.id === selectedItemId ? "bg-accent font-medium" : "text-muted-foreground",
+                  )}
+                >
+                  {Icon && <Icon />}
+                  <span className="truncate">{itemLabel(item)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </li>
   );
 });
@@ -120,9 +151,11 @@ export function PagesPanel({
   pageId,
   frame,
   selectedId,
+  selectedItemId,
   readOnly,
   onSelectPage,
   onSelectShape,
+  onSelectItem,
   onTogglePin,
   onReorder,
 }: {
@@ -130,10 +163,12 @@ export function PagesPanel({
   pageId: string;
   frame: Frame;
   selectedId: string | null;
+  selectedItemId: string | null;
   /** A role that may not edit: the rows only select. */
   readOnly: boolean;
   onSelectPage: (id: string) => void;
   onSelectShape: (id: string) => void;
+  onSelectItem: (shapeId: string, itemId: string) => void;
   onTogglePin: (id: string) => void;
   onReorder: (from: number, to: number) => void;
 }) {
@@ -216,8 +251,10 @@ export function PagesPanel({
                   shape={shape}
                   frame={frame}
                   selected={shape.id === selectedId}
+                  selectedItemId={shape.id === selectedId ? selectedItemId : null}
                   readOnly={readOnly}
                   onSelect={onSelectShape}
+                  onSelectItem={onSelectItem}
                   onTogglePin={onTogglePin}
                 />
               ))}

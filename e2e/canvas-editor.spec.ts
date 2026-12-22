@@ -38,6 +38,22 @@ const slot = {
   alt: "",
   action: { type: "none" },
 };
+const words = (text: string) => ({
+  id: "words",
+  type: "text",
+  x: 24,
+  y: 24,
+  w: 312,
+  h: 72,
+  role: "title",
+  text,
+  font: null,
+  size: 32,
+  color: null,
+  align: "left",
+  wrap: true,
+  action: { type: "none" },
+});
 const withItems = (id: string, x: number, y: number, items: object[]) => ({
   ...box(id, x, y, 360, 216),
   items,
@@ -49,6 +65,12 @@ const UPLOADS = path.resolve(import.meta.dirname, "../apps/site/public/uploads")
 // A 1 by 1 PNG.
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+/** Waits for the autosave to carry the words of the one text on the page. */
+const textSaved = (request: Parameters<typeof readDraft>[0], text: string) =>
+  expect
+    .poll(async () => itemsOf(await shapesOf(request), "one")[0]?.text, { timeout: 15_000 })
+    .toBe(text);
 
 const saved = (page: Page) =>
   expect(saveBadge(page)).toHaveText("Draft saved", { timeout: 15_000 });
@@ -282,6 +304,76 @@ test("drops an image file on a slot, then undoes it", async ({ page, request }) 
   }
 });
 
+test("edits a text where it stands, with the keyboard, as one undo step", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(request, canvasDraft([withItems("one", 96, 96, [words("Small enough")])]));
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  const list = page.getByRole("navigation", { name: "Pages and shapes" });
+  await list.getByRole("button", { name: "one", exact: true }).click();
+  // The text is in the list under its shape: the first press picks it, the next one edits it.
+  await list.getByRole("button", { name: "Small enough" }).click();
+  await list.getByRole("button", { name: "Small enough" }).click();
+  const box = page.getByRole("textbox", { name: "Text" });
+  await expect(box).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Loud enough to find");
+  // Nothing is saved while typing: the words go in once, when editing ends.
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await textSaved(request, "Loud enough to find");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await textSaved(request, "Small enough");
+});
+
+test("edits a text with a double click, and warns when it is hard to read", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(request, canvasDraft([withItems("one", 96, 96, [words("Hello")])]));
+  await page.goto("/");
+  await expect(ground(page)).toBeVisible();
+  const place = at(96 + 24 + 60, 96 + 24 + 30);
+  await page.mouse.click(place.x, place.y);
+  await page.mouse.dblclick(place.x, place.y);
+  const box = page.getByRole("textbox", { name: "Text" });
+  await expect(box).toBeFocused();
+  await page.keyboard.type(" there");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+
+  const bar = page.getByRole("toolbar", { name: /item tools/ });
+  await bar.getByLabel("Font colour").fill("#c6cedb");
+  await expect(page.getByText("Low contrast: 1.6:1.", { exact: false })).toBeVisible();
+  await bar.getByLabel("Font colour").fill("#10131c");
+  await expect(page.getByText(/Low contrast/)).toHaveCount(0);
+  await bar.getByRole("button", { name: "Align centre" }).click();
+  await bar.getByLabel("Font size in pixels").fill("40");
+  await bar.getByLabel("Font size in pixels").press("Enter");
+  await expect
+    .poll(async () => itemsOf(await shapesOf(request), "one")[0], { timeout: 15_000 })
+    .toMatchObject({ text: "Hello there", align: "center", size: 40, color: "#10131c" });
+});
+
+test("fills a shape from the Background popover", async ({ page, request }) => {
+  await resetDraft(request, canvasDraft([withItems("one", 96, 96, [words("Hello")])]));
+  await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Pages and shapes" })
+    .getByRole("button", { name: "one", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Fill" }).click();
+  const popover = page.getByRole("group", { name: "Background" });
+  await popover.getByRole("button", { name: "Background #C9D2FF" }).click();
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([{ fill: "#c9d2ff" }]);
+  await popover.getByRole("button", { name: "Transparent" }).click();
+  await saved(page);
+  expect(await shapesOf(request)).toMatchObject([{ fill: null }]);
+});
+
 for (const theme of ["light", "dark"]) {
   test(`has no accessibility violations with a shape selected, in the ${theme} studio`, async ({
     page,
@@ -319,6 +411,33 @@ test("has no accessibility violations with an item selected and its alt text ope
   await page.getByRole("button", { name: "Alt text" }).click();
   await expect(page.getByLabel("Text alternative")).toBeVisible();
   const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+  ).toEqual([]);
+});
+
+test("has no accessibility violations while a text is edited and flagged", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(request, canvasDraft([withItems("one", 96, 96, [words("Hello")])]));
+  await page.goto("/");
+  const list = page.getByRole("navigation", { name: "Pages and shapes" });
+  await list.getByRole("button", { name: "one", exact: true }).click();
+  await list.getByRole("button", { name: "Hello" }).click();
+  await page
+    .getByRole("toolbar", { name: /item tools/ })
+    .getByLabel("Font colour")
+    .fill("#c6cedb");
+  await list.getByRole("button", { name: "Hello" }).click();
+  await expect(page.getByRole("textbox", { name: "Text" })).toBeFocused();
+  await expect(page.getByText(/Low contrast/)).toBeVisible();
+  const { violations } = await new AxeBuilder({ page })
+    // The warning is about the site's text, which the studio shows but does not own.
+    .exclude("[data-testid='page']")
+    .exclude("textarea[aria-label='Text']")
     .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
     .analyze();
   expect(

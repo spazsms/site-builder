@@ -85,6 +85,9 @@ export default function CanvasEditor({
   const selected = frame.shapes.find((shape) => shape.id === selectedId) ?? null;
   const selectedItem = selected?.items.find((item) => item.id === selectedItemId) ?? null;
   // The item whose file is being chosen in the library.
+  // The text whose words are being edited in place. It ends when another item is picked.
+  const [editing, setEditing] = useState<string | null>(null);
+  if (editing !== null && editing !== selectedItemId) setEditing(null);
   const [choosing, setChoosing] = useState<{ shapeId: string; item: Item } | null>(null);
 
   // Until the person moves or zooms, the page is the fitted one; the zoom button fits it again.
@@ -131,6 +134,32 @@ export default function CanvasEditor({
     },
     [edit, page.id, selectItem],
   );
+  const editText = useCallback(
+    (shapeId: string, itemId: string) => {
+      if (!canEdit) return;
+      selectItem(shapeId, itemId);
+      setEditing(itemId);
+    },
+    [canEdit, selectItem],
+  );
+  const commitText = useCallback(
+    (shapeId: string, item: Item, text: string) => {
+      if (item.type === "text") changeItem(shapeId, { ...item, text });
+    },
+    [changeItem],
+  );
+  /** A row of the list: the first press picks a text, the next one starts editing its words. */
+  const pickItem = useCallback(
+    (shapeId: string, itemId: string) => {
+      const again = shapeId === selectedId && itemId === selectedItemId;
+      const item = frame.shapes
+        .find((candidate) => candidate.id === shapeId)
+        ?.items.find((candidate) => candidate.id === itemId);
+      if (again && item?.type === "text") return editText(shapeId, itemId);
+      selectItem(shapeId, itemId);
+    },
+    [editText, frame.shapes, selectItem, selectedId, selectedItemId],
+  );
   const placed = useCallback(
     (shapeId: string, itemId: string) => selectItem(shapeId, itemId),
     [selectItem],
@@ -172,6 +201,7 @@ export default function CanvasEditor({
     onItemChange: (shape, item, group) => changeItem(shape.id, item, group),
     onDelete: remove,
     onItemDelete: (shape, item) => deleteItem(shape.id, item.id),
+    onEdit: (shape, item) => editText(shape.id, item.id),
     onClear: () => selectShape(selectedItemId ? selectedId : null),
   });
   /** Puts a new, empty item in the selected shape, or on the page when nothing is selected. */
@@ -211,6 +241,8 @@ export default function CanvasEditor({
       selected && edit((draft) => setPinned(draft, page.id, selected.id, !selected.pinned)),
     onDelete: () => selected && remove(selected),
     onAdd: addTo,
+    onFill: (fill, group) =>
+      selected && change({ ...selected, fill }, group && `shape:${selected.id}:${group}`),
   };
   const itemActions: ItemActions = {
     onChange: (item, group) => selected && changeItem(selected.id, item, group),
@@ -250,6 +282,7 @@ export default function CanvasEditor({
         canEdit={canEdit}
         selectedId={selectedId}
         selectedItemId={selectedItemId}
+        editing={editing}
         snapOn={snapOn}
         actions={actions}
         itemActions={itemActions}
@@ -259,6 +292,9 @@ export default function CanvasEditor({
         onItemChange={changeItem}
         onItemDrop={dropItem}
         onItemDelete={deleteItem}
+        onEditText={editText}
+        onTextCommit={commitText}
+        onEndEdit={() => setEditing(null)}
         onDropFiles={(files, at) => void dropFiles(files, at)}
         onDraw={draw}
       />
@@ -293,9 +329,11 @@ export default function CanvasEditor({
         pageId={page.id}
         frame={frame}
         selectedId={selectedId}
+        selectedItemId={selectedItemId}
         readOnly={!canEdit}
         onSelectPage={selectPage}
         onSelectShape={selectShape}
+        onSelectItem={pickItem}
         onTogglePin={togglePin}
         onReorder={(from, to) => edit((draft) => reorderShape(draft, page.id, from, to))}
       />

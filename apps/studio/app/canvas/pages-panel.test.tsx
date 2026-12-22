@@ -12,9 +12,11 @@ const show = (doc = canvasSite(), more: Partial<Parameters<typeof PagesPanel>[0]
       pageId={doc.pages[0]!.id}
       frame={doc.pages[0]!.canvas!}
       selectedId={null}
+      selectedItemId={null}
       readOnly={false}
       onSelectPage={() => {}}
       onSelectShape={() => {}}
+      onSelectItem={() => {}}
       onTogglePin={() => {}}
       onReorder={() => {}}
       {...more}
@@ -82,5 +84,21 @@ describe("the pages panel", () => {
     ).toBe(true);
     // Selecting is allowed: a viewer can look at a shape.
     expect(screen.getByRole("button", { name: "One" }).hasAttribute("disabled")).toBe(false);
+  });
+});
+
+describe("what is in the selected shape", () => {
+  it("lists its items under it, picks one, and lists nothing under the others", () => {
+    const doc = canvasSite();
+    const [first, second] = doc.pages[0]!.canvas!.shapes;
+    const onSelectItem = vi.fn();
+    show(doc, { selectedId: first!.id, selectedItemId: first!.items[0]!.id, onSelectItem });
+    const inside = screen.getByRole("list", { name: `In ${first!.name}` });
+    const rows = within(inside).getAllByRole("button");
+    expect(rows).toHaveLength(first!.items.length);
+    expect(rows[0]!.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(rows[1] ?? rows[0]!);
+    expect(onSelectItem).toHaveBeenCalledWith(first!.id, (first!.items[1] ?? first!.items[0]!).id);
+    expect(screen.queryByRole("list", { name: `In ${second!.name}` })).toBeNull();
   });
 });

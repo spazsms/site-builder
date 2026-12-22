@@ -1,5 +1,7 @@
+import type { Shape, SiteDocument } from "@site-builder/schema";
 import { Magnet, Pin, PinOff, Trash2 } from "lucide-react";
 import { BarButton, Divider, ITEM_ICON } from "./bar-button";
+import { FillPopover } from "./fill-popover";
 import { ITEM_KINDS, type ItemKind } from "./items";
 
 /**
@@ -9,6 +11,9 @@ import { ITEM_KINDS, type ItemKind } from "./items";
 export function ShapeBar({
   name,
   pinned,
+  fill,
+  theme,
+  onFill,
   snapOn,
   onSnap,
   onPin,
@@ -18,6 +23,9 @@ export function ShapeBar({
 }: {
   name: string;
   pinned: boolean;
+  fill: Shape["fill"];
+  theme: SiteDocument["theme"];
+  onFill: (fill: string | null, group?: string) => void;
   snapOn: boolean;
   onSnap: () => void;
   onPin: () => void;
@@ -41,6 +49,7 @@ export function ShapeBar({
           </BarButton>
         );
       })}
+      <FillPopover fill={fill} theme={theme} onFill={onFill} />
       <Divider />
       <BarButton
         on={snapOn}

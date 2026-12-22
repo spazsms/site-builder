@@ -1,4 +1,4 @@
-import type { Item } from "@site-builder/schema";
+import type { Item, Shape, SiteDocument } from "@site-builder/schema";
 import { Input } from "@site-builder/ui/components/input";
 import { Label } from "@site-builder/ui/components/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@site-builder/ui/components/popover";
@@ -6,7 +6,9 @@ import { Switch } from "@site-builder/ui/components/switch";
 import { Subtitles, Tag, Trash2, Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { BarButton, Divider, ITEM_ICON } from "./bar-button";
+import { contrastMessage, lowContrast, textColour } from "./contrast";
 import { ITEM_KINDS, itemLabel, SLOT_KINDS, type ItemKind } from "./items";
+import { TextControls } from "./text-controls";
 
 /** What the bar over the selected item does. */
 export interface ItemActions {
@@ -103,10 +105,15 @@ function LabelField({
 /** The toolbar over the selected item: its file, its words for readers, and delete. */
 export function ItemBar({
   item,
+  shape,
+  theme,
   actions,
   style,
 }: {
   item: Item;
+  /** The shape that holds the item: what is behind a text decides its contrast. */
+  shape: Shape;
+  theme: SiteDocument["theme"];
   actions: ItemActions;
   style: React.CSSProperties;
 }) {
@@ -114,49 +121,63 @@ export function ItemBar({
   const Icon = kind ? ITEM_ICON[item.type as ItemKind] : null;
   const slot = SLOT_KINDS[item.type];
   const group = `item:${item.id}`;
+  const warning = item.type === "text" ? lowContrast(item, shape, theme) : null;
   return (
-    <div
-      role="toolbar"
-      aria-label={`${itemLabel(item)}, item tools`}
-      className="absolute z-10 flex items-center gap-0.5 rounded-xl border bg-card p-1 text-card-foreground"
-      style={style}
-    >
-      {kind && Icon && (
-        <span className="flex items-center gap-1.5 px-2.5 text-xs font-medium text-muted-foreground">
-          <Icon className="size-4" aria-hidden="true" />
-          {kind.label}
-        </span>
-      )}
-      {slot && "assetId" in item && (
-        <BarButton
-          disabled={!actions.canMedia}
-          onClick={actions.onChoose}
-          title={item.assetId ? "Replace the file" : "Choose a file from the library"}
-        >
-          <Upload className="size-[18px]" />
-          {item.assetId ? "Replace" : "Choose"}
+    <div className="absolute z-10 rounded-xl border bg-card p-1 text-card-foreground" style={style}>
+      <div
+        role="toolbar"
+        aria-label={`${itemLabel(item)}, item tools`}
+        className="flex items-center gap-0.5"
+      >
+        {kind && Icon && (
+          <span className="flex items-center gap-1.5 px-2.5 text-xs font-medium text-muted-foreground">
+            <Icon className="size-4" aria-hidden="true" />
+            {kind.label}
+          </span>
+        )}
+        {item.type === "text" && (
+          <TextControls
+            item={item}
+            colour={textColour(item, shape, theme)}
+            onChange={(next, changeGroup) => actions.onChange(next, changeGroup)}
+          />
+        )}
+        {slot && "assetId" in item && (
+          <BarButton
+            disabled={!actions.canMedia}
+            onClick={actions.onChoose}
+            title={item.assetId ? "Replace the file" : "Choose a file from the library"}
+          >
+            <Upload className="size-[18px]" />
+            {item.assetId ? "Replace" : "Choose"}
+          </BarButton>
+        )}
+        {(item.type === "image" || item.type === "gif") && (
+          <AltText
+            item={item}
+            onChange={(alt) => actions.onChange({ ...item, alt }, `${group}:alt`)}
+          />
+        )}
+        {(item.type === "button" ||
+          item.type === "video" ||
+          item.type === "pdf" ||
+          item.type === "object") && (
+          <LabelField
+            item={item}
+            onChange={(label) => actions.onChange({ ...item, label }, `${group}:label`)}
+          />
+        )}
+        <Divider />
+        <BarButton onClick={actions.onDelete} title="Delete this item">
+          <Trash2 className="size-[18px]" />
+          Delete
         </BarButton>
+      </div>
+      {warning && (
+        <p role="status" className="px-2.5 pt-1 pb-1.5 text-xs text-muted-foreground">
+          {contrastMessage(warning)}
+        </p>
       )}
-      {(item.type === "image" || item.type === "gif") && (
-        <AltText
-          item={item}
-          onChange={(alt) => actions.onChange({ ...item, alt }, `${group}:alt`)}
-        />
-      )}
-      {(item.type === "button" ||
-        item.type === "video" ||
-        item.type === "pdf" ||
-        item.type === "object") && (
-        <LabelField
-          item={item}
-          onChange={(label) => actions.onChange({ ...item, label }, `${group}:label`)}
-        />
-      )}
-      <Divider />
-      <BarButton onClick={actions.onDelete} title="Delete this item">
-        <Trash2 className="size-[18px]" />
-        Delete
-      </BarButton>
     </div>
   );
 }

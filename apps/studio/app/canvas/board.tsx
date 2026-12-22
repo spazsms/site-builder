@@ -17,7 +17,9 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { textColour } from "./contrast";
 import { ItemBar, type ItemActions } from "./item-bar";
+import { TextEditor } from "./text-editor";
 import { dropTarget, itemAt, moveItem, pageBox, resizeItem, type ItemKind } from "./items";
 import {
   SelectionLayer,
@@ -60,6 +62,8 @@ export interface ShapeActions {
   onDelete: () => void;
   /** Puts a new item in the shape. */
   onAdd: (kind: ItemKind) => void;
+  /** The background of the shape: a colour, or null for none. `group` joins a drag of the picker into one step. */
+  onFill: (fill: string | null, group?: string) => void;
 }
 
 /** Where an item that was dragged out of its shape is let go. */
@@ -90,6 +94,7 @@ export function Board({
   canEdit,
   selectedId,
   selectedItemId,
+  editing: editingText,
   snapOn,
   actions,
   itemActions,
@@ -99,6 +104,9 @@ export function Board({
   onItemChange,
   onItemDrop,
   onItemDelete,
+  onEditText,
+  onTextCommit,
+  onEndEdit,
   onDropFiles,
   onDraw,
 }: {
@@ -117,6 +125,8 @@ export function Board({
   canEdit: boolean;
   selectedId: string | null;
   selectedItemId: string | null;
+  /** The text item whose words are being edited in place. */
+  editing: string | null;
   snapOn: boolean;
   actions: ShapeActions;
   itemActions: ItemActions;
@@ -129,6 +139,11 @@ export function Board({
   /** An item let go outside its shape, in another shape or on the page: where, in px of the page. */
   onItemDrop: (shapeId: string, itemId: string, to: ItemDrop, box: Box) => void;
   onItemDelete: (shapeId: string, itemId: string) => void;
+  /** Starts editing a text where it stands (a double click). */
+  onEditText: (shapeId: string, itemId: string) => void;
+  /** The words of a text, once editing it is over. */
+  onTextCommit: (shapeId: string, item: Item, text: string) => void;
+  onEndEdit: () => void;
   /** Files dropped on the page, at a point of it. */
   onDropFiles: (files: File[], at: Point) => void;
   /** A shape drawn. */
@@ -253,7 +268,9 @@ export function Board({
   const down = (event: ReactPointerEvent<HTMLElement>) => {
     // React events cross portals: a popover or a menu opened from a bar is not part of the workspace.
     if (!ref.current?.contains(event.target as Node)) return;
-    if (event.target instanceof Element && event.target.closest("[role='toolbar']")) return;
+    if (event.target instanceof Element && event.target.closest("[role='toolbar'], textarea")) {
+      return;
+    }
     if (event.button === 1 || (event.button === 0 && pannable)) {
       event.preventDefault();
       capture(event);
@@ -450,6 +467,7 @@ export function Board({
   const storedItem = stored?.items.find((item) => item.id === selectedItemId) ?? null;
   const selectedItem = liveItem ?? storedItem;
   const busy = live || liveItem || drag;
+  const textItem = editingText && storedItem?.type === "text" ? storedItem : null;
   const bar = selected && !busy && editing && tool === "select" ? onScreen(view, selected) : null;
   const itemBar =
     stored && selectedItem && !busy && editing && tool === "select"
@@ -465,6 +483,13 @@ export function Board({
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={cancel}
+      onDoubleClick={(event) => {
+        if (!editing || tool !== "select" || event.target instanceof HTMLTextAreaElement) return;
+        const at = toPage(view, local(event));
+        const hit = shapeAt(frame, at);
+        const item = hit ? itemAt(hit, at) : null;
+        if (hit && item?.type === "text") onEditText(hit.id, item.id);
+      }}
       onDragOver={(event) => {
         // Only files: the studio has nothing else that can be dropped on the page.
         if (editing && event.dataTransfer.types.includes("Files")) event.preventDefault();
@@ -542,6 +567,9 @@ export function Board({
           onPin={actions.onPin}
           onDelete={actions.onDelete}
           onAdd={actions.onAdd}
+          fill={selected.fill}
+          theme={doc.theme}
+          onFill={actions.onFill}
           style={{
             left: Math.max(8, bar.left + bar.width / 2 - 100),
             top: bar.top > 140 ? bar.top - 66 : bar.top + bar.height + 12,
@@ -551,11 +579,30 @@ export function Board({
       {itemBar && selectedItem && (
         <ItemBar
           item={selectedItem}
+          shape={stored!}
+          theme={doc.theme}
           actions={itemActions}
           style={{
-            left: Math.max(8, itemBar.left + itemBar.width / 2 - 120),
-            top: itemBar.top > 140 ? itemBar.top - 66 : itemBar.top + itemBar.height + 12,
+            // The text bar is the wide one. Over the item when there is room, else under it.
+            left: Math.max(
+              selectedItem.type === "text" ? 300 : 180,
+              itemBar.left + itemBar.width / 2,
+            ),
+            top: itemBar.top > 160 ? itemBar.top - 8 : itemBar.top + itemBar.height + 8,
+            transform: `translate(-50%, ${itemBar.top > 160 ? "-100%" : "0"})`,
           }}
+        />
+      )}
+      {textItem && stored && (
+        <TextEditor
+          key={textItem.id}
+          item={textItem}
+          box={onScreen(view, pageBox(stored, textItem))}
+          zoom={view.z}
+          colour={textColour(textItem, stored, doc.theme)}
+          theme={doc.theme}
+          onCommit={(text) => onTextCommit(stored.id, textItem, text)}
+          onEnd={onEndEdit}
         />
       )}
       {showHint && (
