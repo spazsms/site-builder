@@ -6,7 +6,7 @@ import path from "node:path";
 import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
 import { serve } from "./serve.ts";
 import { test, watchCsp } from "./site.ts";
-import { demo, resetDraft, saveBadge, SHOTS, treeButton } from "./studio.ts";
+import { canvasDraft, demo, resetDraft, saveBadge, SHOTS, treeButton } from "./studio.ts";
 import { forcedRpc, resetSupabase, rpcAsOwner, seedUser } from "./supabase.ts";
 
 /**
@@ -120,6 +120,111 @@ test("an owner publishes, exports, collects a form submission and rolls back", a
   await again.goto(exportAndServe());
   await expect(again.getByRole("heading", { name: OLD_HEADING })).toBeVisible();
   await expect(again.getByRole("heading", { name: NEW_HEADING })).toHaveCount(0);
+});
+
+/** A page with a button that opens a modal, and in the modal a sign-up form. */
+const preorder = () => {
+  const item = (id: string, x: number, y: number, w: number, h: number) => ({ id, x, y, w, h });
+  const button = (id: string, label: string, action: object) => ({
+    ...item(id, 24, 120, 240, 48),
+    type: "button",
+    label,
+    look: "filled",
+    size: "m",
+    bg: null,
+    fg: null,
+    radius: 16,
+    action,
+  });
+  const shape = (id: string, w: number, h: number, items: object[]) => ({
+    id,
+    type: "rect",
+    name: id,
+    x: 24,
+    y: 24,
+    w,
+    h,
+    pinned: true,
+    fill: null,
+    points: [],
+    items,
+  });
+  return canvasDraft(
+    [
+      shape("hero", 480, 240, [
+        {
+          ...item("headline", 24, 24, 432, 72),
+          type: "text",
+          role: "title",
+          text: "Small enough to lose.",
+          font: null,
+          size: 32,
+          color: null,
+          align: "left",
+          wrap: true,
+          action: { type: "none" },
+        },
+        button("open", "Pre-order Mote", { type: "modal", modalId: "m-preorder" }),
+      ]),
+    ],
+    [
+      {
+        id: "m-preorder",
+        name: "Pre-order",
+        frame: {
+          w: 480,
+          h: 336,
+          shapes: [
+            shape("signup", 432, 288, [
+              {
+                ...item("email", 24, 24, 384, 76),
+                type: "field",
+                name: "email",
+                label: "Email",
+                input: "email",
+                required: true,
+              },
+              button("send", "Tell me when it ships", { type: "form" }),
+            ]),
+          ],
+        },
+      },
+    ],
+  );
+};
+
+test("a sign-up form in a modal stores one submission, which the studio lists", async ({
+  page,
+  request,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  for (const server of servers.splice(0)) server.close();
+  await resetSupabase();
+  await resetDraft(request, preorder());
+  await rpcAsOwner("publish", { site_id: SITE, note: "Pre-order" });
+
+  // A visitor opens the modal from the button and sends the form; the export's policy lets it.
+  const visitor = await browser.newContext();
+  const site = await visitor.newPage();
+  const violations = await watchCsp(site);
+  await site.goto(exportAndServe());
+  await site.getByRole("button", { name: "Pre-order Mote" }).click();
+  const modal = site.getByRole("dialog", { name: "Pre-order" });
+  await expect(modal).toBeVisible();
+  await modal.getByLabel(/^Email/).fill("modal-visitor@example.com");
+  await modal.getByRole("button", { name: "Tell me when it ships" }).click();
+  await expect(modal.getByRole("status")).toContainText("Thanks");
+  expect(violations).toEqual([]);
+
+  // The owner finds it in Submissions, under the form of the shape that held the fields.
+  await page.goto("/");
+  await page.getByRole("button", { name: /site menu/ }).click();
+  await page.getByRole("button", { name: "Form submissions" }).click();
+  const submissions = page.getByRole("dialog", { name: "Submissions" });
+  await expect(submissions).toContainText("modal-visitor@example.com");
+  await expect(submissions).toContainText("signup");
+  await expect(submissions.getByText("modal-visitor@example.com")).toHaveCount(1);
 });
 
 test("an editor has no Publish button, and publish answers 403", async ({ browser, baseURL }) => {

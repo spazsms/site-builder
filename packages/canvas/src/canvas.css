@@ -138,6 +138,7 @@
   outline: 2px solid var(--site-accent, currentColor);
   outline-offset: 2px;
 }
+
 .cv-pdf-badge {
   display: grid;
   flex: none;
@@ -513,4 +514,77 @@ body:has(.cv-modal[open]) {
     align-self: center;
     max-width: 100%;
   }
+}
+
+/* A shape that holds fields is a form: a field, the honeypot, and what a send says. */
+.cv-field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--k));
+  width: 100%;
+  font-size: max(14px, calc(15 * var(--k)));
+  line-height: 1.45;
+}
+.cv-field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: max(44px, calc(46 * var(--k)));
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid currentColor;
+  border-radius: calc(var(--site-radius, 16px) / 2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, calc(16 * var(--k)));
+}
+.cv-field input:focus-visible {
+  outline: 2px solid var(--site-accent, currentColor);
+  outline-offset: 2px;
+}
+.cv-field input[aria-invalid="true"] {
+  border-width: 2px;
+}
+.cv-field-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+/* Off screen and out of the tab order; a person never meets it, a bot fills it. */
+.cv-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.cv-form-note {
+  position: absolute;
+  right: 24px;
+  bottom: 4px;
+  left: 24px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cv-form-note[data-tone="error"] {
+  font-weight: 500;
+}
+/* Sent: the answer takes the place of the fields. */
+.cv-shape[data-sent] > .cv-item {
+  visibility: hidden;
+}
+.cv-form-done {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.4;
+  outline: none;
 }

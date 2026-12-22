@@ -44,6 +44,7 @@ import { PagesPanel, pageLabel } from "./pages-panel";
 import { SiteMenu, type MenuItem } from "./site-menu";
 import { useStudioTheme } from "./studio-theme";
 import { SizeStrip } from "./size-strip";
+import { ThemePanel } from "./theme-panel";
 import { Toolbar } from "./toolbar";
 import { TopControls } from "./top-controls";
 import {
@@ -120,6 +121,7 @@ export default function CanvasEditor({
   const [editing, setEditing] = useState<string | null>(null);
   if (editing !== null && editing !== selectedItemId) setEditing(null);
   const [dialog, setDialog] = useState<"new" | "settings" | null>(null);
+  const [themeOpen, setThemeOpen] = useState(false);
   // The item that the Connect dialog is choosing a modal or page for, by id so it is read fresh.
   const [connecting, setConnecting] = useState<{
     shapeId: string;
@@ -520,8 +522,25 @@ export default function CanvasEditor({
         onRedo={redo}
         theme={theme}
         onFlipTheme={flipTheme}
+        onTheme={() => setThemeOpen((open) => !open)}
+        themeOpen={themeOpen}
         onPublish={can(role, "publish") ? () => session.openDialog("publish") : undefined}
       />
+      {themeOpen && (
+        <ThemePanel
+          theme={doc.theme}
+          canChange={can(role, "site")}
+          onChange={(next, group) =>
+            edit(
+              (draft) => {
+                draft.theme = next;
+              },
+              group,
+              "site",
+            )
+          }
+        />
+      )}
       <PagesPanel
         doc={doc}
         pageId={page.id}

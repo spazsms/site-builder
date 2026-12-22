@@ -29,6 +29,8 @@ export function TopControls({
   onRedo,
   theme,
   onFlipTheme,
+  onTheme,
+  themeOpen,
   onPublish,
 }: {
   device: Device;
@@ -39,6 +41,9 @@ export function TopControls({
   onRedo: () => void;
   theme: StudioTheme;
   onFlipTheme: () => void;
+  /** Opens or closes the panel of the site's own theme. */
+  onTheme: () => void;
+  themeOpen: boolean;
   /** Absent for a role that may not publish. */
   onPublish?: () => void;
 }) {
@@ -74,6 +79,9 @@ export function TopControls({
         </Button>
       </Hint>
       <Divider />
+      <Button variant="ghost" aria-pressed={themeOpen} onClick={onTheme}>
+        Theme
+      </Button>
       <Hint label={flip}>
         <Button variant="ghost" size="icon" aria-label={flip} onClick={onFlipTheme}>
           {theme === "dark" ? <Sun /> : <Moon />}
