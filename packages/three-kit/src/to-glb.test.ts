@@ -119,6 +119,13 @@ describe("toGlb", () => {
     expect(text).not.toHaveBeenCalled();
   });
 
+  it("reads a line full of spaces quickly", async () => {
+    const line = `mtllib a${" ".repeat(50_000)}b\n`;
+    const started = performance.now();
+    await expect(toGlb([new File([line], "a.obj")])).rejects.toThrow("is missing");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it("takes one model at a time", async () => {
     await expect(toGlb([obj, gltf("tri.bin")])).rejects.toThrow("one model");
   });

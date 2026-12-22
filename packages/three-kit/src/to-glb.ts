@@ -25,6 +25,9 @@ const baseName = (address: string) => {
   }
 };
 
+/** Trimmed here, not by a pattern: `\s+(.+?)\s*$` takes quadratic time on a run of spaces. */
+const lines = (text: string) => text.split(/[\r\n]/).map((line) => line.trim());
+
 /** One GLB from a `.gltf`, `.obj` or `.usdz` and the files chosen with it. */
 export async function toGlb(files: File[]): Promise<File> {
   const total = files.reduce((sum, file) => sum + file.size, 0);
@@ -92,13 +95,15 @@ async function load(
     return (await loader.parseAsync(text, "")).scene;
   }
   const loader = new OBJLoader(manager);
-  const libraries = [...text.matchAll(/^\s*mtllib\s+(.+?)\s*$/gm)].map((match) => match[1]!);
+  const libraries = lines(text)
+    .filter((line) => /^mtllib\s/.test(line))
+    .map((line) => line.slice("mtllib".length).trim());
   if (libraries.length > 0) {
     const sources = await Promise.all(libraries.map((name) => find(name).text()));
     const source = sources.join("\n");
     // A picture is the last word of its line, after any options.
-    for (const match of source.matchAll(/^\s*(?:map_\w+|bump|disp)\s+(?:.*\s)?(\S+)\s*$/gim)) {
-      find(match[1]!);
+    for (const line of lines(source)) {
+      if (/^(map_\w+|bump|disp)\s/i.test(line)) find(line.split(/\s+/).pop()!);
     }
     const materials = new MTLLoader(manager).parse(source, "");
     materials.preload();
