@@ -30,6 +30,7 @@ import {
   type Draft,
   type ItemDrag,
 } from "./selection-layer";
+import { inWindow } from "./bar-button";
 import { ShapeBar } from "./shape-bar";
 import {
   DRAG_MIN,
@@ -632,9 +633,10 @@ export function Board({
           onFill={actions.onFill}
           size={actions.size}
           style={{
-            left: Math.max(8, bar.left + bar.width / 2 - 100),
+            left: bar.left + bar.width / 2 - 100,
             // Above the shape unless that would reach the top controls, which take two rows when narrow.
             top: bar.top > 186 ? bar.top - 66 : bar.top + bar.height + 12,
+            transform: `translateX(${inWindow(bar.left + bar.width / 2 - 100, "0px")})`,
           }}
         />
       )}
@@ -645,13 +647,10 @@ export function Board({
           theme={doc.theme}
           actions={itemActions}
           style={{
-            // The text bar is the wide one. Over the item when there is room, else under it.
-            left: Math.max(
-              selectedItem.type === "text" ? 300 : 180,
-              itemBar.left + itemBar.width / 2,
-            ),
+            // Centred over the item when there is room above it, else under it.
+            left: itemBar.left + itemBar.width / 2,
             top: itemBar.top > 200 ? itemBar.top - 8 : itemBar.top + itemBar.height + 8,
-            transform: `translate(var(--bar-x, -50%), ${itemBar.top > 200 ? "-100%" : "0"})`,
+            transform: `translate(var(--bar-x, ${inWindow(itemBar.left + itemBar.width / 2, "-50%")}), ${itemBar.top > 200 ? "-100%" : "0"})`,
           }}
         />
       )}

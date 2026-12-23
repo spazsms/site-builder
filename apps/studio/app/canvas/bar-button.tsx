@@ -47,6 +47,13 @@ export const ITEM_ICON: Record<ItemKind, LucideIcon> = {
   field: Mail,
 };
 
+/**
+ * How far a bar at `x` px of the workspace moves sideways to stay in the window: from `rest`, but
+ * never past either edge. The workspace is the window's width.
+ */
+export const inWindow = (x: number, rest: "0px" | "-50%") =>
+  `max(${8 - x}px, min(${rest}, calc(100vw - ${x + 8}px - 100%)))`;
+
 /** Moves what is selected one place in the paint order: `at` 0 is at the back. */
 export function LayerButtons({
   at,

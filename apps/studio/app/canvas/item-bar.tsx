@@ -142,7 +142,7 @@ export function ItemBar({
   const warning = item.type === "text" ? lowContrast(item, shape, theme) : null;
   return (
     <div
-      className="absolute z-10 rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:overflow-x-auto max-[900px]:[--bar-x:0%]"
+      className="absolute z-10 w-max max-w-[calc(100vw-16px)] overflow-x-auto rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:w-auto max-[900px]:[--bar-x:0%]"
       style={style}
     >
       <div

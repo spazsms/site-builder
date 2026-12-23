@@ -742,6 +742,27 @@ test("draws a button as big as its box, and outlines a text where its words are"
   await near('[data-item-outline="words"] > div', "#item-words");
 });
 
+test("keeps the toolbars of a shape at the right edge inside the window", async ({
+  page,
+  request,
+}) => {
+  await resetDraft(
+    request,
+    canvasDraft([withItems("one", 576, 240, [{ ...words("Hi"), w: 288, x: 48 }])]),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "one", exact: true }).click();
+  const inWindow = async (name: RegExp) => {
+    const bar = page.getByRole("toolbar", { name });
+    const box = (await bar.boundingBox())!;
+    expect(box.x, `${name} left`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${name} right`).toBeLessThanOrEqual(page.viewportSize()!.width);
+  };
+  await inWindow(/shape tools/);
+  await page.getByRole("button", { name: "Hi", exact: true }).click();
+  await inWindow(/item tools/);
+});
+
 test("puts a template in place of the page's shapes, as one undo step", async ({
   page,
   request,

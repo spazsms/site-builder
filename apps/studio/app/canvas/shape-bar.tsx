@@ -49,7 +49,7 @@ export function ShapeBar({
     <div
       role="toolbar"
       aria-label={`${name}, shape tools`}
-      className="absolute z-10 flex items-center gap-0.5 rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:overflow-x-auto max-[900px]:[&>*]:shrink-0"
+      className="absolute z-10 flex w-max max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:w-auto max-[900px]:transform-none! [&>*]:shrink-0"
       style={style}
     >
       {ITEM_KINDS.map(({ type, label }) => {
