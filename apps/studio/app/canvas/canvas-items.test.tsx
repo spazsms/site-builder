@@ -387,6 +387,35 @@ describe("dropping a file", () => {
   });
 });
 
+describe("a send button", () => {
+  const openPanel = () => {
+    open();
+    pointer("pointerDown", 300, 280);
+    pointer("pointerUp", 300, 280);
+    const bar = screen.getByRole("toolbar", { name: "Alpha, shape tools" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Button" }));
+    fireEvent.click(screen.getByRole("button", { name: "Action" }));
+  };
+
+  it("says why it is disabled, and adds the field it needs to its own shape", () => {
+    openPanel();
+    expect(screen.getByText(/With no action the button is disabled/)).toBeDefined();
+    fireEvent.change(screen.getByLabelText("When clicked"), { target: { value: "form" } });
+    expect(screen.getByText(/This shape has no email field/)).toBeDefined();
+    const before = past();
+    fireEvent.click(screen.getByRole("button", { name: "Add an email field" }));
+    expect(past()).toBe(before + 1);
+    expect(screen.queryByText(/This shape has no email field/)).toBeNull();
+    const items = holder("a").items;
+    const field = items.find((item) => item.type === "field")!;
+    const button = items.find((item) => item.type === "button")!;
+    // Clear of the button, and inside the shape.
+    expect(field.y + field.h <= button.y || field.y >= button.y + button.h).toBe(true);
+    expect(field.y + field.h).toBeLessThanOrEqual(holder("a").h);
+    expect(field.x + field.w).toBeLessThanOrEqual(holder("a").w);
+  });
+});
+
 describe("the panels of a gallery", () => {
   const panel = (id: string, heading: string) => ({
     id,

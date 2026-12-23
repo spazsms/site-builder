@@ -270,6 +270,24 @@ export function addItem(doc: SiteDocument, pageId: string, shapeId: string, item
   shapeOf(doc, pageId, shapeId)?.items.push(item);
 }
 
+/**
+ * Edit: an email field for the button `itemId`, in its shape: above the button when there is room,
+ * else below it, and the shape grows to hold it.
+ */
+export function addFieldFor(doc: SiteDocument, pageId: string, shapeId: string, itemId: string) {
+  const shape = shapeOf(doc, pageId, shapeId);
+  const button = shape?.items.find((item) => item.id === itemId);
+  if (!shape || !button) return;
+  const [dw, h] = DEFAULT_SIZE.field;
+  const gap = PADDING / 2;
+  const w = Math.min(dw, Math.max(240, shape.w));
+  const y = button.y >= h + gap ? button.y - h - gap : button.y + button.h + gap;
+  const field = newItem("field", shape);
+  shape.w = Math.max(shape.w, w);
+  shape.h = Math.max(shape.h, y + h);
+  shape.items.push({ ...field, x: Math.min(button.x, shape.w - w), y, w, h });
+}
+
 /** Edit: replaces the item that has this one's id. */
 export function putItem(doc: SiteDocument, pageId: string, shapeId: string, item: Item) {
   const items = shapeOf(doc, pageId, shapeId)?.items;

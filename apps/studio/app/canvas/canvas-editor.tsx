@@ -22,6 +22,7 @@ import type { EditorSession } from "../lib/use-editor-session";
 import { Board, type Device, type ItemDrop, type ShapeActions } from "./board";
 import type { ItemActions } from "./item-bar";
 import {
+  addFieldFor,
   addItem,
   looseShape,
   moveItemTo,
@@ -406,6 +407,11 @@ export default function CanvasEditor({
     inModal: !!modal,
     openPageId: page.id,
     onConnect: connect,
+    onAddField: () => {
+      if (selected && selectedItem) {
+        edit((draft) => addFieldFor(draft, frameId, selected.id, selectedItem.id));
+      }
+    },
     onGo: (action: Action) => {
       if (action.type === "modal") selectModal(action.modalId);
       else if (action.type === "page") selectPage(action.pageId);

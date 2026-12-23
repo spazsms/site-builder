@@ -198,6 +198,7 @@ export function ItemBar({
           <ActionPanel
             key={item.id}
             item={item}
+            shape={shape}
             context={actions.context}
             onChange={(action) => actions.onChange({ ...item, action }, `${group}:action`)}
           />

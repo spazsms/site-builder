@@ -3,6 +3,7 @@ import {
   type Action,
   type Frame,
   type Item,
+  type Shape,
   type SiteDocument,
 } from "@site-builder/schema";
 import { Button } from "@site-builder/ui/components/button";
@@ -28,6 +29,8 @@ export interface ActionContext {
   openPageId: string;
   /** Opens the Connect dialog for this item. */
   onConnect: (kind: "modal" | "page") => void;
+  /** Puts an email field in the button's shape, so the button has something to send. */
+  onAddField: () => void;
   /** Opens the modal or page that an action leads to, for editing. */
   onGo: (action: Action) => void;
 }
@@ -75,10 +78,13 @@ function fresh(type: Exclude<Action["type"], "link">): Action {
 /** "When clicked": what the item does, and where it leads. */
 export function ActionPanel({
   item,
+  shape,
   context,
   onChange,
 }: {
   item: Clickable;
+  /** The shape that holds the item: a form is the fields of one shape and its button. */
+  shape: Shape;
   context: ActionContext;
   onChange: (action: Action) => void;
 }) {
@@ -189,6 +195,22 @@ export function ActionPanel({
                 Use an https:// address, a mailto: or tel: link, or a path such as /specs.
               </p>
             )}
+          </div>
+        )}
+        {item.type === "button" && type === "none" && (
+          <p className="text-xs text-muted-foreground">
+            With no action the button is disabled on the page.
+          </p>
+        )}
+        {type === "form" && !shape.items.some((each) => each.type === "field") && (
+          <div className="grid justify-items-start gap-2">
+            <p role="status" className="text-xs text-muted-foreground">
+              This shape has no email field, so the button is disabled. A field and its button go in
+              the same shape.
+            </p>
+            <Button size="sm" onClick={context.onAddField}>
+              Add an email field
+            </Button>
           </div>
         )}
         {action.type === "shape" && type === "shape" && (
