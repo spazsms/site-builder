@@ -387,6 +387,38 @@ describe("dropping a file", () => {
   });
 });
 
+describe("layering", () => {
+  it("brings the selected shape forward and sends it back, one place and one undo step each", () => {
+    open();
+    pointer("pointerDown", 300, 280);
+    pointer("pointerUp", 300, 280);
+    const bar = () => screen.getByRole("toolbar", { name: "Alpha, shape tools" });
+    const press = (name: string) => fireEvent.click(within(bar()).getByRole("button", { name }));
+    const order = () => shapes().map((s) => s.id);
+    expect(within(bar()).getByRole("button", { name: "Backward" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    press("Forward");
+    expect(order()).toEqual(["b", "a"]);
+    expect(within(bar()).getByRole("button", { name: "Forward" })).toHaveProperty("disabled", true);
+    press("Backward");
+    expect(order()).toEqual(["a", "b"]);
+    expect(past()).toBe(2);
+  });
+
+  it("does the same for an item inside its shape", () => {
+    open();
+    pointer("pointerDown", 300, 280);
+    pointer("pointerUp", 300, 280);
+    const bar = screen.getByRole("toolbar", { name: "Alpha, shape tools" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Button" }));
+    const ids = holder("a").items.map((item) => item.id);
+    fireEvent.click(screen.getByRole("button", { name: "Backward" }));
+    expect(holder("a").items.map((item) => item.id)).toEqual([ids[1], ids[0]]);
+  });
+});
+
 describe("a send button", () => {
   const openPanel = () => {
     open();

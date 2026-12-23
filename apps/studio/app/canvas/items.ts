@@ -302,6 +302,21 @@ export function putItem(doc: SiteDocument, pageId: string, shapeId: string, item
   if (items && at !== -1) items[at] = item;
 }
 
+/** Edit: moves an item one place in its shape's paint order: the last is on top. */
+export function stepItem(
+  doc: SiteDocument,
+  pageId: string,
+  shapeId: string,
+  itemId: string,
+  step: 1 | -1,
+) {
+  const items = shapeOf(doc, pageId, shapeId)?.items;
+  const from = items?.findIndex((item) => item.id === itemId) ?? -1;
+  const to = from + step;
+  if (!items || from === -1 || to < 0 || to >= items.length) return;
+  items.splice(to, 0, ...items.splice(from, 1));
+}
+
 export function removeItem(doc: SiteDocument, pageId: string, shapeId: string, itemId: string) {
   const shape = shapeOf(doc, pageId, shapeId);
   if (shape) shape.items = shape.items.filter((item) => item.id !== itemId);

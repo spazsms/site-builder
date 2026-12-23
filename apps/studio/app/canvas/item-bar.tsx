@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@site-builder/ui/compon
 import { Switch } from "@site-builder/ui/components/switch";
 import { Subtitles, Tag, Trash2, Upload } from "lucide-react";
 import { useId, useState } from "react";
-import { BarButton, Divider, ITEM_ICON } from "./bar-button";
+import { BarButton, Divider, ITEM_ICON, LayerButtons } from "./bar-button";
 import { contrastMessage, lowContrast, textColour } from "./contrast";
 import { ITEM_KINDS, itemLabel, SLOT_KINDS, type ItemKind } from "./items";
 import { TextControls } from "./text-controls";
@@ -29,6 +29,8 @@ export interface ItemActions {
   /** `group` joins the keystrokes of one field into one undo step. */
   onChange: (item: Item, group?: string) => void;
   onDelete: () => void;
+  /** Moves the item one place in its shape's paint order. */
+  onStep: (step: 1 | -1) => void;
   /** Opens the media library to choose the file for this item, or for one of its panels. */
   onChoose: (panelId?: string) => void;
   /** False for a role that may not add or change files. */
@@ -204,6 +206,11 @@ export function ItemBar({
           />
         )}
         <Divider />
+        <LayerButtons
+          at={shape.items.findIndex((each) => each.id === item.id)}
+          count={shape.items.length}
+          onStep={actions.onStep}
+        />
         <BarButton onClick={actions.onDelete} title="Delete this item">
           <Trash2 className="size-[18px]" />
           Delete

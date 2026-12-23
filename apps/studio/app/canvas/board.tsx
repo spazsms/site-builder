@@ -73,6 +73,8 @@ export interface ShapeActions {
   onDelete: () => void;
   /** Puts a new item in the shape. */
   onAdd: (kind: ItemKind) => void;
+  /** Moves the shape one place in the paint order. */
+  onStep: (step: 1 | -1) => void;
   /** The size templates for the selected shape, if it can have one. */
   size?: ComponentProps<typeof ShapeBar>["size"];
   /** The background of the shape: a colour, or null for none. `group` joins a drag of the picker into one step. */
@@ -620,6 +622,11 @@ export function Board({
           onPin={actions.onPin}
           onDelete={actions.onDelete}
           onAdd={actions.onAdd}
+          layer={{
+            at: frame.shapes.findIndex((shape) => shape.id === selected.id),
+            count: frame.shapes.length,
+            onStep: actions.onStep,
+          }}
           fill={selected.fill}
           theme={doc.theme}
           onFill={actions.onFill}

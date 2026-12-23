@@ -1,7 +1,7 @@
 import type { Shape, SiteDocument } from "@site-builder/schema";
 import type { SizeTemplate } from "@site-builder/canvas";
 import { Magnet, Pin, PinOff, Trash2 } from "lucide-react";
-import { BarButton, Divider, ITEM_ICON } from "./bar-button";
+import { BarButton, Divider, ITEM_ICON, LayerButtons } from "./bar-button";
 import { FillPopover } from "./fill-popover";
 import { ITEM_KINDS, type ItemKind } from "./items";
 import { SizePopover } from "./size-popover";
@@ -21,6 +21,7 @@ export function ShapeBar({
   onPin,
   onDelete,
   onAdd,
+  layer,
   size,
   style,
 }: {
@@ -34,6 +35,8 @@ export function ShapeBar({
   onPin: () => void;
   onDelete: () => void;
   onAdd: (kind: ItemKind) => void;
+  /** Where the shape is in the paint order. */
+  layer: { at: number; count: number; onStep: (step: 1 | -1) => void };
   /** The size templates that fit, and the size now; absent for a shape that has none (a loose one). */
   size?: {
     list: readonly SizeTemplate[];
@@ -61,6 +64,7 @@ export function ShapeBar({
       {size && <SizePopover list={size.list} now={size.now} onPick={size.onPick} />}
       <FillPopover fill={fill} theme={theme} onFill={onFill} />
       <Divider />
+      <LayerButtons {...layer} />
       <BarButton
         on={snapOn}
         onClick={onSnap}
