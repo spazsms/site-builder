@@ -192,6 +192,34 @@ describe("editing the items of a shape", () => {
     expect(loose.items).toEqual([{ ...item, x: 0, y: 0 }]);
   });
 
+  it("moves a loose shape with its only item, and leaves no empty one behind", () => {
+    const doc = canvasSite();
+    const a = frame(doc).shapes[0]!;
+    const { id: itemId, w, h } = a.items[0]!;
+    const at = (x: number, y: number) => ({ x, y, w, h });
+    const id = moveItemTo(doc, pageId(doc), { shapeId: a.id, itemId }, null, at(600, 900))!;
+    const count = frame(doc).shapes.length;
+
+    expect(moveItemTo(doc, pageId(doc), { shapeId: id, itemId }, null, at(48, 96))).toBe(id);
+    expect(frame(doc).shapes).toHaveLength(count);
+    expect(frame(doc).shapes.find((s) => s.id === id)).toMatchObject({ x: 48, y: 96 });
+
+    moveItemTo(doc, pageId(doc), { shapeId: id, itemId }, { shapeId: a.id }, at(a.x, a.y));
+    expect(frame(doc).shapes.map((s) => s.id)).not.toContain(id);
+  });
+
+  it("removes a loose shape with its last item, and keeps a drawn one", () => {
+    const doc = canvasSite();
+    const a = frame(doc).shapes[0]!;
+    const { id: itemId, w, h } = a.items[0]!;
+    const box = { x: 600, y: 900, w, h };
+    const id = moveItemTo(doc, pageId(doc), { shapeId: a.id, itemId }, null, box)!;
+
+    removeItem(doc, pageId(doc), id, itemId);
+    expect(frame(doc).shapes.map((s) => s.id)).not.toContain(id);
+    expect(frame(doc).shapes.map((s) => s.id)).toContain(a.id);
+  });
+
   it("does nothing when the item or the target is gone", () => {
     const doc = canvasSite();
     const before = JSON.stringify(doc);

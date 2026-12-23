@@ -254,6 +254,19 @@ describe("moving an item", () => {
     expect(holder("a").items).toHaveLength(1);
   });
 
+  it("moves a loose item by a short drag, without leaving a copy of its shape", () => {
+    open();
+    pickPicture();
+    drag([180, 160], [300, 700]);
+    const loose = () => shapes().filter((s) => s.type === "loose");
+    const { id, x } = loose()[0]!;
+    // The press stays within the item's own box, 24 screen px to the right.
+    drag([310, 710], [334, 710]);
+    expect(loose()).toHaveLength(1);
+    expect(loose()[0]!.id).toBe(id);
+    expect(loose()[0]!.x).toBeGreaterThan(x);
+  });
+
   it("does not let a viewer move it", () => {
     open(false);
     pickPicture();
