@@ -679,7 +679,7 @@ test("fills a shape from a prompt, stops, and keeps the words after an error", a
   await page.getByRole("button", { name: "Fill shape" }).click();
   await expect(page.getByText("Claude is filling this rectangle").first()).toBeVisible();
   await expect(page.getByTestId("fill-busy")).toBeVisible();
-  await page.screenshot({ path: path.join(SHOTS, "prompt-busy.png") });
+  // The scripted answer takes 1.2 s: nothing slow may come between it starting and Stop.
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(prompt(page)).toHaveValue("Headline with a button");
   await expect(page.getByRole("button", { name: "Fill shape" })).toBeVisible();
@@ -693,6 +693,8 @@ test("fills a shape from a prompt, stops, and keeps the words after an error", a
 
   await prompt(page).fill("Headline with a button");
   await prompt(page).press("Enter");
+  await expect(page.getByTestId("fill-busy")).toBeVisible();
+  await page.screenshot({ path: path.join(SHOTS, "prompt-busy.png") });
   await expect(page.getByRole("button", { name: "Change shape" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Shape filled" })).toBeAttached();
   // The reveal takes a second.
