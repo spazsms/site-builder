@@ -259,12 +259,16 @@ export function rescale(previous: Shape, next: Shape): Shape {
 /** Where an item being dragged would land if it were let go now. */
 export type Drop = { kind: "inside" } | { kind: "shape"; shape: Shape } | { kind: "page" };
 
+/** A loose shape with one item is only that item's holder: it moves, and goes, with it. */
+const isHolder = (shape: Shape) => shape.type === "loose" && shape.items.length === 1;
+
 /**
  * An item stays in its shape while the pointer is over the shape: dragging the item past the edge
  * only stops it there. Once the pointer is out, it is dropped in the shape under it, or on the page.
+ * A loose item has no shape to stay in: it goes where the pointer takes it.
  */
 export function dropTarget(frame: Frame, source: Shape, at: Point): Drop {
-  if (covers(source, at)) return { kind: "inside" };
+  if (!isHolder(source) && covers(source, at)) return { kind: "inside" };
   const over = shapeAt(frame, at);
   return over && over.id !== source.id ? { kind: "shape", shape: over } : { kind: "page" };
 }
@@ -357,6 +361,13 @@ export function moveItemTo(
   if (!frame || !source || !item) return null;
   const target = to ? shapeOf(doc, pageId, to.shapeId) : null;
   if (to && !target) return null;
+  if (isHolder(source)) {
+    if (!target) {
+      Object.assign(source, { x: box.x, y: box.y });
+      return source.id;
+    }
+    frame.shapes = frame.shapes.filter((shape) => shape.id !== source.id);
+  }
   source.items = source.items.filter((candidate) => candidate.id !== item.id);
   if (target) {
     const inside = fitInside(target, { ...box, x: box.x - target.x, y: box.y - target.y });
