@@ -12,15 +12,15 @@ Studio v2: a free-form canvas editor. The person draws shapes on a page, fills t
 
 Phase numbers continue from v1, and step numbers run from 1 to 24 across all phases. 16b was added later, and 20 moved out of v2. Do them in order.
 
-| Phase             | Name                         | Steps     | Done when                                                                                                                   | Status      |
-| ----------------- | ---------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| [6](phase-6.md)   | Foundations                  | 1 to 3    | Version 3 documents load, save and export on every backend, and all v1 templates work as before.                            | Done        |
-| [7](phase-7.md)   | Drawing canvas pages         | 4 to 7    | The fixture, with every static item, a floating shape and a modal, passes the site gates at five widths.                    | Not started |
-| [8](phase-8.md)   | The canvas editor            | 8 to 11   | A person builds a page of shapes, text and images by mouse and by keyboard alone, with undo and autosave.                   | Not started |
-| [9](phase-9.md)   | Pages, modals and publishing | 12 to 15  | A page with a sign-up form in a modal is built, previewed, published and rolled back on Supabase.                           | Not started |
-| [10](phase-10.md) | 3D and scrolling items       | 16 to 18  | All of these work on the site, in modals and in floating shapes, and have a still or plain version without WebGL or motion. | Not started |
-| [11](phase-11.md) | The prompt box, without AI   | 19 and 21 | The prompt box works with scripted answers, and is hidden on Supabase.                                                      | Not started |
-| [12](phase-12.md) | Templates and release        | 22 to 24  | The exit gate above.                                                                                                        | Not started |
+| Phase             | Name                         | Steps     | Done when                                                                                                                   | Status               |
+| ----------------- | ---------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| [6](phase-6.md)   | Foundations                  | 1 to 3    | Version 3 documents load, save and export on every backend, and all v1 templates work as before.                            | Done                 |
+| [7](phase-7.md)   | Drawing canvas pages         | 4 to 7    | The fixture, with every static item, a floating shape and a modal, passes the site gates at five widths.                    | Done                 |
+| [8](phase-8.md)   | The canvas editor            | 8 to 11   | A person builds a page of shapes, text and images by mouse and by keyboard alone, with undo and autosave.                   | Done                 |
+| [9](phase-9.md)   | Pages, modals and publishing | 12 to 15  | A page with a sign-up form in a modal is built, previewed, published and rolled back on Supabase.                           | Done                 |
+| [10](phase-10.md) | 3D and scrolling items       | 16 to 18  | All of these work on the site, in modals and in floating shapes, and have a still or plain version without WebGL or motion. | Done                 |
+| [11](phase-11.md) | The prompt box, without AI   | 19 and 21 | The prompt box works with scripted answers, and is hidden on Supabase.                                                      | Done                 |
+| [12](phase-12.md) | Templates and release        | 22 to 24  | The exit gate above.                                                                                                        | Done; VoiceOver open |
 
 Shared names, types and the rules for narrow screens are in [interfaces.md](interfaces.md).
 
