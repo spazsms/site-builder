@@ -6,7 +6,15 @@ import path from "node:path";
 import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
 import { serve } from "./serve.ts";
 import { test, watchCsp } from "./site.ts";
-import { canvasDraft, demo, resetDraft, saveBadge, SHOTS, treeButton } from "./studio.ts";
+import {
+  canvasDraft,
+  demo,
+  resetDraft,
+  saveBadge,
+  SHOTS,
+  treeButton,
+  sectionBlank,
+} from "./studio.ts";
 import { forcedRpc, resetSupabase, rpcAsOwner, seedUser } from "./supabase.ts";
 
 /**
@@ -303,8 +311,14 @@ test("builds a headline, previews it at 390 px, publishes and rolls back", async
   await expect(site.getByText("Pre-orders are open")).toHaveCount(0);
 });
 
-test("an editor has no Publish button, and publish answers 403", async ({ browser, baseURL }) => {
+test("an editor has no Publish button, and publish answers 403", async ({
+  browser,
+  baseURL,
+  request,
+}) => {
   await resetSupabase();
+  // The seeded Home is a canvas page: this checks the section editor's top bar.
+  await resetDraft(request, sectionBlank);
   // A context of its own: the project's signed-in state is the owner's.
   const context = await browser.newContext({ baseURL });
   const page = await context.newPage();
