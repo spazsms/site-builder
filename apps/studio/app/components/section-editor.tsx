@@ -7,7 +7,8 @@ import { StructurePane } from "./structure-pane";
 import { TopBar } from "./top-bar";
 import { PosterCapture } from "../lib/poster-capture";
 import { useEditor } from "../lib/editor-store";
-import { addPage, newPageId, removePage, updatePage } from "../lib/pages";
+import { addCanvasPage, newCanvasPageId } from "../canvas/frames";
+import { removePage, updatePage } from "../lib/pages";
 import { can } from "../lib/permissions";
 import { PREVIEW_ORIGIN } from "../lib/preview-config";
 import {
@@ -98,8 +99,9 @@ export function SectionEditor({
             onSelectSection={selectSection}
             onSelectViewpoint={selectViewpoint}
             onAddPage={(fields) => {
-              const id = newPageId();
-              edit((draft) => addPage(draft, { id, ...fields }), undefined, "structure");
+              // New pages are canvas pages; section pages are only the ones a site already has.
+              const id = newCanvasPageId();
+              edit((draft) => addCanvasPage(draft, { id, ...fields }), undefined, "structure");
               selectPage(id);
             }}
             onUpdatePage={(id, fields) =>
