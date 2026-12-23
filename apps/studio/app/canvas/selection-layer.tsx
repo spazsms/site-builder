@@ -191,8 +191,11 @@ export function SelectionLayer({
             <Handles box={onScreen(view, selected)} what="shape" onStart={onResizeStart} />
           )}
           {selected.items.map((item) => {
-            const box = onScreen(view, pageBox(selected, item));
             const chosen = item.id === selectedItem?.id;
+            // Carried off its shape, the dashed box is its outline.
+            if (chosen && drag) return null;
+            // The chosen one as it is now: its outline moves with it, not where it was saved.
+            const box = onScreen(view, pageBox(selected, chosen ? selectedItem : item));
             return (
               <div key={item.id} data-item-outline={item.id}>
                 <div

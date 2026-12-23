@@ -186,6 +186,22 @@ describe("moving an item", () => {
     expect(holder("a").items[0]).toMatchObject({ x: 24, y: 24 });
   });
 
+  it("moves its outline with it, leaving nothing behind where it started", () => {
+    open();
+    pointer("pointerDown", 130, 130);
+    pointer("pointerUp", 130, 130);
+    const outline = () =>
+      document.querySelector<HTMLElement>('[data-item-outline="pic"] > div')?.style.left;
+    const start = outline();
+    pointer("pointerDown", 130, 130);
+    pointer("pointerMove", 154, 130);
+    expect(parseFloat(outline()!)).toBeCloseTo(parseFloat(start!) + 24 * 0.8);
+    // Carried out of its shape, the dashed box is its only outline.
+    pointer("pointerMove", 700, 700);
+    expect(outline()).toBeUndefined();
+    pointer("pointerUp", 700, 700);
+  });
+
   it("stops at the shape's edge while the pointer is still in the shape", () => {
     open();
     pickPicture();
