@@ -79,6 +79,19 @@ describe("MediaLibrary", () => {
   });
 });
 
+describe("the picker's words", () => {
+  it.each([
+    ["video", "Choose a video", /MP4 or WebM/],
+    ["pdf", "Choose a PDF", /a PDF file/],
+    ["model", "Choose a 3D model", /GLB, glTF, OBJ or USDZ/],
+    [["image", "gif"] as const, "Choose an image", /PNG, JPEG, WebP or GIF/],
+  ] as const)("say which file a %s slot takes", (kind, title, types) => {
+    wrap(<MediaLibrary open onOpenChange={() => {}} onPick={() => {}} kind={kind as never} />);
+    const dialog = screen.getByRole("dialog", { name: title });
+    expect(within(dialog).getByText(types)).toBeDefined();
+  });
+});
+
 describe("AssetPicker", () => {
   it("picks an uploaded model from the library and reports its id", async () => {
     const onChange = vi.fn();

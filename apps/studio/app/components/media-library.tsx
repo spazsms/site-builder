@@ -38,6 +38,18 @@ const ACCEPT: Partial<Record<Asset["kind"], string>> = {
   pdf: "application/pdf",
 };
 
+/** What the picker calls the file it is after, and the files it takes. */
+const PICK: Partial<Record<Asset["kind"], [title: string, upload: string]>> = {
+  model: [
+    "Choose a 3D model",
+    `Upload a 3D model (GLB, glTF, OBJ or USDZ, with the files it names). It is optimised on upload; keep it under ${MODEL_BUDGET_BYTES / 1_000_000} MB after that.`,
+  ],
+  image: ["Choose an image", "Upload a PNG, JPEG, WebP or GIF image. It is optimised on upload."],
+  gif: ["Choose a GIF", "Upload a GIF."],
+  video: ["Choose a video", "Upload an MP4 or WebM video."],
+  pdf: ["Choose a PDF", "Upload a PDF file."],
+};
+
 /** Assets are served by the site, so a relative url resolves against the preview's origin. */
 const srcOf = (url: string) => new URL(url, PREVIEW_ORIGIN).href;
 
@@ -104,6 +116,8 @@ export function MediaLibrary({
     ([, asset]) => !kinds || kinds.includes(asset.kind),
   );
   const accepted = kinds?.map((each) => ACCEPT[each]).filter((types) => types !== undefined);
+  // A slot's first kind is the one it is for: an image slot also takes a GIF.
+  const pick = onPick && kinds?.[0] ? PICK[kinds[0]] : undefined;
   const accept = accepted?.length ? accepted.join(",") : `${MODEL_ACCEPT},${IMAGE_TYPES}`;
 
   async function send(
@@ -143,11 +157,10 @@ export function MediaLibrary({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{onPick ? "Choose a file" : "Media library"}</DialogTitle>
+          <DialogTitle>{pick?.[0] ?? (onPick ? "Choose a file" : "Media library")}</DialogTitle>
           <DialogDescription>
-            Upload a 3D model (GLB, glTF, OBJ or USDZ, with the files it names) or a PNG, JPEG or
-            WebP image. Models and images are optimised when they are uploaded; keep models under{" "}
-            {MODEL_BUDGET_BYTES / 1_000_000} MB after that.
+            {pick?.[1] ??
+              `Upload a 3D model (GLB, glTF, OBJ or USDZ, with the files it names) or a PNG, JPEG or WebP image. Models and images are optimised when they are uploaded; keep models under ${MODEL_BUDGET_BYTES / 1_000_000} MB after that.`}
           </DialogDescription>
         </DialogHeader>
 
