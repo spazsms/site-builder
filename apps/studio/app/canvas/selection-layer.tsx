@@ -1,3 +1,4 @@
+import type { ResizeHandle } from "@site-builder/canvas";
 import type { Frame, Item, Shape } from "@site-builder/schema";
 import { X } from "lucide-react";
 import { memo, useLayoutEffect, useState } from "react";
@@ -6,19 +7,27 @@ import { itemAnchor } from "@site-builder/canvas";
 import type { Box } from "./shapes";
 import type { View } from "./view";
 
-export type Corner = "nw" | "ne" | "sw" | "se";
-const CORNERS: Corner[] = ["nw", "ne", "sw", "se"];
+export type Corner = ResizeHandle;
+const HANDLES: Corner[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const CURSOR: Record<Corner, string> = {
   nw: "nwse-resize",
   se: "nwse-resize",
   ne: "nesw-resize",
   sw: "nesw-resize",
+  n: "ns-resize",
+  s: "ns-resize",
+  e: "ew-resize",
+  w: "ew-resize",
 };
 const CORNER_NAME: Record<Corner, string> = {
   nw: "top left",
   ne: "top right",
   sw: "bottom left",
   se: "bottom right",
+  n: "top",
+  e: "right",
+  s: "bottom",
+  w: "left",
 };
 /** The selection outline stays this blue in both studio themes, as the design has it. */
 const SELECTION = "#2a3cff";
@@ -137,19 +146,25 @@ function useTextSizes(items: readonly Item[]) {
   return sizes;
 }
 
-/** The four round handles on a box that is selected. */
+/** A text is as tall as its words: only its width can be set, and only when it wraps. */
+const handlesFor = (item: Item): Corner[] =>
+  item.type !== "text" ? HANDLES : item.wrap ? ["e", "w"] : [];
+
+/** The round handles on a box that is selected: its corners and the middles of its sides. */
 function Handles({
   box,
   what,
   onStart,
+  handles = HANDLES,
 }: {
+  handles?: Corner[];
   box: ReturnType<typeof onScreen>;
   what: "shape" | "item";
   onStart: (corner: Corner, event: React.PointerEvent) => void;
 }) {
-  return CORNERS.map((corner) => {
-    const x = corner.endsWith("w") ? box.left : box.left + box.width;
-    const y = corner.startsWith("n") ? box.top : box.top + box.height;
+  return handles.map((corner) => {
+    const x = box.left + box.width * (corner.includes("w") ? 0 : corner.includes("e") ? 1 : 0.5);
+    const y = box.top + box.height * (corner.includes("n") ? 0 : corner.includes("s") ? 1 : 0.5);
     return (
       <div
         key={corner}
@@ -263,7 +278,12 @@ export function SelectionLayer({
             );
           })}
           {selectedItem && canEdit && !drag && (
-            <Handles box={drawn(selected, selectedItem)} what="item" onStart={onItemResizeStart} />
+            <Handles
+              box={drawn(selected, selectedItem)}
+              what="item"
+              handles={handlesFor(selectedItem)}
+              onStart={onItemResizeStart}
+            />
           )}
         </>
       )}

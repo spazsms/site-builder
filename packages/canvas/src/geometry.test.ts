@@ -125,6 +125,20 @@ describe("resizeShape", () => {
     expect(west).toMatchObject({ x: 168, y: 168, w: 96, h: 96 });
   });
 
+  it("changes one side only from a side handle, leaving the other off the grid as it was", () => {
+    const at = box(24, 24, 250, 250);
+    expect(resizeShape(at, "e", 48, 90, true)).toMatchObject({ x: 24, y: 24, w: 288, h: 250 });
+    expect(resizeShape(at, "w", 48, 90, true)).toMatchObject({ x: 72, y: 24, w: 202, h: 250 });
+    expect(resizeShape(at, "s", 90, 48, true)).toMatchObject({ x: 24, y: 24, w: 250, h: 288 });
+    expect(resizeShape(at, "n", 90, 48, true)).toMatchObject({ x: 24, y: 72, w: 250, h: 202 });
+  });
+
+  it("keeps a sphere square from a side handle too", () => {
+    const sphere = box(48, 48, 240, 240, { type: "sphere" });
+    expect(resizeShape(sphere, "e", 48, 0, false)).toMatchObject({ x: 48, y: 48, w: 288, h: 288 });
+    expect(resizeShape(sphere, "n", 0, 48, false)).toMatchObject({ x: 48, y: 96, w: 192, h: 192 });
+  });
+
   it("keeps a sphere square", () => {
     const sphere = box(24, 24, 240, 240, { type: "sphere" });
     const grown = resizeShape(sphere, "se", 100, 20, false);

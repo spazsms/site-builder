@@ -71,6 +71,15 @@ describe("moving and resizing an item", () => {
     expect(moveItem(holder, item, 3, 0, false).x).toBe(27);
   });
 
+  it("changes one side only from a side handle", () => {
+    const wider = resizeItem(holder, item, "e", 48, 48, true);
+    expect(wider).toMatchObject({ y: item.y, h: item.h });
+    expect(wider.w).toBeGreaterThan(item.w);
+    const taller = resizeItem(holder, item, "s", 48, 48, true);
+    expect(taller).toMatchObject({ x: item.x, w: item.w });
+    expect(taller.h).toBeGreaterThan(item.h);
+  });
+
   it("resizes from a corner, down to 24 px and not past the shape", () => {
     expect(resizeItem(holder, item, "se", 1000, 1000, true)).toMatchObject({ w: 456, h: 360 });
     expect(resizeItem(holder, item, "se", -1000, -1000, true)).toMatchObject({ w: 24, h: 24 });
