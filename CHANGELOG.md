@@ -14,6 +14,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 ### Site
 
 - A button on a canvas page now fills the box it was drawn in, so it can be wider or taller than before.
+- Fixed: a canvas page with a 3D object below the first screen no longer checks the device for WebGL while the page loads, which held up the page on slow phones.
 
 ## 2.0.0
 

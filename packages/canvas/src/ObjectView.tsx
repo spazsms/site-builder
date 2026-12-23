@@ -51,6 +51,9 @@ const Scene = lazy<ComponentType<ComponentProps<ItemScene>>>(() =>
 
 const wrap = (value: number) => ((value % 1) + 1) % 1;
 
+/** How far from the screen an object starts to run. */
+const NEAR = "200px";
+
 /** True while the element is on the screen or within a few hundred px of it. */
 function useOnScreen(element: HTMLElement | null): boolean {
   const [near, setNear] = useState(false);
@@ -58,7 +61,7 @@ function useOnScreen(element: HTMLElement | null): boolean {
     if (!element || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => setNear(Boolean(entry?.isIntersecting)),
-      { rootMargin: "200px" },
+      { rootMargin: NEAR },
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -86,7 +89,7 @@ export function ObjectView({
   // The picture the asset pipeline made, for a model placed before the studio took its own.
   const stored = useAsset(item.assetId ?? "")?.poster;
   const picture = still?.url ?? (SafeUrlSchema.safeParse(stored).success ? stored : undefined);
-  const tier = useDeviceTier(itemAnchor(item.id));
+  const tier = useDeviceTier(itemAnchor(item.id), NEAR);
   const reduced = useMotionLevel() === "off";
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const near = useOnScreen(element);

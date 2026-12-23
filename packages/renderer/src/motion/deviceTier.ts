@@ -50,9 +50,10 @@ const NEAR = "100% 0px";
 /**
  * The tier of the visitor's device, probed once. It is `static` (the poster) while prerendering,
  * while hydrating and until the section `sectionId` comes near the screen, so a scene far down the
- * page costs nothing at load and a device with no WebGL never swaps layouts.
+ * page costs nothing at load and a device with no WebGL never swaps layouts. Pass `margin` when the
+ * 3D starts closer to the screen than that: there is no reason to probe earlier than it runs.
  */
-export function useDeviceTier(sectionId: string): DeviceTier {
+export function useDeviceTier(sectionId: string, margin = NEAR): DeviceTier {
   const noWebgl = useContext(NoWebglContext);
   const [reached, setReached] = useState(false);
   // A browser with no IntersectionObserver cannot tell, so it probes at once, as before.
@@ -62,11 +63,11 @@ export function useDeviceTier(sectionId: string): DeviceTier {
     if (noWebgl || near || !section) return;
     const observer = new IntersectionObserver(
       ([entry]) => entry?.isIntersecting && setReached(true),
-      { rootMargin: NEAR },
+      { rootMargin: margin },
     );
     observer.observe(section);
     return () => observer.disconnect();
-  }, [sectionId, noWebgl, near]);
+  }, [sectionId, margin, noWebgl, near]);
   return useSyncExternalStore<DeviceTier>(
     never,
     // Skips the probe when the studio forces the fallback, and until the section is near.
