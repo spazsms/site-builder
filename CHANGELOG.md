@@ -2,6 +2,12 @@
 
 All notable changes. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Studio
+
+- Fixed: **Add page** in the section editor now adds a canvas page. A site with only section pages had no way to get one.
+
 ## 2.0.0
 
 Canvas pages, next to the section pages of 1.0.0.

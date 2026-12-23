@@ -1,7 +1,7 @@
 import { SiteDocumentSchema, type SiteDocument } from "@site-builder/schema";
 import { describe, expect, it } from "vitest";
 import demo from "../../../../templates/demo.json";
-import { addPage, nameError, pathError, removePage, updatePage } from "./pages";
+import { nameError, pathError, removePage, updatePage } from "./pages";
 
 const fresh = () => structuredClone(demo) as unknown as SiteDocument;
 
@@ -31,14 +31,16 @@ describe("nameError", () => {
 });
 
 describe("page edits", () => {
-  it("adds, updates and removes a page and the document stays valid", () => {
+  it("updates and removes a page and the document stays valid", () => {
     const doc = fresh();
-    addPage(doc, { id: "p_new", name: "Pricing", path: "/pricing" });
-    updatePage(doc, "p_new", { name: "Plans", path: "/plans" });
-    expect(doc.pages.at(-1)).toMatchObject({ path: "/plans", seo: { title: "Plans" } });
+    updatePage(doc, "specs", { name: "Plans", path: "/plans" });
+    expect(doc.pages.find((p) => p.id === "specs")).toMatchObject({
+      path: "/plans",
+      seo: { title: "Plans" },
+    });
     expect(SiteDocumentSchema.safeParse(doc).success).toBe(true);
-    removePage(doc, "p_new");
-    expect(doc.pages).toHaveLength(3);
+    removePage(doc, "specs");
+    expect(doc.pages).toHaveLength(2);
   });
   it("keeps the last page", () => {
     const doc = fresh();

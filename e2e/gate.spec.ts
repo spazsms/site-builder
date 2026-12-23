@@ -144,7 +144,17 @@ test(`rebuilds ${TEMPLATE} from a blank draft with the studio alone`, async ({ p
   test.slow();
   test.setTimeout(900_000);
   mkdirSync(SHOTS, { recursive: true });
-  await resetDraft(request, blank);
+  // The studio only adds canvas pages, so the template's other section pages start out empty.
+  const extra = (source as unknown as Doc).pages.slice(1).map(({ id, path, seo }) => ({
+    id,
+    path,
+    seo: { title: seo.title, description: "" },
+    sections: [],
+  }));
+  await resetDraft(request, {
+    ...blank,
+    pages: [...(blank as unknown as Doc).pages, ...extra],
+  });
   await page.goto("/");
 
   // Files first: each model with its poster and licence, then the images. Models go first so the
@@ -191,11 +201,7 @@ test(`rebuilds ${TEMPLATE} from a blank draft with the studio alone`, async ({ p
   const rebuilt = source as unknown as Doc;
   for (const [pageIndex, source] of rebuilt.pages.entries()) {
     if (pageIndex > 0) {
-      await page.getByRole("button", { name: "Add page" }).click();
-      const pageDialog = page.getByRole("dialog");
-      await pageDialog.getByLabel("Name", { exact: true }).fill(source.seo.title);
-      await pageDialog.getByLabel("Path", { exact: true }).fill(source.path);
-      await pageDialog.getByRole("button", { name: "Add page" }).click();
+      await page.getByRole("button", { name: new RegExp(`^${source.seo.title} /`) }).click();
     }
     await setNode(page, page, seo, source.seo, [], assets);
 

@@ -6,7 +6,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
 import { buildGatePage, PNG } from "./gate-page.ts";
 import { test } from "./site.ts";
-import { canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
+import { blank, canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
 import { ON_SUPABASE } from "./supabase.ts";
 
 type Saved = {
@@ -81,6 +81,17 @@ const at = (x: number, y: number) => ({ x: 456 + 0.8 * x, y: 112 + 0.8 * y });
 
 test.beforeEach(async ({ request }) => {
   await resetDraft(request, canvasDraft());
+});
+
+test("adds a canvas page from the section editor", async ({ page, request }) => {
+  await resetDraft(request, blank);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add page" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Launch");
+  await dialog.getByLabel("Path", { exact: true }).fill("/launch");
+  await dialog.getByRole("button", { name: "Add page" }).click();
+  await expect(page.getByRole("toolbar", { name: "Tools" })).toBeVisible();
 });
 
 test("draws, moves and undoes a shape with the mouse", async ({ page, request }) => {

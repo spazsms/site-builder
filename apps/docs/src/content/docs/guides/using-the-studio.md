@@ -22,9 +22,9 @@ The server enforces this. A button that is hidden or disabled in the studio is a
 
 ## Pages and sections
 
-A site has pages, and a page is a list of sections. Each section is one [block](/reference/blocks/).
+A site has pages. A new page is a [canvas page](#canvas-pages). A section page, which a starter template gives you, is a list of sections. Each section is one [block](/reference/blocks/).
 
-- **Add a page** with the plus button above the page list. Give it a name and a path such as `/specs`.
+- **Add a page** with the plus button above the page list. Give it a name and a path such as `/specs`. It opens in the canvas editor.
 - **Add a section** with **Add section** at the bottom of the section list. Pick a block. It goes after the selected section.
 - **Reorder** a section by dragging its handle, or with the keyboard: focus the handle (it is named "Reorder" and the section's name), press Space, move with the arrow keys, press Space again.
 - **Duplicate** or **delete** a section with the buttons beside its name.

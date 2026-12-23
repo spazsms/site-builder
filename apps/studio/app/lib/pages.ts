@@ -16,19 +16,7 @@ export function nameError(name: string): string | null {
   return parsed.success ? null : "Give the page a name of 1 to 70 characters.";
 }
 
-/** The one place a new page's id is made. */
-export const newPageId = () => `page_${crypto.randomUUID().slice(0, 8)}`;
-
 /** Edits for `useEditor().edit`: each assumes the caller checked the name and path first. */
-export const addPage = (doc: SiteDocument, page: { id: string; name: string; path: string }) => {
-  doc.pages.push({
-    id: page.id,
-    path: page.path,
-    seo: { title: page.name, description: "" },
-    sections: [],
-  });
-};
-
 export const updatePage = (
   doc: SiteDocument,
   pageId: string,
