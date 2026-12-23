@@ -8,6 +8,7 @@ setup("signs in as the owner", async ({ page }) => {
   await page.getByLabel("Email").fill(seedUser("owner").email);
   await page.getByLabel("Password").fill(seedUser("owner").password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("button", { name: "Members" })).toBeVisible();
+  // The seeded Home is a canvas page: its editor shows the site menu.
+  await expect(page.getByRole("button", { name: /site menu/ })).toBeVisible();
   await page.context().storageState({ path: OWNER_STATE });
 });

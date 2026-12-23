@@ -4,7 +4,11 @@ import { addSection, resetDraft, saveBadge, sectionBlank, treeButton } from "./s
 import { test } from "./site.ts";
 import { localSupabase, resetSupabase, seedUser } from "./supabase.ts";
 
-test.beforeEach(() => resetSupabase());
+// The seeded Home is a canvas page, and these tests use the section editor.
+test.beforeEach(async ({ request }) => {
+  await resetSupabase();
+  await resetDraft(request, sectionBlank);
+});
 
 async function signIn(page: Page, role: Parameters<typeof seedUser>[0]) {
   const user = seedUser(role);
@@ -31,9 +35,7 @@ async function forcedListMembers(role: Parameters<typeof seedUser>[0]) {
   return res.status;
 }
 
-test("signs in, edits, saves and signs out", async ({ page, request }) => {
-  // The seeded Home is a canvas page, and this test edits a section.
-  await resetDraft(request, sectionBlank);
+test("signs in, edits, saves and signs out", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
   await signIn(page, "editor");
