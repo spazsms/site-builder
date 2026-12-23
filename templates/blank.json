@@ -12,7 +12,8 @@
       "id": "home",
       "path": "/",
       "seo": { "title": "Untitled site", "description": "" },
-      "sections": []
+      "sections": [],
+      "canvas": { "w": 960, "h": 1200, "shapes": [] }
     }
   ],
   "modals": [],

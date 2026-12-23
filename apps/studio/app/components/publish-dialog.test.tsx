@@ -137,7 +137,9 @@ describe("PublishDialog", () => {
     expect(await screen.findByText(/Every button leads somewhere/)).toBeDefined();
     expect(clean.onPublished).not.toHaveBeenCalled();
     cleanup();
-    await show(createMemoryProvider([blank]), () => rename("V1"));
+    // The blank starter's Home is a canvas page: a v1 site has only section pages.
+    const v1 = { ...blank, pages: blank.pages.map((page) => ({ ...page, canvas: undefined })) };
+    await show(createMemoryProvider([v1]), () => rename("V1"));
     await screen.findByText("Site name or language");
     expect(screen.queryByRole("region", { name: "Checks" })).toBeNull();
   });

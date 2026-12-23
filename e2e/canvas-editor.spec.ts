@@ -6,7 +6,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
 import { buildGatePage, PNG } from "./gate-page.ts";
 import { test } from "./site.ts";
-import { blank, canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
+import { sectionBlank, canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
 import { ON_SUPABASE } from "./supabase.ts";
 
 type Saved = {
@@ -84,7 +84,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 test("adds a canvas page from the section editor", async ({ page, request }) => {
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await page.getByRole("button", { name: "Add page" }).click();
   const dialog = page.getByRole("dialog");
@@ -679,7 +679,7 @@ test("fills a shape from a prompt, stops, and keeps the words after an error", a
   await page.getByRole("button", { name: "Fill shape" }).click();
   await expect(page.getByText("Claude is filling this rectangle").first()).toBeVisible();
   await expect(page.getByTestId("fill-busy")).toBeVisible();
-  await page.screenshot({ path: path.join(SHOTS, "prompt-busy.png") });
+  // The scripted answer takes 1.2 s: nothing slow may come between it starting and Stop.
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(prompt(page)).toHaveValue("Headline with a button");
   await expect(page.getByRole("button", { name: "Fill shape" })).toBeVisible();
@@ -693,6 +693,8 @@ test("fills a shape from a prompt, stops, and keeps the words after an error", a
 
   await prompt(page).fill("Headline with a button");
   await prompt(page).press("Enter");
+  await expect(page.getByTestId("fill-busy")).toBeVisible();
+  await page.screenshot({ path: path.join(SHOTS, "prompt-busy.png") });
   await expect(page.getByRole("button", { name: "Change shape" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Shape filled" })).toBeAttached();
   // The reveal takes a second.

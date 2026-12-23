@@ -1,10 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { addSection, saveBadge, treeButton } from "./studio.ts";
+import { addSection, resetDraft, saveBadge, sectionBlank, treeButton } from "./studio.ts";
 import { test } from "./site.ts";
 import { localSupabase, resetSupabase, seedUser } from "./supabase.ts";
 
-test.beforeEach(() => resetSupabase());
+// The seeded Home is a canvas page, and these tests use the section editor.
+test.beforeEach(async ({ request }) => {
+  await resetSupabase();
+  await resetDraft(request, sectionBlank);
+});
 
 async function signIn(page: Page, role: Parameters<typeof seedUser>[0]) {
   const user = seedUser(role);

@@ -7,6 +7,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 ### Studio
 
 - Fixed: **Add page** in the section editor now adds a canvas page. A site with only section pages had no way to get one.
+- The blank starter's Home is now an empty canvas page, so a new site opens in the canvas editor. Existing drafts stay as they are.
 
 ## 2.0.0
 

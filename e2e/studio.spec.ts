@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { buildDrone } from "../packages/three-kit/scripts/drone.ts";
 import {
   addSection,
-  blank,
+  sectionBlank,
   demo,
   preview,
   readDraft,
@@ -31,7 +31,7 @@ test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }));
 
 test("adds a section, edits it and sees it in the preview", async ({ page, request }) => {
   desktopOnly();
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await expect(page.getByText("No sections yet.")).toBeVisible();
   await addSection(page, "content.hero");
@@ -42,7 +42,7 @@ test("adds a section, edits it and sees it in the preview", async ({ page, reque
 
 test("reload keeps the draft", async ({ page, request }) => {
   desktopOnly();
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await addSection(page, "content.hero");
   await page.getByLabel("Heading", { exact: true }).fill("Still here after a reload");
@@ -57,7 +57,7 @@ test("reload keeps the draft", async ({ page, request }) => {
 
 test("reorders sections with the keyboard and undoes it", async ({ page, request }) => {
   desktopOnly();
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await addSection(page, "content.hero");
   await addSection(page, "content.faq");
@@ -118,7 +118,7 @@ test("captures a viewpoint from the preview camera", async ({ page, request }) =
 });
 
 test("the studio has no accessibility violations", async ({ page, request }) => {
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await addSection(page, "content.hero");
   // The preview is the public site, which has its own accessibility spec.
@@ -137,7 +137,7 @@ test("the studio has no accessibility violations", async ({ page, request }) => 
 });
 
 test("screenshot of the editor", async ({ page, request }, info) => {
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await addSection(page, "content.hero");
   await page.getByLabel("Heading", { exact: true }).fill("Screenshot heading");
@@ -152,7 +152,7 @@ test("publishes with a diff summary, then rolls back to the first version", asyn
   request,
 }) => {
   desktopOnly();
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await addSection(page, "content.hero");
   await page.getByLabel("Heading", { exact: true }).fill("Published from the studio");

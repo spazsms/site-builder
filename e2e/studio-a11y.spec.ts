@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { test } from "./site.ts";
-import { demo, blank, resetDraft, saveBadge, tabTo } from "./studio.ts";
+import { demo, sectionBlank, resetDraft, saveBadge, tabTo } from "./studio.ts";
 
 /** Axe over the studio itself: the preview is the public site, which has its own spec. */
 const scan = async (page: Page) =>
@@ -78,7 +78,7 @@ test("the studio has no serious axe violation on any surface, and dialogs give f
 });
 
 test("a keyboard alone adds, reorders, edits, undoes and publishes", async ({ page, request }) => {
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   const tree = page.getByRole("navigation", { name: "Pages and sections" });
 
