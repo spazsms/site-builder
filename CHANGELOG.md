@@ -8,6 +8,12 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 - Fixed: **Add page** in the section editor now adds a canvas page. A site with only section pages had no way to get one.
 - The blank starter's Home is now an empty canvas page, so a new site opens in the canvas editor. Existing drafts stay as they are.
+- Canvas editor: **Forward** and **Backward** buttons for shapes and items, side handles for width or height alone, more shape colours and a hex code field.
+- Fixed: a dragged item's outline no longer stays behind; the file picker says which kind of file it takes; a disabled send button says why and can add its email field; a text's outline fits its words; the toolbars stay inside the window.
+
+### Site
+
+- A button on a canvas page now fills the box it was drawn in, so it can be wider or taller than before.
 
 ## 2.0.0
 

@@ -22,6 +22,8 @@ import type { EditorSession } from "../lib/use-editor-session";
 import { Board, type Device, type ItemDrop, type ShapeActions } from "./board";
 import type { ItemActions } from "./item-bar";
 import {
+  addFieldFor,
+  stepItem,
   addItem,
   looseShape,
   moveItemTo,
@@ -376,6 +378,11 @@ export default function CanvasEditor({
       selected && edit((draft) => setPinned(draft, frameId, selected.id, !selected.pinned)),
     onDelete: () => selected && remove(selected),
     onAdd: addTo,
+    onStep: (step) => {
+      if (!selected) return;
+      const from = frame.shapes.findIndex((shape) => shape.id === selected.id);
+      edit((draft) => reorderShape(draft, frameId, from, from + step));
+    },
     onFill: (fill, group) =>
       selected && change({ ...selected, fill }, group && `shape:${selected.id}:${group}`),
     size:
@@ -406,6 +413,11 @@ export default function CanvasEditor({
     inModal: !!modal,
     openPageId: page.id,
     onConnect: connect,
+    onAddField: () => {
+      if (selected && selectedItem) {
+        edit((draft) => addFieldFor(draft, frameId, selected.id, selectedItem.id));
+      }
+    },
     onGo: (action: Action) => {
       if (action.type === "modal") selectModal(action.modalId);
       else if (action.type === "page") selectPage(action.pageId);
@@ -420,6 +432,11 @@ export default function CanvasEditor({
       selectedItem &&
       setChoosing({ shapeId: selected.id, item: selectedItem, panelId }),
     canMedia: can(role, "media"),
+    onStep: (step) => {
+      if (selected && selectedItem) {
+        edit((draft) => stepItem(draft, frameId, selected.id, selectedItem.id, step));
+      }
+    },
   };
 
   const createPage = ({ kind, name, size }: NewPage) => {

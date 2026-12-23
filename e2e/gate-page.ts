@@ -42,7 +42,7 @@ export async function buildGatePage(page: Page) {
   /** Chooses the file of the selected item: an upload from the media library. */
   const choose = async (name: string, mimeType: string, buffer: Buffer) => {
     await press(itemTools.getByRole("button", { name: "Choose" }));
-    const library = page.getByRole("dialog", { name: "Choose a file" });
+    const library = page.getByRole("dialog", { name: /^Choose / });
     const chooser = page.waitForEvent("filechooser");
     await press(library.getByRole("button", { name: /upload/i }).first());
     await (await chooser).setFiles({ name, mimeType, buffer });

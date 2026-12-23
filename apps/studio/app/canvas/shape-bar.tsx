@@ -1,7 +1,7 @@
 import type { Shape, SiteDocument } from "@site-builder/schema";
 import type { SizeTemplate } from "@site-builder/canvas";
 import { Magnet, Pin, PinOff, Trash2 } from "lucide-react";
-import { BarButton, Divider, ITEM_ICON } from "./bar-button";
+import { BarButton, Divider, ITEM_ICON, LayerButtons } from "./bar-button";
 import { FillPopover } from "./fill-popover";
 import { ITEM_KINDS, type ItemKind } from "./items";
 import { SizePopover } from "./size-popover";
@@ -21,6 +21,7 @@ export function ShapeBar({
   onPin,
   onDelete,
   onAdd,
+  layer,
   size,
   style,
 }: {
@@ -34,6 +35,8 @@ export function ShapeBar({
   onPin: () => void;
   onDelete: () => void;
   onAdd: (kind: ItemKind) => void;
+  /** Where the shape is in the paint order. */
+  layer: { at: number; count: number; onStep: (step: 1 | -1) => void };
   /** The size templates that fit, and the size now; absent for a shape that has none (a loose one). */
   size?: {
     list: readonly SizeTemplate[];
@@ -46,7 +49,7 @@ export function ShapeBar({
     <div
       role="toolbar"
       aria-label={`${name}, shape tools`}
-      className="absolute z-10 flex items-center gap-0.5 rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:overflow-x-auto max-[900px]:[&>*]:shrink-0"
+      className="absolute z-10 flex w-max max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:w-auto max-[900px]:transform-none! [&>*]:shrink-0"
       style={style}
     >
       {ITEM_KINDS.map(({ type, label }) => {
@@ -61,6 +64,7 @@ export function ShapeBar({
       {size && <SizePopover list={size.list} now={size.now} onPick={size.onPick} />}
       <FillPopover fill={fill} theme={theme} onFill={onFill} />
       <Divider />
+      <LayerButtons {...layer} />
       <BarButton
         on={snapOn}
         onClick={onSnap}

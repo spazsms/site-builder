@@ -186,6 +186,22 @@ describe("moving an item", () => {
     expect(holder("a").items[0]).toMatchObject({ x: 24, y: 24 });
   });
 
+  it("moves its outline with it, leaving nothing behind where it started", () => {
+    open();
+    pointer("pointerDown", 130, 130);
+    pointer("pointerUp", 130, 130);
+    const outline = () =>
+      document.querySelector<HTMLElement>('[data-item-outline="pic"] > div')?.style.left;
+    const start = outline();
+    pointer("pointerDown", 130, 130);
+    pointer("pointerMove", 154, 130);
+    expect(parseFloat(outline()!)).toBeCloseTo(parseFloat(start!) + 24 * 0.8);
+    // Carried out of its shape, the dashed box is its only outline.
+    pointer("pointerMove", 700, 700);
+    expect(outline()).toBeUndefined();
+    pointer("pointerUp", 700, 700);
+  });
+
   it("stops at the shape's edge while the pointer is still in the shape", () => {
     open();
     pickPicture();
@@ -368,6 +384,67 @@ describe("dropping a file", () => {
     open(false);
     dropAt(180, 160);
     expect(upload).not.toHaveBeenCalled();
+  });
+});
+
+describe("layering", () => {
+  it("brings the selected shape forward and sends it back, one place and one undo step each", () => {
+    open();
+    pointer("pointerDown", 300, 280);
+    pointer("pointerUp", 300, 280);
+    const bar = () => screen.getByRole("toolbar", { name: "Alpha, shape tools" });
+    const press = (name: string) => fireEvent.click(within(bar()).getByRole("button", { name }));
+    const order = () => shapes().map((s) => s.id);
+    expect(within(bar()).getByRole("button", { name: "Backward" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    press("Forward");
+    expect(order()).toEqual(["b", "a"]);
+    expect(within(bar()).getByRole("button", { name: "Forward" })).toHaveProperty("disabled", true);
+    press("Backward");
+    expect(order()).toEqual(["a", "b"]);
+    expect(past()).toBe(2);
+  });
+
+  it("does the same for an item inside its shape", () => {
+    open();
+    pointer("pointerDown", 300, 280);
+    pointer("pointerUp", 300, 280);
+    const bar = screen.getByRole("toolbar", { name: "Alpha, shape tools" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Button" }));
+    const ids = holder("a").items.map((item) => item.id);
+    fireEvent.click(screen.getByRole("button", { name: "Backward" }));
+    expect(holder("a").items.map((item) => item.id)).toEqual([ids[1], ids[0]]);
+  });
+});
+
+describe("a send button", () => {
+  const openPanel = () => {
+    open();
+    pointer("pointerDown", 300, 280);
+    pointer("pointerUp", 300, 280);
+    const bar = screen.getByRole("toolbar", { name: "Alpha, shape tools" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Button" }));
+    fireEvent.click(screen.getByRole("button", { name: "Action" }));
+  };
+
+  it("says why it is disabled, and adds the field it needs to its own shape", () => {
+    openPanel();
+    expect(screen.getByText(/With no action the button is disabled/)).toBeDefined();
+    fireEvent.change(screen.getByLabelText("When clicked"), { target: { value: "form" } });
+    expect(screen.getByText(/This shape has no email field/)).toBeDefined();
+    const before = past();
+    fireEvent.click(screen.getByRole("button", { name: "Add an email field" }));
+    expect(past()).toBe(before + 1);
+    expect(screen.queryByText(/This shape has no email field/)).toBeNull();
+    const items = holder("a").items;
+    const field = items.find((item) => item.type === "field")!;
+    const button = items.find((item) => item.type === "button")!;
+    // Clear of the button, and inside the shape.
+    expect(field.y + field.h <= button.y || field.y >= button.y + button.h).toBe(true);
+    expect(field.y + field.h).toBeLessThanOrEqual(holder("a").h);
+    expect(field.x + field.w).toBeLessThanOrEqual(holder("a").w);
   });
 });
 

@@ -181,16 +181,23 @@ export function resizeItem(
   dy: number,
   snapOn: boolean,
 ): Item {
-  const east = corner.endsWith("e");
-  const south = corner.startsWith("s");
+  const across = corner.includes("e") || corner.includes("w");
+  const down = corner.includes("n") || corner.includes("s");
+  const east = !corner.includes("w");
+  const south = !corner.includes("n");
   const fixedX = east ? item.x : item.x + item.w;
   const fixedY = south ? item.y : item.y + item.h;
   const edge = (moved: number, fixed: number, positive: boolean, limit: number) => {
     const wanted = Math.min(Math.max(snap(moved, snapOn), 0), limit);
     return positive ? Math.max(fixed + MIN_ITEM, wanted) : Math.min(fixed - MIN_ITEM, wanted);
   };
-  const toX = edge(east ? item.x + item.w + dx : item.x + dx, fixedX, east, shape.w);
-  const toY = edge(south ? item.y + item.h + dy : item.y + dy, fixedY, south, shape.h);
+  // A side handle leaves the other dimension as it is.
+  const toX = across
+    ? edge(east ? item.x + item.w + dx : item.x + dx, fixedX, east, shape.w)
+    : item.x + item.w;
+  const toY = down
+    ? edge(south ? item.y + item.h + dy : item.y + dy, fixedY, south, shape.h)
+    : item.y + item.h;
   return {
     ...item,
     x: Math.min(fixedX, toX),
@@ -270,11 +277,44 @@ export function addItem(doc: SiteDocument, pageId: string, shapeId: string, item
   shapeOf(doc, pageId, shapeId)?.items.push(item);
 }
 
+/**
+ * Edit: an email field for the button `itemId`, in its shape: above the button when there is room,
+ * else below it, and the shape grows to hold it.
+ */
+export function addFieldFor(doc: SiteDocument, pageId: string, shapeId: string, itemId: string) {
+  const shape = shapeOf(doc, pageId, shapeId);
+  const button = shape?.items.find((item) => item.id === itemId);
+  if (!shape || !button) return;
+  const [dw, h] = DEFAULT_SIZE.field;
+  const gap = PADDING / 2;
+  const w = Math.min(dw, Math.max(240, shape.w));
+  const y = button.y >= h + gap ? button.y - h - gap : button.y + button.h + gap;
+  const field = newItem("field", shape);
+  shape.w = Math.max(shape.w, w);
+  shape.h = Math.max(shape.h, y + h);
+  shape.items.push({ ...field, x: Math.min(button.x, shape.w - w), y, w, h });
+}
+
 /** Edit: replaces the item that has this one's id. */
 export function putItem(doc: SiteDocument, pageId: string, shapeId: string, item: Item) {
   const items = shapeOf(doc, pageId, shapeId)?.items;
   const at = items?.findIndex((candidate) => candidate.id === item.id) ?? -1;
   if (items && at !== -1) items[at] = item;
+}
+
+/** Edit: moves an item one place in its shape's paint order: the last is on top. */
+export function stepItem(
+  doc: SiteDocument,
+  pageId: string,
+  shapeId: string,
+  itemId: string,
+  step: 1 | -1,
+) {
+  const items = shapeOf(doc, pageId, shapeId)?.items;
+  const from = items?.findIndex((item) => item.id === itemId) ?? -1;
+  const to = from + step;
+  if (!items || from === -1 || to < 0 || to >= items.length) return;
+  items.splice(to, 0, ...items.splice(from, 1));
 }
 
 export function removeItem(doc: SiteDocument, pageId: string, shapeId: string, itemId: string) {

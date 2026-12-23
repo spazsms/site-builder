@@ -73,27 +73,34 @@ export function moveShape(shape: Shape, dx: number, dy: number, snapOn: boolean)
   return { ...shape, x: snap(shape.x + dx, snapOn), y: snap(shape.y + dy, snapOn) };
 }
 
+/** A corner of a box, or the middle of one of its sides. */
+export type ResizeHandle = "nw" | "ne" | "sw" | "se" | "n" | "e" | "s" | "w";
+
 /**
- * Drags one corner by `dx` and `dy` while the opposite corner stays. The moving edges snap, the
+ * Drags one handle by `dx` and `dy` while the opposite corner or side stays. A side handle changes
+ * only its own dimension. The moving edges snap, the
  * size stops at 96 px, and a sphere stays square: the side that changed most decides its size.
  */
 export function resizeShape(
   shape: Shape,
-  corner: "nw" | "ne" | "sw" | "se",
+  handle: ResizeHandle,
   dx: number,
   dy: number,
   snapOn: boolean,
 ): Shape {
-  const east = corner.endsWith("e");
-  const south = corner.startsWith("s");
+  const across = handle.includes("e") || handle.includes("w");
+  const down = handle.includes("n") || handle.includes("s");
+  const east = !handle.includes("w");
+  const south = !handle.includes("n");
   const fixedX = east ? shape.x : shape.x + shape.w;
   const fixedY = south ? shape.y : shape.y + shape.h;
   const side = (moved: number, fixed: number, positive: boolean) =>
     Math.min(MAX_SIZE, Math.max(MIN_SIZE, (positive ? 1 : -1) * (snap(moved, snapOn) - fixed)));
-  let w = side(east ? shape.x + shape.w + dx : shape.x + dx, fixedX, east);
-  let h = side(south ? shape.y + shape.h + dy : shape.y + dy, fixedY, south);
+  let w = across ? side(east ? shape.x + shape.w + dx : shape.x + dx, fixedX, east) : shape.w;
+  let h = down ? side(south ? shape.y + shape.h + dy : shape.y + dy, fixedY, south) : shape.h;
   if (shape.type === "sphere") {
-    w = h = Math.abs(w - shape.w) >= Math.abs(h - shape.h) ? w : h;
+    const wide = !down || (across && Math.abs(w - shape.w) >= Math.abs(h - shape.h));
+    w = h = wide ? w : h;
   }
   return { ...shape, x: east ? fixedX : fixedX - w, y: south ? fixedY : fixedY - h, w, h };
 }

@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@site-builder/ui/compon
 import { Switch } from "@site-builder/ui/components/switch";
 import { Subtitles, Tag, Trash2, Upload } from "lucide-react";
 import { useId, useState } from "react";
-import { BarButton, Divider, ITEM_ICON } from "./bar-button";
+import { BarButton, Divider, ITEM_ICON, LayerButtons } from "./bar-button";
 import { contrastMessage, lowContrast, textColour } from "./contrast";
 import { ITEM_KINDS, itemLabel, SLOT_KINDS, type ItemKind } from "./items";
 import { TextControls } from "./text-controls";
@@ -29,6 +29,8 @@ export interface ItemActions {
   /** `group` joins the keystrokes of one field into one undo step. */
   onChange: (item: Item, group?: string) => void;
   onDelete: () => void;
+  /** Moves the item one place in its shape's paint order. */
+  onStep: (step: 1 | -1) => void;
   /** Opens the media library to choose the file for this item, or for one of its panels. */
   onChoose: (panelId?: string) => void;
   /** False for a role that may not add or change files. */
@@ -140,7 +142,7 @@ export function ItemBar({
   const warning = item.type === "text" ? lowContrast(item, shape, theme) : null;
   return (
     <div
-      className="absolute z-10 rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:overflow-x-auto max-[900px]:[--bar-x:0%]"
+      className="absolute z-10 w-max max-w-[calc(100vw-16px)] overflow-x-auto rounded-xl border bg-card p-1 text-card-foreground max-[900px]:right-2 max-[900px]:left-2! max-[900px]:w-auto max-[900px]:[--bar-x:0%]"
       style={style}
     >
       <div
@@ -198,11 +200,17 @@ export function ItemBar({
           <ActionPanel
             key={item.id}
             item={item}
+            shape={shape}
             context={actions.context}
             onChange={(action) => actions.onChange({ ...item, action }, `${group}:action`)}
           />
         )}
         <Divider />
+        <LayerButtons
+          at={shape.items.findIndex((each) => each.id === item.id)}
+          count={shape.items.length}
+          onStep={actions.onStep}
+        />
         <BarButton onClick={actions.onDelete} title="Delete this item">
           <Trash2 className="size-[18px]" />
           Delete

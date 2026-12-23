@@ -45,13 +45,14 @@ A canvas page is free-form: you draw shapes on a 24 px grid and put items in the
 - **Draw** with Rectangle, Sphere or Free form in the toolbar at the bottom. Drag on the page, or press Enter on the tool for a shape of the default size in the middle of the view.
 - **Move and resize** by dragging, or with the arrow keys (with Shift to resize). Delete removes the selection, Escape lets go of it.
 - **Add** text, a button, an image, video, GIF, PDF, 3D model or email field to the selected shape. A file can also be dropped on the page.
+- **Resize** with the handles: a corner changes both sides, a side handle one. **Forward** and **Backward** on the toolbar change what is on top. A text is as tall as its words, so only its width can be set.
 - **Templates** puts a ready-made set of shapes on the page, in place of what is there. One undo brings the old shapes back.
 - A shape beside the page is a **draft**. It is saved, but the public site leaves it out. A draft is hidden from the site, but it is not secret: anyone who may read the published document through the API can read it.
 - Below 600 px and on tablets the site stacks the shapes into one column. The screen size buttons show how.
 
 ### Buttons and modals
 
-Select a button, image or text and open **Action** to choose what a click does: go to a page, open a modal, open a web address, scroll to a shape, or send a form. **Connect a modal** makes a new modal or picks an existing one. A modal is edited like a page. A shape with an email field is a form, and a button in the same shape with the action **Send the form** sends it. Publishing lists buttons that lead nowhere and modals that nothing opens.
+Select a button, image or text and open **Action** to choose what a click does: go to a page, open a modal, open a web address, scroll to a shape, or send a form. **Connect a modal** makes a new modal or picks an existing one. A modal is edited like a page. A shape with an email field is a form, and a button in the same shape with the action **Send the form** sends it. A button with no action, or a send button with no field in its shape, is disabled on the page. Publishing lists buttons that lead nowhere and modals that nothing opens.
 
 ### Ask Claude
 

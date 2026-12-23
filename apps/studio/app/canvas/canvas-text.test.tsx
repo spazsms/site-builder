@@ -284,12 +284,24 @@ describe("the background of a shape", () => {
     return screen.findByRole("group", { name: "Background" });
   };
 
-  it("offers Transparent, seven swatches and any colour", async () => {
+  it("offers Transparent, three rows of swatches, any colour and a hex code", async () => {
     open();
     const popover = await openFill();
     expect(within(popover).getByRole("button", { name: "Transparent" })).toBeTruthy();
-    expect(within(popover).getAllByRole("button", { name: /^Background #/ })).toHaveLength(7);
+    expect(within(popover).getAllByRole("button", { name: /^Background #/ })).toHaveLength(18);
     expect(within(popover).getByLabelText("Any colour")).toBeTruthy();
+    expect(within(popover).getByLabelText("Hex code")).toBeTruthy();
+  });
+
+  it("fills with a typed hex code once it is whole", async () => {
+    open();
+    const popover = await openFill();
+    const hex = within(popover).getByLabelText("Hex code");
+    fireEvent.change(hex, { target: { value: "#12ab" } });
+    expect(past()).toBe(0);
+    fireEvent.change(hex, { target: { value: "12ABCD" } });
+    expect(holder("a").fill).toBe("#12abcd");
+    expect(past()).toBe(1);
   });
 
   it("fills with a swatch and clears with Transparent, each one undo step", async () => {
