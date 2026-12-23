@@ -208,6 +208,18 @@ describe("editing the items of a shape", () => {
     expect(frame(doc).shapes.map((s) => s.id)).not.toContain(id);
   });
 
+  it("removes a loose shape with its last item, and keeps a drawn one", () => {
+    const doc = canvasSite();
+    const a = frame(doc).shapes[0]!;
+    const { id: itemId, w, h } = a.items[0]!;
+    const box = { x: 600, y: 900, w, h };
+    const id = moveItemTo(doc, pageId(doc), { shapeId: a.id, itemId }, null, box)!;
+
+    removeItem(doc, pageId(doc), id, itemId);
+    expect(frame(doc).shapes.map((s) => s.id)).not.toContain(id);
+    expect(frame(doc).shapes.map((s) => s.id)).toContain(a.id);
+  });
+
   it("does nothing when the item or the target is gone", () => {
     const doc = canvasSite();
     const before = JSON.stringify(doc);

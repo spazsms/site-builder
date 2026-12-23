@@ -321,9 +321,15 @@ export function stepItem(
   items.splice(to, 0, ...items.splice(from, 1));
 }
 
+/** Edit: deletes an item. A loose shape left with none goes with it. */
 export function removeItem(doc: SiteDocument, pageId: string, shapeId: string, itemId: string) {
+  const frame = frameOf(doc, pageId);
   const shape = shapeOf(doc, pageId, shapeId);
-  if (shape) shape.items = shape.items.filter((item) => item.id !== itemId);
+  if (!frame || !shape) return;
+  shape.items = shape.items.filter((item) => item.id !== itemId);
+  if (shape.type === "loose" && !shape.items.length) {
+    frame.shapes = frame.shapes.filter((other) => other.id !== shape.id);
+  }
 }
 
 /** A shape of its own for something put straight on the page: it is as big as the item. */
