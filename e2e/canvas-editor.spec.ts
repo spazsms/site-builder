@@ -6,7 +6,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { USDZExporter } from "three/addons/exporters/USDZExporter.js";
 import { buildGatePage, PNG } from "./gate-page.ts";
 import { test } from "./site.ts";
-import { blank, canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
+import { sectionBlank, canvasDraft, readDraft, resetDraft, SHOTS, saveBadge } from "./studio.ts";
 import { ON_SUPABASE } from "./supabase.ts";
 
 type Saved = {
@@ -84,7 +84,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 test("adds a canvas page from the section editor", async ({ page, request }) => {
-  await resetDraft(request, blank);
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await page.getByRole("button", { name: "Add page" }).click();
   const dialog = page.getByRole("dialog");

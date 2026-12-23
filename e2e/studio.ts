@@ -11,6 +11,14 @@ export const template = (name: string) =>
     readFileSync(path.resolve(import.meta.dirname, `../templates/${name}.json`), "utf8"),
   ) as { site: { id: string } };
 export const blank = template("blank");
+/** The blank site with a section page as Home, for the section editor's tests. */
+export const sectionBlank = {
+  ...blank,
+  pages: (blank as unknown as { pages: object[] }).pages.map((page) => ({
+    ...page,
+    canvas: undefined,
+  })),
+};
 // The dev server holds one site, `site_blank`, so the demo is saved under that id.
 /** A starter template saved under the dev server's one site id. */
 export const starter = (name: string) => ({

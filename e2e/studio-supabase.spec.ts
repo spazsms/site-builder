@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { addSection, saveBadge, treeButton } from "./studio.ts";
+import { addSection, resetDraft, saveBadge, sectionBlank, treeButton } from "./studio.ts";
 import { test } from "./site.ts";
 import { localSupabase, resetSupabase, seedUser } from "./supabase.ts";
 
@@ -31,7 +31,9 @@ async function forcedListMembers(role: Parameters<typeof seedUser>[0]) {
   return res.status;
 }
 
-test("signs in, edits, saves and signs out", async ({ page }) => {
+test("signs in, edits, saves and signs out", async ({ page, request }) => {
+  // The seeded Home is a canvas page, and this test edits a section.
+  await resetDraft(request, sectionBlank);
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
   await signIn(page, "editor");

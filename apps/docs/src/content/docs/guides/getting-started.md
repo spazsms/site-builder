@@ -37,7 +37,7 @@ This starts three apps:
 | Site   | `http://localhost:3000` | The public site. The studio frames its `/preview` page. |
 | Docs   | `http://localhost:4321` | This documentation.                                     |
 
-On a clean start the studio opens an empty site called Blank. Your data is in `apps/studio/.data/` (ignored by git). Uploaded files go to `apps/site/public/uploads/`. In this mode there is no sign-in: you are the owner of the site.
+On a clean start the studio opens the Blank starter: one empty canvas page. Your data is in `apps/studio/.data/` (ignored by git). Uploaded files go to `apps/site/public/uploads/`. In this mode there is no sign-in: you are the owner of the site.
 
 The first time you open a page the dev server can answer once with a 504 ("Outdated Optimize Dep"). Reload the page.
 

@@ -14,7 +14,7 @@ import { describeSchema } from "../packages/editor-kit/src/fields/describe.ts";
 import { blockSchema, describeBlock, describeEntry, setNode, type Assets } from "./gate.ts";
 import {
   addSection,
-  blank,
+  sectionBlank,
   canvasDraft,
   preview,
   readDraft,
@@ -152,8 +152,8 @@ test(`rebuilds ${TEMPLATE} from a blank draft with the studio alone`, async ({ p
     sections: [],
   }));
   await resetDraft(request, {
-    ...blank,
-    pages: [...(blank as unknown as Doc).pages, ...extra],
+    ...sectionBlank,
+    pages: [...sectionBlank.pages, ...extra],
   });
   await page.goto("/");
 
