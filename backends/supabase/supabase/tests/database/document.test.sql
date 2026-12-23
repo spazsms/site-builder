@@ -3,10 +3,11 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(21);
 
+-- The seed's home page is a canvas page, which holds no sections: these tests make it a section page.
 create function pg_temp.with_props(props jsonb) returns jsonb
 language sql stable as $$
   select jsonb_set(
-    published,
+    published #- '{pages,0,canvas}',
     '{pages,0,sections}',
     (published #> '{pages,0,sections}') || jsonb_build_array(jsonb_build_object('id', 'hostile', 'type', 'content.nav', 'props', props))
   )
