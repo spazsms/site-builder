@@ -60,8 +60,8 @@
   height: calc(var(--h) * var(--k));
   z-index: var(--z);
 }
-/* Text and buttons are as big as they are, not as big as the box they were drawn in. */
-.cv-item:is([data-type="text"], [data-type="button"]) {
+/* Text is as big as its words, not as big as the box it was drawn in. */
+.cv-item[data-type="text"] {
   width: max-content;
   height: auto;
 }
@@ -429,6 +429,12 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+/* A button fills the box it was drawn in, and is never narrower than its label. */
+.cv-item[data-type="button"] > .cv-button {
+  width: 100%;
+  height: 100%;
+  min-width: max-content;
+}
 .cv-button:disabled {
   cursor: default;
   opacity: 0.6;
@@ -582,7 +588,7 @@ body:has(.cv-modal[open]) {
     max-width: calc(100% - var(--x) * var(--k));
   }
 
-  .cv-shape[data-tablet="shrink"] > .cv-item:not(:is([data-type="text"], [data-type="button"])) {
+  .cv-shape[data-tablet="shrink"] > .cv-item:not([data-type="text"]) {
     height: calc(var(--h) * var(--k));
     min-height: 0;
   }
@@ -613,7 +619,7 @@ body:has(.cv-modal[open]) {
     max-width: calc(100% - var(--x) * var(--k));
   }
 
-  .cv-shape[data-phone="shrink"] > .cv-item:not(:is([data-type="text"], [data-type="button"])) {
+  .cv-shape[data-phone="shrink"] > .cv-item:not([data-type="text"]) {
     height: calc(var(--h) * var(--k));
     min-height: 0;
   }
@@ -645,6 +651,9 @@ body:has(.cv-modal[open]) {
   }
   .cv-shape[data-tablet="reflow"] > .cv-item:is([data-type="button"]) {
     align-self: flex-start;
+  }
+  .cv-shape[data-tablet="reflow"] > .cv-item[data-type="button"] > .cv-button {
+    height: calc(var(--bh) * var(--k));
   }
   .cv-shape[data-tablet="reflow"]
     > .cv-item:is([data-type="image"], [data-type="gif"], [data-type="video"]) {
@@ -693,6 +702,9 @@ body:has(.cv-modal[open]) {
   }
   .cv-shape[data-phone="reflow"] > .cv-item:is([data-type="button"]) {
     align-self: flex-start;
+  }
+  .cv-shape[data-phone="reflow"] > .cv-item[data-type="button"] > .cv-button {
+    height: calc(var(--bh) * var(--k));
   }
   .cv-shape[data-phone="reflow"]
     > .cv-item:is([data-type="image"], [data-type="gif"], [data-type="video"]) {

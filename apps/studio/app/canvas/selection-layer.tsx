@@ -1,7 +1,8 @@
 import type { Frame, Item, Shape } from "@site-builder/schema";
 import { X } from "lucide-react";
-import { memo } from "react";
+import { memo, useLayoutEffect, useState } from "react";
 import { itemLabel, pageBox } from "./items";
+import { itemAnchor } from "@site-builder/canvas";
 import type { Box } from "./shapes";
 import type { View } from "./view";
 
@@ -108,6 +109,34 @@ function Outlines({ frame, view, skip }: { frame: Frame; view: View; skip: strin
   );
 }
 
+type Sizes = Record<string, { w: number; h: number }>;
+
+/**
+ * A text is as big as its words: the box saved for it only bounds them. Its outline takes the size
+ * it is drawn at, read from the page after each change.
+ */
+function useTextSizes(items: readonly Item[]) {
+  const [sizes, setSizes] = useState<Sizes>({});
+  // Every render: a text added, removed or newly selected is watched from then on.
+  useLayoutEffect(() => {
+    const texts = items.filter((item) => item.type === "text");
+    const observer = new ResizeObserver(() => {
+      const next: Sizes = {};
+      for (const item of texts) {
+        const el = document.getElementById(itemAnchor(item.id));
+        if (el?.offsetWidth) next[item.id] = { w: el.offsetWidth, h: el.offsetHeight };
+      }
+      setSizes((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
+    });
+    for (const item of texts) {
+      const el = document.getElementById(itemAnchor(item.id));
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  });
+  return sizes;
+}
+
 /** The four round handles on a box that is selected. */
 function Handles({
   box,
@@ -181,6 +210,11 @@ export function SelectionLayer({
   onItemResizeStart: (corner: Corner, event: React.PointerEvent) => void;
   onItemDelete: (itemId: string) => void;
 }) {
+  const items = selected?.items.map((item) => (item.id === selectedItem?.id ? selectedItem : item));
+  const sizes = useTextSizes(items ?? []);
+  /** Where an item of the selected shape is drawn, on the screen. */
+  const drawn = (shape: Shape, item: Item) =>
+    onScreen(view, { ...pageBox(shape, item), ...sizes[item.id] });
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
       <Outlines frame={frame} view={view} skip={selected?.id ?? null} />
@@ -190,12 +224,11 @@ export function SelectionLayer({
           {!selectedItem && (
             <Handles box={onScreen(view, selected)} what="shape" onStart={onResizeStart} />
           )}
-          {selected.items.map((item) => {
+          {items!.map((item) => {
             const chosen = item.id === selectedItem?.id;
             // Carried off its shape, the dashed box is its outline.
             if (chosen && drag) return null;
-            // The chosen one as it is now: its outline moves with it, not where it was saved.
-            const box = onScreen(view, pageBox(selected, chosen ? selectedItem : item));
+            const box = drawn(selected, item);
             return (
               <div key={item.id} data-item-outline={item.id}>
                 <div
@@ -230,11 +263,7 @@ export function SelectionLayer({
             );
           })}
           {selectedItem && canEdit && !drag && (
-            <Handles
-              box={onScreen(view, pageBox(selected, selectedItem))}
-              what="item"
-              onStart={onItemResizeStart}
-            />
+            <Handles box={drawn(selected, selectedItem)} what="item" onStart={onItemResizeStart} />
           )}
         </>
       )}

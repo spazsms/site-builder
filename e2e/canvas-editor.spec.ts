@@ -707,6 +707,41 @@ test("fills a shape from a prompt, stops, and keeps the words after an error", a
   await expect.poll(async () => itemsOf(await shapesOf(request), "one")).toHaveLength(0);
 });
 
+test("draws a button as big as its box, and outlines a text where its words are", async ({
+  page,
+  request,
+}) => {
+  const button = {
+    id: "go",
+    type: "button",
+    x: 24,
+    y: 120,
+    w: 264,
+    h: 72,
+    label: "Go",
+    look: "filled",
+    size: "m",
+    bg: null,
+    fg: null,
+    radius: 12,
+    action: { type: "none" },
+  };
+  await resetDraft(
+    request,
+    canvasDraft([withItems("one", 96, 96, [{ ...words("Hi"), h: 96 }, button])]),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "one", exact: true }).click();
+  const rect = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const near = async (a: string, b: string) => {
+    const [one, two] = [await rect(a), await rect(b)];
+    expect(Math.abs(one.width - two.width), `${a} width`).toBeLessThan(2);
+    expect(Math.abs(one.height - two.height), `${a} height`).toBeLessThan(2);
+  };
+  await near('[data-item-outline="go"] > div', "#item-go .cv-button");
+  await near('[data-item-outline="words"] > div', "#item-words");
+});
+
 test("puts a template in place of the page's shapes, as one undo step", async ({
   page,
   request,
