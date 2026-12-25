@@ -10,6 +10,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 - The blank starter's Home is now an empty canvas page, so a new site opens in the canvas editor. Existing drafts stay as they are.
 - Canvas editor: **Forward** and **Backward** buttons for shapes and items, side handles for width or height alone, more shape colours and a hex code field.
 - Fixed: a dragged item's outline no longer stays behind; the file picker says which kind of file it takes; a disabled send button says why and can add its email field; a text's outline fits its words; the toolbars stay inside the window.
+- Fixed: moving a loose item (one placed straight on the page) no longer leaves an empty copy of its shape, and deleting it removes the shape too.
 
 ### Site
 
